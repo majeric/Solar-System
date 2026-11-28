@@ -541,6 +541,12 @@ past its reach (the planet's own ground there has no bank either); between the d
 buildings' reach a stand-in and the real piers may stand together.
 
 **What is still missing against the first world** (an audit of the switched-off streamers, 2026-11-24), most seen
-first: the rivers' dressing (reeds,
-gravel, rocks: `LayoutRivers`); culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
+first: culverts' headwalls, troughs and bridge piers (`LayoutEdges.RiverCrossings`); and
 this world's reach itself, 500 m against the first world's 1,000 m.
+
+**The rivers' dressing** (built 2026-11-27): river grass and reeds seeded in clumps along the banks, gravel inside the
+bends, rocks at the cut banks and in the rapids, by the first world's own seeding and claims' rules
+(`LayoutRivers.DressingOf`), each thing planted on this world's ground (`GroundShapes.Dressing`) and drawn in batches
+with the buildings' tiles; only the bigger rocks cast shadows. The dry run counts them (3,879 things in 21 cells round
+cell 8431). Not yet: the grass and stones round a lake's shore (the first world places those on its fine ground), and
+boulders in the stream stand under the water where this world's channel is deeper than the first's bed.

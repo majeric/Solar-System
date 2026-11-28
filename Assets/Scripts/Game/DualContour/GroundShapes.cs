@@ -92,6 +92,10 @@ namespace DualContour
 		public int pier;
 		public Vector3 scale;
 		public Color stone;
+
+		/// One thing of a river's dressing, and nothing else (a tussock, reeds, a rock: GroundShapes.Dressing): its graph,
+		/// its kind's name, its bake's key and its seed as a tile's are kept, its size in scale; whether it casts a shadow
+		public bool dressing, shadows;
 	}
 
 	/// What a length of railway over the ground is: a viaduct's deck, plain track where the deck has not left the
@@ -1400,6 +1404,32 @@ namespace DualContour
 				borders.Add(new PlannedBuilding { cell = prepared.plan.cell, border = kind, label = what, run = run, up = (run[0] + run[count - 1]).normalized });
 			}
 			return borders;
+		}
+
+		/// What each claim keeps off its ground, for the rivers' dressing: read on the main thread before the first round
+		/// (ClaimRules.Load finds its path there the first time)
+		public static ClaimRules Rules;
+
+		/// A cell's rivers' dressing as the first world stands it (LayoutRivers.DressingOf: river grass and reeds seeded
+		/// along the banks, gravel inside the bends, rocks at the cut banks and in the rapids), each thing planted on this
+		/// world's own ground
+		public static List<PlannedBuilding> Dressing(CellPack.Reader reader, WorldCells cells, int cell, GroundRecipe recipe)
+		{
+			Rules ??= ClaimRules.Load(DualContourWorld.Body);
+			List<PlannedBuilding> planted = new List<PlannedBuilding>();
+			foreach (LayoutRivers.Dressed thing in LayoutRivers.DressingOf(reader, cells, cell, Rules))
+			{
+				Vector3 up = thing.at.normalized;
+				Vector3 forward = Vector3.ProjectOnPlane(Quaternion.AngleAxis(thing.turn * Mathf.Rad2Deg, up) * Vector3.Cross(up, Vector3.right), up);
+				planted.Add(new PlannedBuilding
+				{
+					cell = cell, whole = true, planted = true, dressing = true, shadows = thing.shadows, graph = thing.graph, bake = thing.key,
+					kit = thing.shadows ? thing.key + ", shadowed" : thing.key, inputs = new Dictionary<string, object> { ["Seed"] = thing.seed }, label = thing.graph,
+					at = up * recipe.BaseRadius, up = up, forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.Cross(up, Vector3.forward).normalized,
+					scale = Vector3.one * thing.scale,
+				});
+			}
+			return planted;
 		}
 
 		/// How far into the ground a planted thing's foot and a border's are set (m), so none shows a gap under it where

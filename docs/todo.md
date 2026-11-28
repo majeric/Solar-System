@@ -3266,7 +3266,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     cells 7795, 7884, 8028, 8206. Not seen yet: a tower, a shop in an arch, a river girder. Still to build: skyline
     past 500 m, rivers' dressing, culverts' masonry, reach, woods beside cuts. 2026-11-25: skyline done (the first
     world's CitySkyline, stand-ins past this world's reach, giving way where the real things stand). Still to build:
-    rivers' dressing, culverts' masonry, reach, woods beside cuts.
+    rivers' dressing, culverts' masonry, reach, woods beside cuts. 2026-11-27: the rivers' dressing built (Majeric:
+    'Start on rivers'): river grass and reeds along the banks, gravel inside the bends, rocks at the cut banks and in
+    the rapids, by the first world's own seeding and rules (LayoutRivers.DressingOf, GroundShapes.Dressing), drawn in
+    batches. Seen in the workshop at cell 8143 (one play, 86 s); the dry run counts them (3,879 in 21 cells round
+    8431). Not yet: a lake's shore grass and stones; boulders in the stream stand under the water. Left of parity:
+    culverts' headwalls, troughs and bridge piers; the reach, 500 m against 1,000 m; woods seated beside cuts. Decks,
+    piers, arches and the skyline were done on 2026-11-25.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

@@ -1602,6 +1602,40 @@ namespace Layout
 			return found;
 		}
 
+		/// One thing of a cell's dressing, for a world that stands it on its own ground (the dual contouring world): its
+		/// graph, the key of its seed's bake and the seed, where it stands on the base surface, how far it is turned
+		/// (radians) and how big, and whether it casts a shadow (the bigger rocks alone)
+		public struct Dressed
+		{
+			public string graph, key;
+			public int seed;
+			public Vector3 at;
+			public float turn, scale;
+			public bool shadows;
+		}
+
+		/// The river grass, reeds and stones of a cell's own stretches of river, as this builder would stand them: the
+		/// same seeding and the same rules, its neighbours' claims asked too. A lake's shore isn't among them (that is
+		/// placed on the fine ground, which such a world doesn't have)
+		public static List<Dressed> DressingOf(CellPack.Reader source, WorldCells cells, int cell, ClaimRules rules)
+		{
+			int[] neighbours = new int[cells.CornerCount(cell)];
+			for (int k = 0; k < neighbours.Length; k++)
+			{
+				neighbours[k] = cells.Neighbour(cell, k);
+			}
+			List<Dressed> found = new List<Dressed>();
+			foreach (Thing thing in PrepareWithNeighbours(source, cell, new int[0], neighbours, null, null, null, null, rules).things)
+			{
+				found.Add(new Dressed
+				{
+					graph = $"Wild/{Kinds[thing.kind]}", key = BakeKey(thing.kind, thing.variant), seed = thing.variant + 1, at = thing.at, turn = thing.turn, scale = thing.scale,
+					shadows = (thing.kind == Rock || thing.kind == MossyRock) && thing.scale >= ShadowFrom,
+				});
+			}
+			return found;
+		}
+
 		/// A river's bed gives way to what is laid beside or along it: a way by a river stands on its seat clear of the water
 		/// (WaySeats), and a bed laid on the same ground lay level with it and showed through it in patches. So the bed
 		/// thins away round every way, verge and junction patch as they are really laid, gaps at crossings and all

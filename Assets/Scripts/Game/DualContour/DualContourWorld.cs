@@ -251,6 +251,7 @@ namespace DualContour
 				case Stage.Waiting:
 					stage = Stage.Loading;
 					string[] files = Files(Body);
+					GroundShapes.Rules ??= ClaimRules.Load(Body);
 					loading = Task.Run(() => Load(files));
 					break;
 
@@ -627,6 +628,8 @@ namespace DualContour
 					// (the plan as the game completes it when the cell loads: its farms, hero and town are planned then)
 					LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, cell);
 					result.buildings.AddRange(GroundShapes.Buildings(prepared.plan, recipe, changed));
+					// (the rivers' dressing: river grass, reeds, gravel and rocks, as the first world seeds them)
+					result.buildings.AddRange(GroundShapes.Dressing(reader, cells, cell, recipe));
 					GroundShapes.Ways(prepared, recipe, changed);
 					// (a farmed cell's fields, drawn on the ground in each crop's colours: the vertices carry them)
 					if (prepared.plan.farm != null && prepared.plan.farm.parcels.Count > 0)
@@ -1511,6 +1514,33 @@ namespace DualContour
 						turnout.transform.localPosition = planned.at;
 						turnout.transform.localRotation = Quaternion.LookRotation(planned.forward, planned.up);
 						switches.Add(turnout);
+					}
+					continue;
+				}
+				if (planned.dressing)
+				{
+					// One thing of a river's dressing: its kind's seed made once (from its bake where it has one), drawn with the
+					// buildings' tiles, only the bigger rocks casting shadows
+					if (!kits.ContainsKey(planned.kit))
+					{
+						GeometryGraph wild = GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{planned.graph}.asset");
+						GraphJob growing = wild ? GraphJob.Start(wild, planned.inputs, Matrix4x4.identity, realise: true) : null;
+						while (growing != null && !growing.IsDone)
+						{
+							yield return null;
+						}
+						GeometryOutput grown = growing != null && growing.Result != null && growing.Failure == null ? GeometryOutput.From(growing.Result) : null;
+						Ada3DBaked.SwapVariant(grown, planned.graph, planned.bake);
+						kits[planned.kit] = grown != null ? tiles.AddKit(planned.kit, grown, planned.shadows) : -1;
+						yield return null;
+					}
+					if (kits[planned.kit] >= 0 && standingCells.Contains(planned.cell))
+					{
+						tiles.Add(planned.cell, kits[planned.kit], Matrix4x4.TRS(planned.at, Quaternion.LookRotation(planned.forward, planned.up), planned.scale)).born = float.NegativeInfinity;
+					}
+					if (planted++ % 200 == 199)
+					{
+						yield return null;
 					}
 					continue;
 				}

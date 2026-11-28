@@ -365,7 +365,8 @@ namespace DualContour
 			List<string> heroes = new List<string>();
 			int[] bordered = new int[5], plantedKinds = new int[System.Enum.GetValues(typeof(CellFeatureKind)).Length];
 			SortedSet<int> cropCells = new SortedSet<int>();
-			int joinTiles = 0, turnouts = 0;
+			int joinTiles = 0, turnouts = 0, dressed = 0, dressedRocks = 0;
+			SortedSet<int> dressedCells = new SortedSet<int>();
 			SortedSet<int> tileCells = new SortedSet<int>();
 			int[] pierParts = new int[4];
 			SortedSet<int> pierCells = new SortedSet<int>();
@@ -391,6 +392,13 @@ namespace DualContour
 						tileCells.Add(building.cell);
 					}
 					turnouts += building.turnout != null ? 1 : 0;
+					continue;
+				}
+				if (building.dressing)
+				{
+					dressed++;
+					dressedRocks += building.graph.Contains("Rock") ? 1 : 0;
+					dressedCells.Add(building.cell);
 					continue;
 				}
 				if (building.planted)
@@ -430,6 +438,7 @@ namespace DualContour
 			report.AppendLine($"fields: {recipe.FieldCount} farmed cells' fields in the recipe, carried to the ground's vertices for its look");
 			report.AppendLine($"planting: {plantedKinds[(int)CellFeatureKind.CropPatch]} patches of crop, {plantedKinds[(int)CellFeatureKind.Tree]} trees, {plantedKinds[(int)CellFeatureKind.WildPlant]} wild plants, {plantedKinds[(int)CellFeatureKind.Signpost]} signposts, {plantedKinds[(int)CellFeatureKind.Bench]} benches, {plantedKinds[(int)CellFeatureKind.SolarArray] + plantedKinds[(int)CellFeatureKind.WindTurbine]} arrays and turbines, each on the ground as the recipe leaves it; borders: {bordered[(int)EdgeKind.Hedge]} hedges, {bordered[(int)EdgeKind.Wall]} walls, {bordered[(int)EdgeKind.Fence]} fences; crops in cells {string.Join(", ", cropCells)}");
 			report.AppendLine($"join tiles: {joinTiles} in cells {string.Join(", ", tileCells)}; turnouts: {turnouts}");
+			report.AppendLine($"rivers' dressing: {dressed} things ({dressed - dressedRocks} river grass and reeds, {dressedRocks} stones) in cells {string.Join(", ", dressedCells)}");
 			int[] spanKinds = new int[4];
 			List<string> spanLines = new List<string>();
 			foreach (PlannedSpan span in round.spans)
