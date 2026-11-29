@@ -691,20 +691,31 @@ namespace DualContour
 
 		/// A stone pier under the deck at the middle of three points of the line, stretched down to this world's ground and
 		/// into it, or a tower and its head (LayoutEdges.StonePier, StoneTower); false where the deck is too near the ground
+		/// How far from a pier's middle its foot is asked for the ground (m): about the half width of a tower's base
+		private const float FootReach = 4;
+
 		private static bool Pier(int cell, bool tower, Vector3 before, Vector3 here, Vector3 after, string label, Color stone, GroundRecipe recipe, GroundRecipe.Scratch scratch,
 			List<PlannedBuilding> piers, out Standing stood)
 		{
 			Vector3 up = here.normalized;
 			Vector3 top = here - up * LayoutEdges.DeckDepth;
+			Vector3 along = Vector3.ProjectOnPlane(after - before, up);
+			along = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.Cross(up, Vector3.up).normalized;
+			// (down to the lowest ground under its foot, not the ground under its middle: on a steep hillside the downhill
+			// side of the foot stood out in the air)
 			float foot = recipe.RadiusAt(up, scratch);
+			Vector3 across = Vector3.Cross(up, along);
+			for (int corner = 0; corner < 4; corner++)
+			{
+				Vector3 aside = (corner < 2 ? along : across) * ((corner & 1) == 0 ? FootReach : -FootReach);
+				foot = Mathf.Min(foot, recipe.RadiusAt(here + aside, scratch));
+			}
 			float height = top.magnitude - foot + LayoutEdges.PierSink;
 			stood = new Standing { top = top, up = up, ground = foot };
 			if (height < LayoutEdges.PierSink + 1)
 			{
 				return false;
 			}
-			Vector3 along = Vector3.ProjectOnPlane(after - before, up);
-			along = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.Cross(up, Vector3.up).normalized;
 			piers.Add(new PlannedBuilding
 			{
 				cell = cell, whole = true, pier = tower ? PierTower : 1 + (int)ViaductKit.Part.Pier, label = label, at = top, forward = along, up = up, scale = new Vector3(1, height, 1), stone = stone,

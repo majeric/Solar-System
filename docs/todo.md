@@ -4525,7 +4525,7 @@ The home planet: the wild, the towns, the space elevator.
   hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
   woods' trees still fading in when the picture was taken.
 - **Dual contouring: a tunnel mouth on a steep hillside makes a ridge down to the sea, notches up the hill and a
-  hanging pier (cell 12704)** [bug] [high priority] (2026-11-29): Majeric's snapshot MAY3, 2026-11-29: "This doesn't
+  hanging pier (cell 12704)** [look] [high priority] (2026-11-29): Majeric's snapshot MAY3, 2026-11-29: "This doesn't
   look realistic. Mountain shouldn't overhang this much." The shelf itself was a railway bank's side standing out from
   a hill that falls away faster than the bank does; fixed by capping how far a bank raises the ground
   (GroundRecipe.FillMost), seen in the workshop: a rounded mound now, with a small dark lip at its foot. Left: the
@@ -4536,7 +4536,11 @@ The home planet: the wild, the towns, the space elevator.
   The portal's rule now changes the ground by 30 m at most, less a metre for every metre out from the mouth
   (GroundRecipe.PortalMost), and a cutting's side takes off 24 m at most (CutMost). Seen in the workshop, one picture.
   Left: the short pier by the mouth hangs, the mound has a dark lip at its foot, a small dark gap right of the
-  portal's wall, faint scars above the mouth. Awaiting Majeric's look
+  portal's wall, faint scars above the mouth. Awaiting Majeric's look 2026-11-29, Majeric: "Yes, fix them". The
+  mound's lip is gone: no bank over ground more than 45 m under the track (GroundRecipe.FillDeep). The pier stands in
+  the hill: its foot goes to the lowest ground within 4 m of its middle (GroundShapes.Pier, FootReach), not the ground
+  under its middle. Seen in the workshop, three runs of 38 to 53 s. Left: a small dark gap right of the portal's wall,
+  faint scars above the mouth. Awaiting Majeric's look
 
 ### Fair Weather
 

@@ -144,6 +144,10 @@ namespace DualContour
 		/// hill as a shelf with nothing under it (Majeric, 2026-11-29: "Mountain shouldn't overhang this much")
 		private const float FillMost = GroundShapes.BankUpTo + 3;
 
+		/// And no bank at all over ground this far under the track (m), dying away over the last FillMost of it: such
+		/// ground is a viaduct's to cross, and a bank's side on it ran past the reach's own ball and ended in a lip
+		private const float FillDeep = 45;
+
 		/// The most a cutting takes off the ground (m), less by a metre for every CutRun out from the floor's edge, as the
 		/// bank's FillMost: on a hillside rising faster than the cutting's side, the side never came out and went on up
 		/// the hill as a chute, ending in a notch where the reach's own ball ended
@@ -986,7 +990,7 @@ namespace DualContour
 				cut = Mathf.Max(cut, Mathf.Min(deep, Mathf.Min(above, (half + above * CutRun - aside) * slant)));
 				// The embankment: level under the bed, falling away either side of it
 				float banked = aside <= half ? above : (above + (aside - half) / FillRun) * fillSlant;
-				float most = Mathf.Max(0, FillMost - Mathf.Max(0, aside - half) / FillRun);
+				float most = Mathf.Max(0, Mathf.Min(FillMost - Mathf.Max(0, aside - half) / FillRun, FillDeep - (density - above)));
 				fill = Mathf.Min(fill, Mathf.Max(banked, density - most));
 				bed = Mathf.Max(bed, Mathf.Min(BallastOver - above, half - aside));
 			}
