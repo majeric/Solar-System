@@ -22,8 +22,6 @@ using UnityEngine;
 /// the snapshot itself.
 public class FeedbackSnapshot : MonoBehaviour
 {
-	private const KeyCode Key = KeyCode.F8;
-	private const KeyCode CellKey = KeyCode.F9;
 
 	/// A cell's picture: narrow, so buildings lean out as little as they can, and square (px)
 	public const float CellFieldOfView = 40;
@@ -109,11 +107,11 @@ public class FeedbackSnapshot : MonoBehaviour
 			return;
 		}
 
-		if (GameConsole.Listening && Input.GetKeyDown(Key))
+		if (GameConsole.Listening && GameInput.Snapshot.WasPressedThisFrame())
 		{
 			Save();
 		}
-		if (GameConsole.Listening && Input.GetKeyDown(CellKey))
+		if (GameConsole.Listening && GameInput.CellSnapshot.WasPressedThisFrame())
 		{
 			SaveCell();
 		}
@@ -359,7 +357,8 @@ public class FeedbackSnapshot : MonoBehaviour
 		}
 
 		sb.AppendLine($"Performance: this frame {Time.unscaledDeltaTime * 1000:F1} ms, physics step {Time.fixedDeltaTime * 1000:F0} ms, screen {Screen.width}x{Screen.height}");
-		sb.AppendLine($"Performance: builders' budget {Layout.FrameBudget.Milliseconds:F0} ms a frame, the most one took {Layout.FrameBudget.Worst:F1} ms ({Layout.FrameBudget.WorstBy})");
+		string lent = Layout.FrameBudget.FromSpare ? $"lent from what is spare, the rest of the frame's work {Layout.FrameBudget.Other:F1} ms" : "fixed";
+		sb.AppendLine($"Performance: builders' budget {Layout.FrameBudget.Now:F1} ms this frame ({lent}), the most one took {Layout.FrameBudget.Worst:F1} ms ({Layout.FrameBudget.WorstBy})");
 		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
 		{
 			sb.AppendLine($"Performance: cell loader on {loader.host.Body.bodyName}: {loader.Report}");

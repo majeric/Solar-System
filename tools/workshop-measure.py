@@ -3,8 +3,9 @@ Needs Majeric's OK each time, like any test. What it reads: how long the land ta
 cell, the frame pacing standing there (PerfProbe), then the frame pacing with the view flown at a speed low over the land,
 and the builders' own reports after each. Opens the workshop's scene if another clean scene is open, and opens that one again
 at the end.
-Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>]
-The report is printed, and written to Snapshots/workshop-measure.txt."""
+Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>] [fixed]
+fixed: the builders' time a frame as it was, 4 ms always (Layout.FrameBudget.FromSpare off), to set beside a run without it.
+The report is printed, and written to Snapshots/workshop-measure.txt (workshop-measure-fixed.txt for a fixed run)."""
 import json
 import os
 import subprocess
@@ -15,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CELL = sys.argv[1] if len(sys.argv) > 1 else "10488"
 SPEED = sys.argv[2] if len(sys.argv) > 2 else "200"
 ALTITUDE = sys.argv[3] if len(sys.argv) > 3 else "140"
+FIXED = len(sys.argv) > 4 and sys.argv[4] == "fixed"
 BEGUN = time.time()
 LIMIT = 285
 UNITY = [sys.executable, os.path.join(ROOT, "tools", "unity.py"), "--who", "claude"]
@@ -59,7 +61,7 @@ REPORTS = ("System.Text.StringBuilder sb = new System.Text.StringBuilder(); "
            "Layout.LayoutEdges edges = UnityEngine.Object.FindFirstObjectByType<Layout.LayoutEdges>(); if (edges) { sb.Append(\"EDGES \" + edges.Report + \" ## TILES \" + edges.TileReport + \" ## \"); } "
            "Layout.LayoutRivers rivers = UnityEngine.Object.FindFirstObjectByType<Layout.LayoutRivers>(); if (rivers) { sb.Append(\"RIVERS \" + rivers.Report + \" ## \"); } "
            "Layout.LayoutWoods woods = UnityEngine.Object.FindFirstObjectByType<Layout.LayoutWoods>(); if (woods) { sb.Append(\"WOODS \" + woods.Report + \" ## \"); } "
-           "sb.Append(\"BUDGET worst \" + Layout.FrameBudget.Worst.ToString(\"F1\") + \" ms by \" + Layout.FrameBudget.WorstBy); return sb.ToString().Replace(\"\\n\", \" \");")
+           "sb.Append(\"BUDGET \" + (Layout.FrameBudget.FromSpare ? \"from spare\" : \"fixed\") + \", now \" + Layout.FrameBudget.Now.ToString(\"F1\") + \" ms, the frame's other work \" + Layout.FrameBudget.Other.ToString(\"F1\") + \" ms, worst \" + Layout.FrameBudget.Worst.ToString(\"F1\") + \" ms by \" + Layout.FrameBudget.WorstBy); return sb.ToString().Replace(\"\\n\", \" \");")
 # (PerfProbe needs the solar system's bodies and throws in the workshop, so the frames are sampled here)
 PROBE = ("System.Collections.Generic.List<float> frames = new System.Collections.Generic.List<float>(4096); float until = Time.realtimeSinceStartup + %s; "
          "UnityEditor.EditorApplication.CallbackFunction sample = null; "
@@ -130,6 +132,7 @@ try:
         if last("return (UnityEngine.Time.time > 4).ToString();").strip() == "True":
             break
     note("play", "in play after %.0f s" % (time.time() - BEGUN))
+    note("budget", last("Layout.FrameBudget.FromSpare = %s; return (Layout.FrameBudget.FromSpare ? \"from spare\" : \"fixed\");" % ("false" if FIXED else "true")))
     note("jump", last(GO % (CELL, ALTITUDE))[-100:])
     settle("after the jump to cell " + CELL, 60)
     reports("standing")
@@ -154,5 +157,5 @@ finally:
         note("scene", last("UnityEditor.SceneManagement.EditorSceneManager.OpenScene(\"%s\"); return \"opened again\";" % was, mine=False))
     note("done", "ran %.0f s" % (time.time() - BEGUN))
     os.makedirs(os.path.join(ROOT, "Snapshots"), exist_ok=True)
-    with open(os.path.join(ROOT, "Snapshots", "workshop-measure.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "Snapshots", "workshop-measure-fixed.txt" if FIXED else "workshop-measure.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(LINES) + "\n")

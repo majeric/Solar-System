@@ -3842,7 +3842,15 @@ The editor tools, the test suites, the to-do window, tidying.
   walking steps in play (ended at 285 s), dials behind one name each, FrameRecorder (a row a frame), ViewShot,
   MeasureScore and MeasureRules in the editor (SSIM in C#, nothing downloaded; the rules in one place), a Heliopause >
   Measure window, history.tsv in git, tools/measure.py as the agents' driver replacing workshop-measure.py. Built in
-  pieces R1 to R4; R1 to R3 need nothing from the governor. Designed only; nothing built
+  pieces R1 to R4; R1 to R3 need nothing from the governor. Designed only; nothing built 2026-11-29, Majeric: "I don't
+  want to get caught up in testing and measuring merry-go-rounds"; chose 'Cut it, build lever 1'. The measuring rig is
+  out of the plan: one run before and one after a stage with tools/workshop-measure.py, the least script for the sweep
+  when its turn comes. Lever 1 built: FrameBudget.FromSpare (on by default) lends the builders 1 to 8 ms from the main
+  thread's spare time by the engine's frame timings (Now, Other, Govern; Least, Most, KeptBack, Target settable in
+  play); off, the fixed 4 ms as before. Type-checked and compiled clean; not run. Falls back to 4 ms where the engine
+  gives no main-thread time: edit mode, and a release build until Frame Timing Stats is on in the player settings (off
+  today; Majeric's to switch). Waiting on Majeric's OK for the measure: two runs of about 2.5 minutes each in the
+  Planet Workshop, cell 10488 at 200 m/s, one with 'fixed' and one without
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
