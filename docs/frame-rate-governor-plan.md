@@ -55,18 +55,15 @@ These are decisions on record. The governor works inside them.
 - A stall (a physics step, garbage collection, one long build step) is outside its reach. Those stay with
   `docs/performance-plan.md`.
 
-**Dropped by Majeric, 2026-11-29** ("I think we can drop these requirements unless there is a compelling reason to
-keep them"): "one number decides both drawing and building" and "the player's cell and its neighbours are built in
-full", both from `docs/cell-loading-plan.md`. They still hold for the loader as built; the governor is not bound by
-them. One narrow guard is kept from each, because each has a compelling reason:
+**Two guards:**
 
-| Guard kept | Why |
+| Guard | Why |
 |---|---|
 | Nothing is drawn further than it is built | Otherwise the picture has holes: the range says a thing shows and it isn't there. Building further than is drawn is allowed |
 | Colliders are never governed | A missing collider is a fall through the ground or a walk through a wall, and in multiplayer two players' physics must agree |
 
-What dropping them buys: the scale governs **drawing only**, in the player's own cell too. That takes four of the
-six seams away (see "The seams") and means the governor never tears anything down or builds anything.
+The scale governs **drawing only**, in the player's own cell too. So the governor never builds anything and never
+tears anything down.
 
 ## Lever 1: the builders' share
 
@@ -234,8 +231,7 @@ far models out to 1 km.
 1. **May the governor shorten the measured range of 0.3 to 3 m things?** It works against "a measured range
    distance" in the distance rules: under load, a wall would go at four pixels tall, not two. Proposed: yes, to a
    floor of 0.5, and never for 3 m and up. The other choice is lever 1 alone.
-2. **What may it never touch?** Proposed: the 1 km rule, colliders, what is built, and the woods. (Answered in part
-   2026-11-29: the two cell-loading requirements are dropped, with the two guards above kept.)
+2. **What may it never touch?** Proposed: the 1 km rule, colliders, what is built, and the woods.
 3. **A setting for players?** Proposed: on by default in a build, with a switch in Settings.
 
 ## Set beside it, not proposed now
