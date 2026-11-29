@@ -196,6 +196,13 @@ namespace DualContour
 		private readonly HashSet<int> standingCells = new HashSet<int>();
 		private GeometryGraph wallGraph, gardenGraph, hedgeGraph;
 		private readonly Queue<PlannedBuilding> toBuild = new Queue<PlannedBuilding>();
+
+		/// How many of each cell's things wait in the queue, and the cell of the one being made now (-1: none). A far
+		/// stand-in gives way by its own cell's things alone: asked of the whole queue, every stand-in in view came back
+		/// over its real thing whenever anything anywhere was being made, which on a train is all the time (Majeric's
+		/// snapshot K9W3: "the surface of the track bounces back and forth between solid mass and the track itself")
+		private readonly Dictionary<int, int> queued = new Dictionary<int, int>();
+		private int makingCell = -1;
 		private readonly List<TownPiece> pieces = new List<TownPiece>();
 		private int buildingCount;
 		private bool building;
@@ -367,7 +374,7 @@ namespace DualContour
 				{
 					// (a sky tower's parts, near and far, in this world's own tiles and kinds)
 					Tiles = tiles, Kits = kits,
-					RealBuilt = (cell, _) => standingCells.Contains(cell) && toBuild.Count == 0 && !building,
+					RealBuilt = (cell, _) => standingCells.Contains(cell) && !Waiting(cell),
 					RailBuilt = (cell, _, _, _) => RailStands(cell),
 				};
 			}
@@ -378,7 +385,7 @@ namespace DualContour
 		/// bridges (a span's key holds its cell: GroundShapes.Viaducts)
 		private bool RailStands(int cell)
 		{
-			if (!carriedStanding.Contains(cell) && !carriedPlanned.Contains(cell) || toBuild.Count > 0 || building)
+			if (!carriedStanding.Contains(cell) && !carriedPlanned.Contains(cell) || Waiting(cell))
 			{
 				return false;
 			}
@@ -390,6 +397,18 @@ namespace DualContour
 				}
 			}
 			return true;
+		}
+
+		/// Whether anything of a cell's is still to be made: waiting in the queue, or the one in hand
+		private bool Waiting(int cell)
+		{
+			return makingCell == cell || queued.ContainsKey(cell);
+		}
+
+		private void Queue(PlannedBuilding planned)
+		{
+			toBuild.Enqueue(planned);
+			queued[planned.cell] = queued.TryGetValue(planned.cell, out int count) ? count + 1 : 1;
 		}
 
 		/// The planet and its generator, once its ground and colliders stand. The workshop builds its generator anew
@@ -900,7 +919,7 @@ namespace DualContour
 				{
 					foreach (PlannedBuilding planned in held)
 					{
-						toBuild.Enqueue(planned);
+						Queue(planned);
 					}
 				}
 			}
@@ -911,7 +930,7 @@ namespace DualContour
 				{
 					foreach (PlannedBuilding planned in held)
 					{
-						toBuild.Enqueue(planned);
+						Queue(planned);
 					}
 				}
 			}
@@ -1016,7 +1035,7 @@ namespace DualContour
 				{
 					foreach (PlannedBuilding planned in piers)
 					{
-						toBuild.Enqueue(planned);
+						Queue(planned);
 					}
 				}
 			}
@@ -1536,6 +1555,18 @@ namespace DualContour
 			while (toBuild.Count > 0)
 			{
 				PlannedBuilding planned = toBuild.Dequeue();
+				if (queued.TryGetValue(planned.cell, out int left))
+				{
+					if (left > 1)
+					{
+						queued[planned.cell] = left - 1;
+					}
+					else
+					{
+						queued.Remove(planned.cell);
+					}
+				}
+				makingCell = planned.cell;
 				CellFeature feature = planned.feature;
 				if (!(planned.pier != 0 ? carriedStanding : standingCells).Contains(planned.cell))
 				{
@@ -1948,6 +1979,7 @@ namespace DualContour
 				buildingCount++;
 			}
 			building = false;
+			makingCell = -1;
 		}
 
 		/// The buildings drawn where the body stands this frame
@@ -1965,6 +1997,7 @@ namespace DualContour
 		{
 			StopAllCoroutines();
 			building = false;
+			makingCell = -1;
 			if (hole != null && body)
 			{
 				TerrainHoles.Remove(body, hole);
@@ -2042,6 +2075,7 @@ namespace DualContour
 			// (its stand-ins hang under the buildings' holder, and went with it)
 			skyline = null;
 			toBuild.Clear();
+			queued.Clear();
 			plannedCells.Clear();
 			buildingCount = 0;
 			centred = false;

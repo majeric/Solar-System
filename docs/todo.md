@@ -4520,15 +4520,6 @@ The home planet: the wild, the towns, the space elevator.
 - **Dual contouring world: tree shadows on the ground where no tree is drawn** [bug] [low priority] (2026-11-27): Dark
   hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
   woods' trees still fading in when the picture was taken.
-- **Dual contouring world: a viaduct's deck flips between the real track and a plain grey slab on a train** [bug]
-  [high priority] (2026-11-29): Majeric's snapshots K9W3 ("the surface of the track bounces back and forth between
-  solid mass and the track itself") and 79WF ("an example of the track rendering correctly"), 2026-11-29,
-  DualContourSolarSystem, on the flatbed on Line 1 at 120 km/h, cells 11529 and 11385. The slab is the far stand-in
-  for the deck (CitySkyline) drawn over the real one. Cause, by reading the code: DualContourWorld tells the skyline a
-  cell's real things stand only while its whole build queue is empty (RailStands, RealBuilt: toBuild.Count == 0 and
-  not building), so every stand-in in view comes back whenever anything anywhere is being made, which on a moving
-  train is all the time. Fix staged, not applied (Majeric was playing): ask by the cell's own queued things
-  (scratchpad standins.py). Not confirmed in play.
 
 ### Fair Weather
 
@@ -8784,6 +8775,18 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-29: [awaiting your look] **Dual contouring world: a viaduct's deck flips between the real track and a plain
+  grey slab on a train** (2026-11-29): Majeric's snapshots K9W3 ("the surface of the track bounces back and forth
+  between solid mass and the track itself") and 79WF ("an example of the track rendering correctly"), 2026-11-29,
+  DualContourSolarSystem, on the flatbed on Line 1 at 120 km/h, cells 11529 and 11385. The slab is the far stand-in
+  for the deck (CitySkyline) drawn over the real one. Cause, by reading the code: DualContourWorld tells the skyline a
+  cell's real things stand only while its whole build queue is empty (RailStands, RealBuilt: toBuild.Count == 0 and
+  not building), so every stand-in in view comes back whenever anything anywhere is being made, which on a moving
+  train is all the time. Fix staged, not applied (Majeric was playing): ask by the cell's own queued things
+  (scratchpad standins.py). Not confirmed in play. 2026-11-29: fixed in DualContourWorld: a stand-in gives way by its
+  own cell's queued things (Waiting, Queue), not the whole queue's; buildings' stand-ins too. Compiled; not seen in
+  play. To check: ride the flatbed on Line 1 in DualContourSolarSystem and watch the deck and the far buildings.
+  Awaiting Majeric's look
 - 2026-11-28: [awaiting your look] **Dual contouring world: viaducts break up past 420 m (snapshots XQLL, 9MJJ)**
   (2026-11-28): Majeric, 2026-11-28: 'the train tressels... aren't smoothly integrated... worked perfectly in the old
   world' and 'very broken'. Found: the line and its heights are the plan's in both worlds (checked point by point,
