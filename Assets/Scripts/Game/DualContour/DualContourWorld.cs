@@ -867,7 +867,10 @@ namespace DualContour
 							continue;
 						}
 						Vector3 middle = new Vector3(next.x, next.y, next.z) * recipe.BoxSize + Vector3.one * box2;
-						if (Vector3.Distance(middle, start) <= limit)
+						// (how far across the ground, not how far off: over a deep sea or by a cliff the ground under the view
+						// is hundreds of metres below what stands round it, and measured straight the reach came short of
+						// the planet's hole, leaving a ring cut away with nothing in it)
+						if ((middle - up * Vector3.Dot(middle, up)).magnitude <= limit)
 						{
 							seen.Add(next);
 							wave.Add(next);

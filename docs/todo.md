@@ -4524,23 +4524,6 @@ The home planet: the wild, the towns, the space elevator.
 - **Dual contouring world: tree shadows on the ground where no tree is drawn** [bug] [low priority] (2026-11-27): Dark
   hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
   woods' trees still fading in when the picture was taken.
-- **Dual contouring world: gaps in the ground that move along the landscape as you pass** [bug] [high priority]
-  (2026-11-29): Majeric, 2026-11-29, DualContourSolarSystem, on the train: "I've also seen seams migrate along the
-  landscape as I passed by... It's these gaps in the geometry." The picture did not reach the agent and no F8 snapshot
-  was taken. Not investigated in play. Suspects, from the code only: the edge where this ground (500 m round the view)
-  meets the planet's own ground, holed 96 m short of it (DualContourWorld.Reach, HoleShort, MoveHole): a round took 13
-  s in this scene and the train covers 430 m in that, so the view can reach the edge before the next round's ground
-  and hole are in; or the planet re-cutting its hole as its own tiles change detail. Needs: an F8 snapshot at a gap,
-  or how far off the gaps are and what shows through them. 2026-11-29: Majeric's snapshot 79XX ("Here's an example of
-  a tear"; "The tear is temporary and it fills in. It kind of migrates along the landscape.. changing shape each time
-  (perhaps it's when the landscape is changing detail level?)"): flying the shuttle at 113 m/s, 118 m over the sea by
-  cell 9251; dark ragged patches in the water, which is the sea with no seabed under it. Ruled out: a standing fault
-  (the same view retaken in the workshop with the world settled is whole). Found: the refresh log of that flight shows
-  the planet's hole cut only twice in its first 52 s (15.5 s and 20.7 s), so this world had not caught up with 30 s of
-  flight. Cause not found by reading. DualContourWorld now writes each round's steps to Temp/refresh.log (who:
-  contoured) with how far the view is from the round's centre, so the next snapshot of a tear can be read against it.
-  Also seen in the settled view and not explained: slabs of green ground in the air beside the viaduct at the top
-  right
 
 ### Fair Weather
 
@@ -8796,6 +8779,27 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-29: [awaiting your look] **Dual contouring world: gaps in the ground that move along the landscape as you
+  pass** (2026-11-29): Majeric, 2026-11-29, DualContourSolarSystem, on the train: "I've also seen seams migrate along
+  the landscape as I passed by... It's these gaps in the geometry." The picture did not reach the agent and no F8
+  snapshot was taken. Not investigated in play. Suspects, from the code only: the edge where this ground (500 m round
+  the view) meets the planet's own ground, holed 96 m short of it (DualContourWorld.Reach, HoleShort, MoveHole): a
+  round took 13 s in this scene and the train covers 430 m in that, so the view can reach the edge before the next
+  round's ground and hole are in; or the planet re-cutting its hole as its own tiles change detail. Needs: an F8
+  snapshot at a gap, or how far off the gaps are and what shows through them. 2026-11-29: Majeric's snapshot 79XX
+  ("Here's an example of a tear"; "The tear is temporary and it fills in. It kind of migrates along the landscape..
+  changing shape each time (perhaps it's when the landscape is changing detail level?)"): flying the shuttle at 113
+  m/s, 118 m over the sea by cell 9251; dark ragged patches in the water, which is the sea with no seabed under it.
+  Ruled out: a standing fault (the same view retaken in the workshop with the world settled is whole). Found: the
+  refresh log of that flight shows the planet's hole cut only twice in its first 52 s (15.5 s and 20.7 s), so this
+  world had not caught up with 30 s of flight. Cause not found by reading. DualContourWorld now writes each round's
+  steps to Temp/refresh.log (who: contoured) with how far the view is from the round's centre, so the next snapshot of
+  a tear can be read against it. Also seen in the settled view and not explained: slabs of green ground in the air
+  beside the viaduct at the top right *2026-11-29:* Cause found from Majeric's paused game (snapshot 9R9X, over the
+  sea by cell 9073): a round kept the pieces within 564 m of the ground under the view measured straight, and the
+  seabed there was 445 m down, so across the ground the pieces reached only about 400 m, short of the planet's hole
+  (404 m): a ring of the planet's seabed cut away with nothing in it. Fixed: the reach is measured across the ground
+  (DualContourWorld.Working). Compiled, not seen in play; awaiting Majeric's look
 - 2026-11-29: [awaiting your look] **Dual contouring world: a viaduct's deck flips between the real track and a plain
   grey slab on a train** (2026-11-29): Majeric's snapshots K9W3 ("the surface of the track bounces back and forth
   between solid mass and the track itself") and 79WF ("an example of the track rendering correctly"), 2026-11-29,
