@@ -405,6 +405,14 @@ namespace DualContour
 			return true;
 		}
 
+		/// A line in the refresh log (Temp/refresh.log, beside the planet's own cuts), with how far the view has gone from
+		/// the round's centre: what this world was doing when one of Majeric's snapshots shows a tear in the ground
+		private void Said(string what)
+		{
+			float gone = ViewPoint(out Vector3 under) ? Vector3.Distance(under, centre) : -1;
+			RefreshLog.Write("contoured", $"{what}; the view {gone:F0} m from the round's centre");
+		}
+
 		/// Whether anything of a cell's is still to be made: waiting in the queue, or the one in hand
 		private bool Waiting(int cell)
 		{
@@ -636,6 +644,7 @@ namespace DualContour
 		{
 			roundWatch = System.Diagnostics.Stopwatch.StartNew();
 			Vector3 at = centre;
+			Said($"round {rounds + 1} begun, {chunks.Count} pieces of ground standing");
 			float reach = Reach;
 			// What stands already, and which faces its surface leaves by: followed, not worked out again
 			Dictionary<Vector3Int, int> standing = new Dictionary<Vector3Int, int>(chunks.Count);
@@ -881,6 +890,7 @@ namespace DualContour
 		private void Apply(Round result)
 		{
 			applied = result;
+			Said($"round worked in {roundWatch.Elapsed.TotalSeconds:F1} s: {result.fills.Count} pieces to mesh, {result.wanted.Count} wanted");
 			float size = recipe.BoxSize / recipe.BaseRadius;
 			foreach ((Vector3Int box, float[] density, int faces) in result.fills)
 			{
@@ -965,6 +975,7 @@ namespace DualContour
 			};
 			holeCut = false;
 			holeAsked = Time.frameCount;
+			Said($"ground meshed at {roundWatch.Elapsed.TotalSeconds:F1} s; the planet's hole moved under it");
 			if (hole == null)
 			{
 				TerrainHoles.Add(body, moved);
@@ -1000,6 +1011,7 @@ namespace DualContour
 				chunks[box].Release();
 				chunks.Remove(box);
 			}
+			Said($"round done in {roundWatch.Elapsed.TotalSeconds:F1} s: {gone.Count} pieces let go, {chunks.Count} kept; the planet's cut {(holeCut ? "answered" : "NOT answered (taken as idle)")}");
 
 			// Buildings of cells well out of reach
 			List<int> far = new List<int>();
