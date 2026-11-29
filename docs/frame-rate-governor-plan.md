@@ -1,0 +1,197 @@
+# Frame-rate governor plan: the loader holds 60 fps by itself
+
+Written 2026-11-29 for Majeric, from a research round and a read of the loader's code. **Nothing here is built,
+measured or run.** To-do: `perf-frame-rate-governor`.
+
+Majeric (2026-11-29): "I don't know how to optimize the loading strategies for the assets in this world that makes
+sense intuitively." And: could a neural network find the strategy that "maximizes visibility while maintaining a
+minimum frame rate"?
+
+## The short of it
+
+The loader already decides *what* to build and in what order (`docs/cell-loading-plan.md`). What it cannot do is
+notice that the frame rate has fallen. About fifteen numbers are fixed and tuned by eye, so the same settings run on
+a quiet farm and over the capital.
+
+The plan adds one small part, the **governor**. It reads the frame time and moves two levers:
+
+1. **The builders' share of the frame** (4 ms today, fixed): lent from whatever the frame has spare.
+2. **A detail scale** (1.0 today, in effect): shortens how far *small* things are drawn and built when frames run late.
+
+That is the goal Majeric gave the neural network, reached with a feedback loop: the method Unity's Adaptive
+Performance, Unreal's unified streaming budget and dynamic resolution all use. No training, the same on every
+machine, and its two numbers can be shown on screen.
+
+```mermaid
+flowchart LR
+    F["Frame time<br/>each frame"] --> S["Smoothed<br/>hitches left out"]
+    S --> G{"Governor<br/>target 16.6 ms"}
+    G -->|"lever 1"| B["Builders' share<br/>1 to 8 ms"]
+    G -->|"lever 2"| D["Detail scale<br/>0.5 to 1.0"]
+    B --> L["Cell loader<br/>builds the land"]
+    D --> L
+    D --> T["Tiles and edges<br/>draw small things"]
+    L --> F
+    T --> F
+```
+
+## What must not change
+
+These are decisions on record. The governor works inside them.
+
+| Decision | Where | What it means here |
+|---|---|---|
+| "3 m and up would extend out to 1km" (Majeric, 2026-11-05) | `docs/visual-targets.md`, distance rules | Buildings, trees and anything 3 m or taller are **never governed** |
+| 0.3 to 3 m: "a measured range distance and then just fade in and out" | the same | **The governor shortens this measured range. That works against this rule: decision 1 below** |
+| "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26) | the same | Every change the governor makes dissolves; nothing pops |
+| One number decides both drawing and building | `docs/cell-loading-plan.md`, section 2 | The scale has one owner and both sides read it |
+| The player's cell and its neighbours are built in full | the same, section 1 | Guaranteed cells and all colliders are never governed |
+| "My target is 60fps" (2026-10-26) | `docs/visual-targets.md` | The governor's target: 16.6 ms |
+
+## Lever 1: the builders' share
+
+`FrameBudget.Milliseconds` is 4, always. On a light frame, time goes unused and the land fills in slower than it
+could. On a heavy frame the builders push it late.
+
+![The builders' share of a frame](frame-rate-governor/budget.svg)
+
+The rule: the share is what the last frames left spare, less 1 ms kept back, between a floor of 1 ms (the land must
+always arrive) and a ceiling of 8 ms. `FrameBudget` already counts what the builders spend, so "the frame without
+the builders" is one subtraction.
+
+This lever changes nothing in the picture, only how soon the land fills in. It is the safe one, so it comes first.
+
+## Lever 2: the detail scale
+
+One number between 0.5 and 1.0, multiplied into the range of small things: the 468 m for each metre of height
+(`LayoutTiles.RangePerMetre`) and the crops' 120 m (`PaintedReach`).
+
+![How far each kind is drawn at scale 1.0 and 0.5](frame-rate-governor/ranges.svg)
+
+At 0.5 a wall is drawn to 234 m, where it stands four pixels tall, not two. The ground's own colours carry the
+fields on past the crops, as they do today.
+
+**What it does not touch:** anything 3 m or taller, the ground, lanes, water, the railway, the woods' canopy, the
+stand-ins past 1 km, and every collider.
+
+## How the governor decides
+
+![The governor's behaviour over time](frame-rate-governor/behaviour.svg)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Holding
+    Holding --> Lowering: over 16 ms for half a second
+    Lowering --> Holding: back inside the band
+    Lowering --> Lowering: a step down each half second
+    Holding --> Raising: under 14 ms for two seconds
+    Raising --> Holding: back inside the band
+    Raising --> Raising: a step up every two seconds
+    Holding --> Paused: jump, loading screen, game paused
+    Paused --> Holding: land settled
+```
+
+- **Down fast, up slowly.** A late frame is seen at once; detail returning a few seconds later is not.
+- **A quiet band** (14 to 16 ms) where nothing moves, so the scale does not hunt up and down.
+- **Hitches are left out.** A single long frame (a build step, garbage collection) is not load. The governor reads
+  the middle of the last half second, so one 60 ms frame does not move it.
+- **Lever 1 first.** Late frames cut the builders' share first; the detail scale drops only when the share is at
+  its floor and frames are still late. Rising, the scale recovers first.
+- **Off in the editor by default.** The editor adds 8 to 10 ms of its own (`docs/performance-plan.md`), so in the
+  editor it would sit at the floor for ever. A switch turns it on for a look.
+
+Proposed starting numbers, all settable in play, to tune by eye:
+
+| Number | Start |
+|---|---|
+| Target | 16.6 ms |
+| Quiet band | 14 to 16 ms |
+| Step | 0.05 of the scale |
+| Step down | every 0.5 s |
+| Step up | every 2 s, after 2 s under the band |
+| Scale's floor | 0.5 |
+| Builders' share | 1 to 8 ms, 1 ms kept back |
+
+## The seams
+
+The scale is one number, but ranges are worked out in several places today, some of them once and kept. Each of
+these must read the same number, or a thing is drawn where it is not built (a hole) or built where it is not drawn
+(waste).
+
+```mermaid
+flowchart TB
+    G["DetailGovernor.Scale<br/>the one owner"]
+    G --> T["LayoutTiles<br/>how far a small kind's tiles are drawn"]
+    G --> M["Walls, hedges, fences<br/>their materials' fade distance"]
+    G --> C["CellLoader.LeastHeight<br/>how short a thing is worth building"]
+    G --> E["LayoutEdges' index<br/>each entry's range, kept at Prepare"]
+    G --> R["LayoutRivers<br/>the dressing's ranges"]
+    G --> K["CellLoader.KeepRange<br/>what stands is kept for a grace"]
+    T -.->|"must agree"| C
+    M -.->|"must agree"| E
+```
+
+| Seam | The risk | The answer |
+|---|---|---|
+| Draw against build | Drawn but not built, or built but not drawn | Both read `DetailGovernor.Scale`; ranges kept at `Prepare` stay unscaled and are scaled where they are compared |
+| The scale falling | Small things vanish in a blink | The shaders already dissolve a kind out at its range; the fade distance follows the scale, so they dissolve |
+| The scale rising | Things torn down, then built again | The keep rule's grace (20 s on foot, 5 s flying) already keeps what stands; the scale rises slower than that |
+| The loading screen | It waits for land the scale then removes | The governor is paused, at 1.0, until the land has settled |
+| Multiplayer | Two players see different detail | Only small visuals differ; colliders and guaranteed cells are never governed |
+| The dual contouring world | Its reach is set aside by Majeric | It uses the same loader and tiles, so it follows; nothing of its own is governed |
+
+`RangePerMetre` and `PaintedReach` are constants today and are read in about a dozen places (`CitySkyline` among
+them, for things past 1 km, which must keep reading the unscaled number).
+
+## Stages
+
+Each stage is whole in itself and stops for Majeric's look.
+
+```mermaid
+flowchart TB
+    S1["1. Builders' share from spare time<br/>no change to the picture"] --> L1{{"Majeric's look"}}
+    L1 --> S2["2. Detail scale as a hand knob<br/>one owner, every seam reads it"]
+    S2 --> S3["3. Measure what the knob buys<br/>two short flights, Majeric's OK"]
+    S3 --> Q{"Does half scale save<br/>2 ms or more?"}
+    Q -->|"yes"| S4["4. Close the loop<br/>the governor moves the knob"]
+    Q -->|"no"| X["Stop: the cost is elsewhere.<br/>Keep stage 1, find the real lever"]
+    S4 --> S5["5. Show it: overlay line,<br/>a setting, numbers tuned by eye"]
+```
+
+| Stage | What is built | Check | Size |
+|---|---|---|---|
+| 1 | `FrameBudget` lends between 1 and 8 ms from the spare time of the last frames | Majeric plays; the overlay shows the share moving | Small |
+| 2 | `DetailGovernor.Scale`, set by hand in play; every seam in the table above reads it | Majeric sets 0.5 in the Planet Workshop and looks for holes and pops | Medium |
+| 3 | Nothing; a measurement | `tools/workshop-measure.py` flown at scale 1.0 and at 0.5, about 2.5 minutes each, Planet Workshop. Needs Majeric's OK | Two runs |
+| 4 | The controller: smoothing, band, steps, pause | Majeric flies into a city in a build | Small |
+| 5 | A line on the debug overlay, a switch in Settings, the numbers tuned | Majeric's eye | Small |
+
+**Stage 3 is the honest gate.** Nobody has measured what small things cost. The tiles' walk was 0.5 ms standing
+still (2026-11-22), and the performance plan's stalls are physics steps and garbage collection, which no loading
+strategy reaches. If halving the scale buys under 2 ms, lever 2 is not worth its seams and the work stops there with
+lever 1 kept.
+
+## Decisions for Majeric
+
+1. **May the governor shorten the measured range of 0.3 to 3 m things?** It works against "a measured range
+   distance" in the distance rules: under load, a wall would go at four pixels tall, not two. Proposed: yes, to a
+   floor of 0.5, and never for 3 m and up. The other choice is lever 1 alone.
+2. **What may it never touch?** Proposed: everything in "What must not change", and the woods.
+3. **A setting for players?** Proposed: on by default in a build, with a switch in Settings.
+
+## Set beside it, not proposed now
+
+| Idea | Why not now |
+|---|---|
+| A measured cost for each kind, choosing the best set that fits (Funkhouser and Séquin, 1993) | Predicts where the governor reacts. Worth it only if the governor is seen to lag |
+| An offline tuner that flies a fixed route and searches the fifteen numbers | The workable form of the neural network. Dozens of runs of about 2.5 minutes each; the governor may leave little to tune |
+| A neural network deciding in play | No shipped game or solid paper found; cannot be explained when it is wrong |
+| Render scale lowered under load (dynamic resolution) | In the performance plan's stage 3, waiting on its own measurement; the governor could drive it later as a third lever |
+
+## Sources
+
+- `docs/loading-strategies.md` (the survey of 2026-10-25), `docs/cell-loading-plan.md`, `docs/performance-plan.md`
+- [Funkhouser and Séquin, adaptive display algorithm](https://pixl.cs.princeton.edu/gfx/pubs/Funkhouser_1993_ADA/index.php)
+- [Unreal Engine streaming settings](https://dev.epicgames.com/documentation/en-us/unreal-engine/streaming-settings-of-the-unreal-engine-project-settings) and its [unified streaming time budget](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UEngine/GetUnifiedTimeBudgetForStreaming)
+- [Unity Adaptive Performance user guide](https://docs.unity3d.com/Packages/com.unity.adaptiveperformance@5.1/manual/user-guide.html)
+- [Cesium Native tile selection](https://cesium.com/learn/cesium-native/ref-doc/selection-algorithm-details.html)

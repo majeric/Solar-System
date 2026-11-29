@@ -3807,7 +3807,12 @@ The editor tools, the test suites, the to-do window, tidying.
   table per kind (Funkhouser and Sequin 1993), an offline tuner flying a fixed route (workshop-measure.py) to search
   the numbers, and a neural network in play (no shipped example found; not recommended). It will not fix the stalls,
   which the performance plan traces to physics steps, garbage collection and single long build steps. RangePerMetre is
-  a const today, and a changing range means the keep rule must stop things popping in and out.
+  a const today, and a changing range means the keep rule must stop things popping in and out. Plan written 2026-11-29
+  (Majeric: "Build me plan with mermaid diagrams and pictures"): docs/frame-rate-governor-plan.md, pictures in
+  docs/frame-rate-governor/. Two levers: the builders' share of the frame lent from spare time (1 to 8 ms), then a
+  detail scale (0.5 to 1.0) on things under 3 m. Five stages; stage 3 measures what the scale buys before the loop is
+  closed. Nothing built. Waiting on Majeric: three decisions in the plan, the first whether the governor may shorten
+  the measured range of 0.3 to 3 m things, which works against the distance rules in visual-targets.md
 
 ## Open bugs
 

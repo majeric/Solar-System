@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <title>How far each kind of thing is drawn, at detail scale 1 and at 0.5</title>
+  <rect width="900" height="400" fill="#ffffff"/>
+  <text x="20" y="28" font-size="17" font-weight="600" fill="#1c2330">How far each kind is drawn: detail scale 1.0 and 0.5</text>
+
+  <!-- axis: 0.6 px a metre from x=250 -->
+  <g stroke="#d5dae3" stroke-width="1">
+    <line x1="250" y1="50" x2="250" y2="310"/>
+    <line x1="400" y1="50" x2="400" y2="310"/>
+    <line x1="550" y1="50" x2="550" y2="310"/>
+    <line x1="700" y1="50" x2="700" y2="310"/>
+    <line x1="850" y1="50" x2="850" y2="310"/>
+  </g>
+  <g fill="#5a6475" font-size="12" text-anchor="middle">
+    <text x="250" y="326">0</text>
+    <text x="400" y="326">250 m</text>
+    <text x="550" y="326">500 m</text>
+    <text x="700" y="326">750 m</text>
+    <text x="850" y="326">1 km</text>
+  </g>
+
+  <g fill="#1c2330" text-anchor="end">
+    <text x="238" y="75">Low plants (0.3 m)</text>
+    <text x="238" y="109">Crops, wild plants</text>
+    <text x="238" y="143">Fences, walls (1 m)</text>
+    <text x="238" y="177">Hedges (1.25 m)</text>
+    <text x="238" y="211">Fingerposts (2.5 m)</text>
+    <text x="238" y="251">Buildings, trees (3 m up)</text>
+    <text x="238" y="285">Ground, lanes, water</text>
+  </g>
+
+  <!-- governed: range at scale 1 (light), at 0.5 (dark) -->
+  <g fill="#a9dcd2">
+    <rect x="250" y="60" width="84" height="22"/>
+    <rect x="250" y="94" width="72" height="22"/>
+    <rect x="250" y="128" width="281" height="22"/>
+    <rect x="250" y="162" width="351" height="22"/>
+    <rect x="250" y="196" width="600" height="22"/>
+  </g>
+  <g fill="#1b7f79">
+    <rect x="250" y="60" width="42" height="22"/>
+    <rect x="250" y="94" width="36" height="22"/>
+    <rect x="250" y="128" width="140" height="22"/>
+    <rect x="250" y="162" width="175" height="22"/>
+    <rect x="250" y="196" width="351" height="22"/>
+  </g>
+  <g fill="#1c2330" font-size="12">
+    <text x="340" y="76">140 m, 70 m</text>
+    <text x="328" y="110">120 m, 60 m</text>
+    <text x="537" y="144">468 m, 234 m</text>
+    <text x="607" y="178">585 m, 292 m</text>
+  </g>
+  <text x="607" y="212" font-size="12" fill="#ffffff" text-anchor="end" transform="translate(-8,0)">585 m</text>
+  <text x="842" y="212" font-size="12" fill="#1c2330" text-anchor="end">1 km</text>
+
+  <!-- never governed -->
+  <line x1="20" y1="228" x2="880" y2="228" stroke="#9aa3b2" stroke-dasharray="4 4"/>
+  <g fill="#5b6b8c">
+    <rect x="250" y="236" width="600" height="22"/>
+    <rect x="250" y="270" width="600" height="22"/>
+  </g>
+  <g fill="#ffffff" font-size="12">
+    <text x="262" y="252">1 km always: Majeric's distance rule, never governed</text>
+    <text x="262" y="286">1 km always: never governed</text>
+  </g>
+
+  <!-- legend -->
+  <rect x="250" y="350" width="18" height="14" fill="#a9dcd2"/>
+  <text x="274" y="362" fill="#1c2330" font-size="13">scale 1.0 (today)</text>
+  <rect x="420" y="350" width="18" height="14" fill="#1b7f79"/>
+  <text x="444" y="362" fill="#1c2330" font-size="13">scale 0.5 (the proposed floor)</text>
+  <rect x="660" y="350" width="18" height="14" fill="#5b6b8c"/>
+  <text x="684" y="362" fill="#1c2330" font-size="13">never governed</text>
+  <text x="20" y="390" fill="#5a6475" font-size="12">Ranges from LayoutTiles: 468 m for each metre of height, crops to 120 m, 3 m and up to 1 km. Woods (canopy to 1.7 km) are off this picture and not governed.</text>
+</svg>

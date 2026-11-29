@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>The governor's behaviour over 40 seconds: down fast, up slowly</title>
+  <rect width="900" height="450" fill="#ffffff"/>
+  <text x="20" y="26" font-size="17" font-weight="600" fill="#1c2330">How the governor behaves: down fast, up slowly</text>
+
+  <!-- top panel: frame time. y = 200 - (ms - 8) * 10 ; x = 60 + seconds * 20 -->
+  <text x="20" y="52" fill="#5a6475">Frame time (ms)</text>
+  <rect x="60" y="120" width="800" height="20" fill="#e3f2ee"/>
+  <text x="852" y="134" fill="#1b7f79" font-size="12" text-anchor="end">the quiet band, 14 to 16 ms: no change</text>
+  <line x1="60" y1="114" x2="860" y2="114" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="852" y="108" fill="#c0392b" font-size="12" text-anchor="end">16.6 ms: 60 fps</text>
+  <g stroke="#d5dae3"><line x1="60" y1="60" x2="60" y2="200"/><line x1="60" y1="200" x2="860" y2="200"/></g>
+  <g fill="#5a6475" font-size="11" text-anchor="end">
+    <text x="54" y="84">20</text><text x="54" y="124">16</text><text x="54" y="164">12</text><text x="54" y="204">8</text>
+  </g>
+  <polyline fill="none" stroke="#1c2330" stroke-width="2.5" stroke-linejoin="round"
+    points="60,150 220,150 260,90 280,95 340,125 540,125 580,160 620,160 780,145 860,145"/>
+  <g fill="#1c2330" font-size="12">
+    <text x="226" y="78">flying into a city</text>
+    <text x="546" y="178" >leaving it</text>
+  </g>
+
+  <!-- bottom panel: detail scale. y = 380 - (s - 0.4) * 200 -->
+  <text x="20" y="246" fill="#5a6475">Detail scale</text>
+  <g stroke="#d5dae3"><line x1="60" y1="250" x2="60" y2="380"/><line x1="60" y1="380" x2="860" y2="380"/>
+    <line x1="60" y1="360" x2="860" y2="360" stroke-dasharray="3 5"/></g>
+  <g fill="#5a6475" font-size="11" text-anchor="end">
+    <text x="54" y="264">1.0</text><text x="54" y="324">0.7</text><text x="54" y="364">0.5</text>
+  </g>
+  <text x="852" y="374" fill="#5a6475" font-size="12" text-anchor="end">the floor: never below</text>
+  <path fill="none" stroke="#1b7f79" stroke-width="2.5"
+    d="M60,260 H250 V270 H260 V280 H270 V290 H280 V300 H290 V310 H300 V320 H620 V310 H660 V300 H700 V290 H740 V280 H780 V270 H820 V260 H860"/>
+  <g fill="#1c2330" font-size="12">
+    <text x="316" y="296">a step down each half second</text>
+    <text x="640" y="336">a step up every two seconds,</text>
+    <text x="640" y="352">only after two seconds of room</text>
+  </g>
+
+  <g fill="#5a6475" font-size="11" text-anchor="middle">
+    <text x="60" y="396">0 s</text><text x="260" y="396">10 s</text><text x="460" y="396">20 s</text><text x="660" y="396">30 s</text><text x="860" y="396">40 s</text>
+  </g>
+  <text x="20" y="430" fill="#5a6475" font-size="12">An illustration of the intended behaviour with the proposed starting numbers. Nothing here is measured.</text>
+</svg>
