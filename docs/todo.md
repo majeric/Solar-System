@@ -3813,6 +3813,17 @@ The editor tools, the test suites, the to-do window, tidying.
   detail scale (0.5 to 1.0) on things under 3 m. Five stages; stage 3 measures what the scale buys before the loop is
   closed. Nothing built. Waiting on Majeric: three decisions in the plan, the first whether the governor may shorten
   the measured range of 0.3 to 3 m things, which works against the distance rules in visual-targets.md
+- **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
+  the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
+  listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
+  loader and every kind of thing, arriving and leaving. Known to fade: the tiles dissolve in (LayoutTiles, _ToAppear)
+  and small kinds fade out at their range. Not checked against the rule: the fine ground and its border ring, rivers'
+  water and beds, river dressing, the woods' canopy, understorey and paths, the railway's track, viaducts and bores,
+  walls, hedges and fences as merged runs, the stand-ins and their hand-over at 1 km, the planet's own tiles, Fair
+  Weather's ring, and the dual contouring world's chunks. To do: read each loader's code for how a thing appears and
+  leaves, and list each kind as fades, pops in, pops out or both, with the fix's size. A read of the code, no play
+  needed; Majeric's eye confirms the list afterwards. The governor (perf-frame-rate-governor) governs no kind that
+  cannot dissolve.
 
 ## Open bugs
 
