@@ -8786,7 +8786,7 @@ The home planet: the wild, the towns, the space elevator.
   (scratchpad standins.py). Not confirmed in play. 2026-11-29: fixed in DualContourWorld: a stand-in gives way by its
   own cell's queued things (Waiting, Queue), not the whole queue's; buildings' stand-ins too. Compiled; not seen in
   play. To check: ride the flatbed on Line 1 in DualContourSolarSystem and watch the deck and the far buildings.
-  Awaiting Majeric's look
+  Awaiting Majeric's look 2026-11-29: Majeric rode it: "It's fixed."
 - 2026-11-28: [awaiting your look] **Dual contouring world: viaducts break up past 420 m (snapshots XQLL, 9MJJ)**
   (2026-11-28): Majeric, 2026-11-28: 'the train tressels... aren't smoothly integrated... worked perfectly in the old
   world' and 'very broken'. Found: the line and its heights are the plan's in both worlds (checked point by point,

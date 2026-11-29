@@ -8551,6 +8551,10 @@
             {
               "date": "2026-11-29",
               "text": "2026-11-29: fixed in DualContourWorld: a stand-in gives way by its own cell's queued things (Waiting, Queue), not the whole queue's; buildings' stand-ins too. Compiled; not seen in play. To check: ride the flatbed on Line 1 in DualContourSolarSystem and watch the deck and the far buildings. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "2026-11-29: Majeric rode it: \"It's fixed.\""
             }
           ]
         },
