@@ -3830,7 +3830,13 @@ The editor tools, the test suites, the to-do window, tidying.
   2026-11-29, of the dual contouring world's reach: "The reach should be dictated by performance.... I think." Plan's
   'Reach' section: the fine ground's reach (both worlds) goes in the tuning table; proposed as set by the sweep and
   held for the session, not moved by the governor in play, because ground is slow to make and the stand-ins, colliders
-  and loading screen hang on where it ends. Asked Majeric to confirm session against in play
+  and loading screen hang on where it ends. Asked Majeric to confirm session against in play Majeric, 2026-11-29: "I
+  don't think my involvement in the stages makes sense... Should they not be measured based on metrics to know if the
+  solution is the right direction?" Agreed and rewritten: every stage passes or fails on numbers ('How each stage is
+  judged'): cost from workshop-measure.py's fixed flight, what is seen from a picture-difference score between saved
+  pictures, with a noise floor taken first; the sweep picks each value by rule (least detail under the threshold).
+  Majeric's part is only an OK for the named set of runs (the testing rule), the threshold if the start proves wrong,
+  and changes to recorded rules
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every

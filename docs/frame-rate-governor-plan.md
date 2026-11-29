@@ -88,7 +88,7 @@ Two layers then set what is drawn, and neither is a fixed number in code:
 
 ```mermaid
 flowchart LR
-    SW["The sweep<br/>offline, on fixed views:<br/>cost against visible difference"] --> EYE{{"Majeric's eye<br/>on a contact sheet"}}
+    SW["The sweep<br/>offline, on fixed views:<br/>cost against visible difference"] --> EYE{{"The rule:<br/>least detail whose difference<br/>stays under the threshold"}}
     EYE --> TB["Tuning table<br/>the base: pixels tall<br/>per class of thing"]
     TB --> LD["Loader builds<br/>to the base"]
     TB --> MUL(("x"))
@@ -96,8 +96,9 @@ flowchart LR
     MUL --> DR["Drawing: ranges and<br/>level hand-overs"]
 ```
 
-- **The sweep sets the base**: the best look that holds 60 fps at the fixed views. It is run again whenever the
-  models or the drawing change, so the numbers follow the game.
+- **The sweep sets the base** by rule, with no one choosing: for each class of thing, the least detail whose picture
+  stays within the threshold of the fullest one. It is run again whenever the models or the drawing change, so the
+  numbers follow the game.
 - **The governor moves around the base in play**, for the machine it finds itself on and the place the player is in.
 
 The building side reads the base from the same table, so nothing is drawn further than it is built.
@@ -174,9 +175,9 @@ stateDiagram-v2
 - **Lever 1 first.** Late frames cut the builders' share first; the detail scale drops only when the share is at
   its floor and frames are still late. Rising, the scale recovers first.
 - **Off in the editor by default.** The editor adds 8 to 10 ms of its own (`docs/performance-plan.md`), so in the
-  editor it would sit at the floor for ever. A switch turns it on for a look.
+  editor it would sit at the floor for ever. A switch turns it on there.
 
-Proposed starting numbers, all settable in play, to tune by eye:
+Proposed starting numbers, all settable in play. Stage 4's metrics tune them:
 
 | Number | Start |
 |---|---|
@@ -218,32 +219,67 @@ multiplies the governor's scale in.
 
 ## Stages
 
-Each stage is whole in itself and stops for Majeric's look.
+Each stage is whole in itself and passes or fails on numbers ("How each stage is judged").
 
 ```mermaid
 flowchart TB
-    S1["1. Builders' share from spare time<br/>no change to the picture"] --> L1{{"Majeric's look"}}
+    S1["1. Builders' share from spare time<br/>no change to the picture"] --> L1{{"Metric gate"}}
     L1 --> S2["2. The tuning table and the hand knob<br/>constants out of the code"]
-    S2 --> S3["3. The sweep: tune the table<br/>and measure the levels of detail<br/>Majeric's OK"]
+    S2 --> S3["3. The sweep: tune the table<br/>and measure the levels of detail"]
     S3 --> Q{"Does half scale save<br/>2 ms or more?"}
     Q -->|"yes"| S4["4. Close the loop<br/>the governor moves the knob"]
     Q -->|"no"| X["Stop: the cost is elsewhere.<br/>Keep stage 1, find the real lever"]
-    S4 --> S5["5. Show it: overlay line,<br/>a setting, numbers tuned by eye"]
+    S4 --> S5["5. Show it: overlay line,<br/>a setting"]
 ```
 
 | Stage | What is built | Check | Size |
 |---|---|---|---|
-| 1 | `FrameBudget` lends between 1 and 8 ms from the spare time of the last frames | Majeric plays; the overlay shows the share moving | Small |
-| 2 | The tuning table and its window, holding today's values, read by building and drawing alike; `DetailGovernor.Scale` set by hand in play, on the drawing side | The planning checksum and the bakes unchanged; Majeric sets 0.5 in the Planet Workshop and looks for pops | Medium |
-| 3 | The sweep tool. At three fixed views (a farm, a town's edge, from the air) each class of thing is tried at 2, 3, 4, 6 and 8 pixels: frame time, triangles, draws and a picture at each, the picture scored by how much it differs from the fullest | One Planet Workshop session of about 4 minutes, Majeric's OK. Majeric picks from a contact sheet, at the knee where more detail costs but no longer shows; the table is written | Medium |
+| 1 | `FrameBudget` lends between 1 and 8 ms from the spare time of the last frames | The fixed flight, before and after | Small |
+| 2 | The tuning table and its window, holding today's values, read by building and drawing alike; `DetailGovernor.Scale` set by hand in play, on the drawing side | Checksums, and pictures at the fixed views before and after | Medium |
+| 3 | The sweep tool. At three fixed views (a farm, a town's edge, from the air) each class of thing is tried at 2, 3, 4, 6 and 8 pixels: frame time, triangles, draws and a picture at each, the picture scored by how much it differs from the fullest | One Planet Workshop session of about 4 minutes. The rule picks each value and the table is written | Medium |
 | 3b | The models' levels of detail: the report from the bakes, then levels on against near models only, then the hand-overs swept (the section below) | Edit mode for the report; the play part rides in stage 3's session or one more of about 4 minutes | Small |
-| 4 | The controller: smoothing, band, steps, pause | Majeric flies into a city in a build | Small |
-| 5 | A line on the debug overlay, a switch in Settings, the numbers tuned | Majeric's eye | Small |
+| 4 | The controller: smoothing, band, steps, pause | The fixed flight into a city, governor off and on | Small |
+| 5 | A line on the debug overlay and a switch in Settings | Compiles; the line shows the stage 4 figures | Small |
 
 **Stage 3 is the honest gate.** Nobody has measured what small things cost. The tiles' walk was 0.5 ms standing
 still (2026-11-22), and the performance plan's stalls are physics steps and garbage collection, which no loading
 strategy reaches. If halving the scale buys under 2 ms, lever 2 is not worth its seams and the work stops there with
 lever 1 kept.
+
+## How each stage is judged
+
+Every stage passes or fails on numbers a script reports. Nobody has to look.
+
+**The two measures.** They are the two halves of the goal: the most seen, at 60 fps.
+
+| Measure | What it is | From |
+|---|---|---|
+| Cost | Frame time (middle, 95th and 99th of a hundred), frames over 16.6 ms, triangles, draw calls, the builders' time | `tools/workshop-measure.py`, which already flies a fixed course and samples frames |
+| What is seen | A picture-difference score between two saved pictures of the same view: 0 is identical. A standard measure (SSIM, or NVIDIA's FLIP, made for comparing rendered pictures) | A script over pictures from `tools/workshop-photos.py`; the Planet Workshop's sun follows the view, so a view repeats |
+
+Before anything is judged, the same view is taken twice with nothing changed. That difference is the noise floor
+(the dither moves); a score under it counts as nought.
+
+| Stage | Passes when |
+|---|---|
+| 1 | On the fixed flight, the land settles sooner after stopping (6 s before), and the 99th frame time and the count of frames over 16.6 ms are no worse |
+| 2 | The planning checksum and the bakes are unchanged. At scale 1.0 every fixed view scores under the noise floor against its picture from before. Stepping the scale 1.0, 0.5, 1.0, no frame differs from the one before it by more than a dissolve allows (a pop is a spike in that) |
+| 3 | The table is written by the rule. The gate: at the heaviest view, half scale saves 2 ms or more |
+| 3b | A far level is kept if it saves frame time at the fixed views and its picture stays under the threshold; a hand-over is set to the furthest distance that does |
+| 4 | Flying into a city, the share of frames over 16.6 ms falls against the governor switched off, hitches left out; the scale turns round no more than a few times a minute; and the mean scale is reported, since the most seen is the other half of the goal |
+| 5 | Nothing to measure: it shows the figures above |
+
+**The threshold** is the one number the measures cannot supply: how much difference from the fullest picture is
+acceptable. Proposed: start at twice the noise floor. It is one number in the tuning table, and changing it is one
+more run of the sweep.
+
+**Where Majeric still comes in, and why:**
+
+| What | Why it cannot be a metric |
+|---|---|
+| An OK for the measuring runs | The testing rule: no run without express permission and a time. One OK can cover the whole named set (Heliopause > Test Queue, Auto): about five runs of 2.5 to 4 minutes |
+| The threshold, if the start is wrong | It is a taste, not a fact. Playing the game as usual shows whether it is |
+| Changing a recorded rule | Dropping a kind's far level, or the reach: those are decisions on record, so the measurement reports and Majeric decides |
 
 ## Also measured: do the models' levels of detail pay?
 
@@ -260,7 +296,7 @@ flowchart TB
     A["A. Count from the baked models<br/>edit mode, seconds, no play"] --> B{"Far level under<br/>half the near's triangles?"}
     B -->|"no"| W["Listed as doubtful:<br/>little to save"]
     B -->|"yes"| P["Listed as promising"]
-    W --> C["B. Compare in play<br/>levels on, then near models only<br/>Majeric's OK, about 4 minutes"]
+    W --> C["B. Compare in play<br/>levels on, then near models only<br/>about 4 minutes"]
     P --> C
     C --> D{"Per kind: does the far<br/>level save frame time?"}
     D -->|"yes"| T["Keep it; tune its hand-over<br/>distance with the same sweep"]
@@ -270,8 +306,8 @@ flowchart TB
 | Step | What | Cost |
 |---|---|---|
 | A | A report read from the baked meshes: for every kind with levels, each level's triangles, the hand-over distance, and how many pixels tall the model stands there | Edit mode, seconds; no play, so it needs no test OK |
-| B | In the Planet Workshop, the three fixed views drawn twice: levels as they are, then every kind at its near model. Frame time, triangles and draw calls for each | One session, about 4 minutes; needs Majeric's OK |
-| C | For each kind worth keeping, the hand-over distance swept nearer and further, with a picture at each for Majeric's eye | The same session as the pixel sweep |
+| B | In the Planet Workshop, the three fixed views drawn twice: levels as they are, then every kind at its near model. Frame time, triangles and draw calls for each | One session, about 4 minutes |
+| C | For each kind worth keeping, the hand-over distance swept nearer and further, each scored against the near model's picture, the rule picking the furthest hand-over under the threshold | The same session as the pixel sweep |
 
 Step A is the cheap one and comes first: it shows which far levels cannot pay before any play is spent on them. It
 needs a switch that does not exist yet ("near models only"), built with stage 2's knob.
