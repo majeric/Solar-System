@@ -102,6 +102,23 @@ flowchart LR
 
 The building side reads the base from the same table, so nothing is drawn further than it is built.
 
+### Reach
+
+Majeric (2026-11-29): "The reach should be dictated by performance.... I think."
+
+The reach is how far the fine ground is made: 1 km in the first world (`LayoutCellGround.Reach`), and the dual
+contouring world's own round of chunks. It is the biggest number of all, since everything 3 m and taller is drawn
+as far as the ground goes. So it goes in the tuning table too, and performance sets it.
+
+**Proposed: set by the sweep and held for the session, not moved by the governor in play.** Ground is the slowest
+thing to make, and the stand-ins' hand-over, the colliders and the loading screen all hang on where it ends. A reach
+that moved second by second would remake ground and shift the horizon as the player watched. A reach chosen once,
+from what the machine can hold at 60 fps, gives the same gain without that. A slower machine gets a nearer horizon
+with the stand-ins and painted ground carrying on past it, as they do today.
+
+That leaves the governor the fast, cheap things (small things' ranges, the levels' hand-overs, the builders' share)
+and gives the sweep the slow, large one.
+
 ## Lever 1: the builders' share
 
 `FrameBudget.Milliseconds` is 4, always. On a light frame, time goes unused and the land fills in slower than it
@@ -192,7 +209,7 @@ flowchart TB
 | The scale moving | Small things vanish or appear in a blink | The shaders already dissolve a kind out at its range; the fade distance follows the scale, so they dissolve both ways |
 | The loading screen | The picture changes as the screen lifts | The governor is paused, at 1.0, until the land has settled |
 | Multiplayer | Two players see different detail | Only how far small things are drawn differs; nothing built and no collider does |
-| The dual contouring world | Its reach is set aside by Majeric | It draws through the same tiles and materials, so it follows; nothing of its own is governed |
+| The dual contouring world | Its ground is slow to make (a round of about 3 s), so a reach that moves in play would remake ground again and again | Its reach is tuned by the sweep and held for the session (see "Reach"); its small things follow the scale through the same tiles and materials |
 
 One more seam comes with the tuning table: `RangePerMetre` and `PaintedReach` are read in about a dozen places
 (`CellLoader`, the index, `LayoutRivers`, `CitySkyline`), and some keep a range once at `Prepare`. All of them must
@@ -268,10 +285,9 @@ far models out to 1 km.
 
 ## Decisions for Majeric
 
-1. **Does tuning reach the 1 km rule?** "3 m and up would extend out to 1km" is the one distance left fixed here.
-   It is the fine ground's reach, so a large thing cannot be drawn further; but the sweep may show that some large
-   kinds (a 3 m shed is under three pixels tall at 1 km) could end sooner. Proposed: the sweep reports it for large
-   kinds too, and nothing changes without Majeric's word.
+1. **Is the reach set once a session, or moved in play?** Majeric: "The reach should be dictated by performance....
+   I think." Proposed: tuned by the sweep and held for the session (see "Reach"). With it, "3 m and up would extend
+   out to 1km" becomes "3 m and up extend out to the reach", whatever the sweep finds the reach should be.
 2. **What may it never touch?** Proposed: the 1 km rule, colliders, what is built, and the woods.
 3. **A setting for players?** Proposed: on by default in a build, with a switch in Settings.
 

@@ -5745,6 +5745,10 @@
             {
               "date": "2026-11-29",
               "text": "Majeric, 2026-11-29: \"LOD and distance should be tuned rather that statically defined.\" Plan rewritten: the distance constants (LayoutTiles.RangePerMetre, PaintedReach, LargeHeight, NearHeight, LayoutWoods' hand-overs, each graph's level distances) move into one tuning table in pixels tall, edited in a Unity window; stage 2 builds the table and the hand knob, stage 3 is a sweep (2, 3, 4, 6, 8 pixels at three fixed views, cost against visible difference, Majeric picks from a contact sheet) that writes the table; the governor scales around that base in play, drawing only. Read as settling that the measured range may be shortened (my reading of his words). Still Majeric's: whether tuning reaches the 1 km rule for 3 m and up"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "Majeric, 2026-11-29, of the dual contouring world's reach: \"The reach should be dictated by performance.... I think.\" Plan's 'Reach' section: the fine ground's reach (both worlds) goes in the tuning table; proposed as set by the sweep and held for the session, not moved by the governor in play, because ground is slow to make and the stand-ins, colliders and loading screen hang on where it ends. Asked Majeric to confirm session against in play"
             }
           ]
         },
