@@ -16,7 +16,8 @@ a quiet farm and over the capital.
 The plan adds one small part, the **governor**. It reads the frame time and moves two levers:
 
 1. **The builders' share of the frame** (4 ms today, fixed): lent from whatever the frame has spare.
-2. **A detail scale** (1.0 today, in effect): shortens how far *small* things are drawn and built when frames run late.
+2. **A detail scale** (1.0 today, in effect): shortens how far *small* things are drawn when frames run late. It
+   changes drawing only; what is built stays as the loader decided.
 
 That is the goal Majeric gave the neural network, reached with a feedback loop: the method Unity's Adaptive
 Performance, Unreal's unified streaming budget and dynamic resolution all use. No training, the same on every
@@ -29,7 +30,6 @@ flowchart LR
     G -->|"lever 1"| B["Builders' share<br/>1 to 8 ms"]
     G -->|"lever 2"| D["Detail scale<br/>0.5 to 1.0"]
     B --> L["Cell loader<br/>builds the land"]
-    D --> L
     D --> T["Tiles and edges<br/>draw small things"]
     L --> F
     T --> F
@@ -44,9 +44,29 @@ These are decisions on record. The governor works inside them.
 | "3 m and up would extend out to 1km" (Majeric, 2026-11-05) | `docs/visual-targets.md`, distance rules | Buildings, trees and anything 3 m or taller are **never governed** |
 | 0.3 to 3 m: "a measured range distance and then just fade in and out" | the same | **The governor shortens this measured range. That works against this rule: decision 1 below** |
 | "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26) | the same; Majeric, 2026-11-29: "This is still important and should apply to anything that dynamically loads" | Everything the governor adds or removes dissolves in and out, whatever kind it is; nothing pops. A kind that cannot dissolve yet is not governed until it can |
-| One number decides both drawing and building | `docs/cell-loading-plan.md`, section 2 | The scale has one owner and both sides read it |
-| The player's cell and its neighbours are built in full | the same, section 1 | Guaranteed cells and all colliders are never governed |
-| "My target is 60fps" (2026-10-26) | `docs/visual-targets.md` | The governor's target: 16.6 ms |
+| **"My target is 60fps"** (2026-10-26). Majeric, 2026-11-29, of this row: "This is important" | `docs/visual-targets.md` | **The governor's target, 16.6 ms, and its first duty.** Where the frame rate and small things' detail pull against each other, the frame rate wins, inside the guards below |
+
+**What 60 fps first means for the design:**
+
+- The governor gives detail up to hold the frame rate, never the other way round.
+- If it is at its floor and frames are still late, it has nothing more to give. It says so on the overlay, with the
+  frame time, so the cost that remains is seen and named, not hidden.
+- The floor of 0.5 is a guess. The sweep in stage 3 sets it from what is seen, and may put it lower.
+- A stall (a physics step, garbage collection, one long build step) is outside its reach. Those stay with
+  `docs/performance-plan.md`.
+
+**Dropped by Majeric, 2026-11-29** ("I think we can drop these requirements unless there is a compelling reason to
+keep them"): "one number decides both drawing and building" and "the player's cell and its neighbours are built in
+full", both from `docs/cell-loading-plan.md`. They still hold for the loader as built; the governor is not bound by
+them. One narrow guard is kept from each, because each has a compelling reason:
+
+| Guard kept | Why |
+|---|---|
+| Nothing is drawn further than it is built | Otherwise the picture has holes: the range says a thing shows and it isn't there. Building further than is drawn is allowed |
+| Colliders are never governed | A missing collider is a fall through the ground or a walk through a wall, and in multiplayer two players' physics must agree |
+
+What dropping them buys: the scale governs **drawing only**, in the player's own cell too. That takes four of the
+six seams away (see "The seams") and means the governor never tears anything down or builds anything.
 
 ## Lever 1: the builders' share
 
@@ -63,8 +83,12 @@ This lever changes nothing in the picture, only how soon the land fills in. It i
 
 ## Lever 2: the detail scale
 
-One number between 0.5 and 1.0, multiplied into the range of small things: the 468 m for each metre of height
-(`LayoutTiles.RangePerMetre`) and the crops' 120 m (`PaintedReach`).
+One number between 0.5 and 1.0, multiplied into how far small things are **drawn**: the 468 m for each metre of
+height (`LayoutTiles.RangePerMetre`) and the crops' 120 m (`PaintedReach`). The loader goes on building to the full
+range, so when the scale rises again the things are already there and only dissolve back in.
+
+The cost of that: under load, some small things stand built and undrawn. They take memory and their share of
+building time, and little or no frame time (the sweep in stage 3 confirms it).
 
 ![How far each kind is drawn at scale 1.0 and 0.5](frame-rate-governor/ranges.svg)
 
@@ -114,34 +138,29 @@ Proposed starting numbers, all settable in play, to tune by eye:
 
 ## The seams
 
-The scale is one number, but ranges are worked out in several places today, some of them once and kept. Each of
-these must read the same number, or a thing is drawn where it is not built (a hole) or built where it is not drawn
-(waste).
+With drawing only governed, the scale is read where small things are drawn and nowhere else. The loader, its
+index, the keep rule and the rivers' building are untouched.
 
 ```mermaid
 flowchart TB
     G["DetailGovernor.Scale<br/>the one owner"]
     G --> T["LayoutTiles<br/>how far a small kind's tiles are drawn"]
-    G --> M["Walls, hedges, fences<br/>their materials' fade distance"]
-    G --> C["CellLoader.LeastHeight<br/>how short a thing is worth building"]
-    G --> E["LayoutEdges' index<br/>each entry's range, kept at Prepare"]
-    G --> R["LayoutRivers<br/>the dressing's ranges"]
-    G --> K["CellLoader.KeepRange<br/>what stands is kept for a grace"]
-    T -.->|"must agree"| C
-    M -.->|"must agree"| E
+    G --> M["Walls, hedges, fences, river dressing<br/>their materials' fade distance"]
+    L["Cell loader, index, keep rule<br/>build to the full range, as today"]
+    T -.->|"never past"| L
+    M -.->|"never past"| L
 ```
 
 | Seam | The risk | The answer |
 |---|---|---|
-| Draw against build | Drawn but not built, or built but not drawn | Both read `DetailGovernor.Scale`; ranges kept at `Prepare` stay unscaled and are scaled where they are compared |
-| The scale falling | Small things vanish in a blink | The shaders already dissolve a kind out at its range; the fade distance follows the scale, so they dissolve |
-| The scale rising | Things torn down, then built again | The keep rule's grace (20 s on foot, 5 s flying) already keeps what stands; the scale rises slower than that |
-| The loading screen | It waits for land the scale then removes | The governor is paused, at 1.0, until the land has settled |
-| Multiplayer | Two players see different detail | Only small visuals differ; colliders and guaranteed cells are never governed |
-| The dual contouring world | Its reach is set aside by Majeric | It uses the same loader and tiles, so it follows; nothing of its own is governed |
+| Draw against build | Drawn where it is not built: a hole | The scale is never above 1.0, so the drawn range is never past the built one |
+| The scale moving | Small things vanish or appear in a blink | The shaders already dissolve a kind out at its range; the fade distance follows the scale, so they dissolve both ways |
+| The loading screen | The picture changes as the screen lifts | The governor is paused, at 1.0, until the land has settled |
+| Multiplayer | Two players see different detail | Only how far small things are drawn differs; nothing built and no collider does |
+| The dual contouring world | Its reach is set aside by Majeric | It draws through the same tiles and materials, so it follows; nothing of its own is governed |
 
-`RangePerMetre` and `PaintedReach` are constants today and are read in about a dozen places (`CitySkyline` among
-them, for things past 1 km, which must keep reading the unscaled number).
+`RangePerMetre` and `PaintedReach` stay constants. Only the drawing side multiplies the scale in, so the dozen
+other places that read them (`CellLoader`, the index, `CitySkyline`) are unchanged.
 
 ## Stages
 
@@ -150,7 +169,7 @@ Each stage is whole in itself and stops for Majeric's look.
 ```mermaid
 flowchart TB
     S1["1. Builders' share from spare time<br/>no change to the picture"] --> L1{{"Majeric's look"}}
-    L1 --> S2["2. Detail scale as a hand knob<br/>one owner, every seam reads it"]
+    L1 --> S2["2. Detail scale as a hand knob<br/>drawing only"]
     S2 --> S3["3. Measure what the knob buys<br/>two short flights, Majeric's OK"]
     S3 --> Q{"Does half scale save<br/>2 ms or more?"}
     Q -->|"yes"| S4["4. Close the loop<br/>the governor moves the knob"]
@@ -161,7 +180,7 @@ flowchart TB
 | Stage | What is built | Check | Size |
 |---|---|---|---|
 | 1 | `FrameBudget` lends between 1 and 8 ms from the spare time of the last frames | Majeric plays; the overlay shows the share moving | Small |
-| 2 | `DetailGovernor.Scale`, set by hand in play; every seam in the table above reads it | Majeric sets 0.5 in the Planet Workshop and looks for holes and pops | Medium |
+| 2 | `DetailGovernor.Scale`, set by hand in play; the tiles' draw reach and the fading materials read it | Majeric sets 0.5 in the Planet Workshop and looks for pops | Small |
 | 3 | Nothing; a measurement | `tools/workshop-measure.py` flown at scale 1.0 and at 0.5, about 2.5 minutes each, Planet Workshop. Needs Majeric's OK | Two runs |
 | 4 | The controller: smoothing, band, steps, pause | Majeric flies into a city in a build | Small |
 | 5 | A line on the debug overlay, a switch in Settings, the numbers tuned | Majeric's eye | Small |
@@ -176,7 +195,8 @@ lever 1 kept.
 1. **May the governor shorten the measured range of 0.3 to 3 m things?** It works against "a measured range
    distance" in the distance rules: under load, a wall would go at four pixels tall, not two. Proposed: yes, to a
    floor of 0.5, and never for 3 m and up. The other choice is lever 1 alone.
-2. **What may it never touch?** Proposed: everything in "What must not change", and the woods.
+2. **What may it never touch?** Proposed: the 1 km rule, colliders, what is built, and the woods. (Answered in part
+   2026-11-29: the two cell-loading requirements are dropped, with the two guards above kept.)
 3. **A setting for players?** Proposed: on by default in a build, with a switch in Settings.
 
 ## Set beside it, not proposed now

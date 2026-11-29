@@ -5737,6 +5737,10 @@
             {
               "date": "2026-11-29",
               "text": "Plan written 2026-11-29 (Majeric: \"Build me plan with mermaid diagrams and pictures\"): docs/frame-rate-governor-plan.md, pictures in docs/frame-rate-governor/. Two levers: the builders' share of the frame lent from spare time (1 to 8 ms), then a detail scale (0.5 to 1.0) on things under 3 m. Five stages; stage 3 measures what the scale buys before the loop is closed. Nothing built. Waiting on Majeric: three decisions in the plan, the first whether the governor may shorten the measured range of 0.3 to 3 m things, which works against the distance rules in visual-targets.md"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "Majeric, 2026-11-29, reading the plan. Of the 60 fps row: \"This is important\": it is the governor's first duty, and at its floor with frames still late it says so on the overlay. Of 'one number decides both drawing and building' and 'the player's cell and its neighbours are built in full': \"I think we can drop these requirements unless there is a compelling reason to keep them\". Dropped for the governor (they still hold for the loader as built), with two guards kept for cause: nothing drawn further than it is built (holes), colliders never governed (falling through; multiplayer physics). So the scale governs drawing only: two seams, not six, and the governor never builds or tears down. Plan rewritten to that. Still waiting: whether it may shorten the measured range of 0.3 to 3 m things; whether stage 3 becomes a pixel sweep (offered, unanswered)"
             }
           ]
         },
