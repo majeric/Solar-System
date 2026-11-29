@@ -42,7 +42,8 @@ These are decisions on record. The governor works inside them.
 | Decision | Where | What it means here |
 |---|---|---|
 | "3 m and up would extend out to 1km" (Majeric, 2026-11-05) | `docs/visual-targets.md`, distance rules | Buildings, trees and anything 3 m or taller are **never governed** |
-| 0.3 to 3 m: "a measured range distance and then just fade in and out" | the same | **The governor shortens this measured range. That works against this rule: decision 1 below** |
+| 0.3 to 3 m: "a measured range distance and then just fade in and out" | the same | The range is still measured and still fades; the measure itself is tuned (the next row) |
+| "LOD and distance should be tuned rather that statically defined" (Majeric, 2026-11-29) | the same | Every distance and every hand-over between a model's levels is a tuned value in one table, not a constant in code. See "Tuned, not fixed" |
 | "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26) | the same; Majeric, 2026-11-29: "This is still important and should apply to anything that dynamically loads" | Everything the governor adds or removes dissolves in and out, whatever kind it is; nothing pops. A kind that cannot dissolve yet is not governed until it can |
 | **"My target is 60fps"** (2026-10-26). Majeric, 2026-11-29, of this row: "This is important" | `docs/visual-targets.md` | **The governor's target, 16.6 ms, and its first duty.** Where the frame rate and small things' detail pull against each other, the frame rate wins, inside the guards below |
 
@@ -65,6 +66,42 @@ These are decisions on record. The governor works inside them.
 The scale governs **drawing only**, in the player's own cell too. So the governor never builds anything and never
 tears anything down.
 
+## Tuned, not fixed
+
+Today the distances are constants written into the code, each chosen once by sums or by eye:
+
+| Constant | Value | Where |
+|---|---|---|
+| Range for each metre a small thing stands | 468 m (two pixels tall) | `LayoutTiles.RangePerMetre` |
+| Crops and wild plants | 120 m | `LayoutTiles.PaintedReach` |
+| "Large", drawn to the ground's reach | 3 m and up | `LayoutTiles.LargeHeight` |
+| "Near only" | 0.3 m and under | `LayoutTiles.NearHeight` |
+| A tree hands over to its far model | 150 m | `LayoutWoods.TreeNear` |
+| Small woodland plants hand over, and end | 85 m, 950 m | `LayoutWoods.SmallNear`, `SmallEnd` |
+| Each graph's own level distances | per graph | its Level of Detail node |
+
+They become one **tuning table**: an asset edited in a Unity window, holding for each class of thing how many
+pixels tall it stands when it goes, and how many when it hands over to its far model. Pixels, not metres, so one
+number serves every size of thing and every screen.
+
+Two layers then set what is drawn, and neither is a fixed number in code:
+
+```mermaid
+flowchart LR
+    SW["The sweep<br/>offline, on fixed views:<br/>cost against visible difference"] --> EYE{{"Majeric's eye<br/>on a contact sheet"}}
+    EYE --> TB["Tuning table<br/>the base: pixels tall<br/>per class of thing"]
+    TB --> LD["Loader builds<br/>to the base"]
+    TB --> MUL(("x"))
+    GV["Governor's scale<br/>in play, 0.5 to 1.0<br/>this machine, this place"] --> MUL
+    MUL --> DR["Drawing: ranges and<br/>level hand-overs"]
+```
+
+- **The sweep sets the base**: the best look that holds 60 fps at the fixed views. It is run again whenever the
+  models or the drawing change, so the numbers follow the game.
+- **The governor moves around the base in play**, for the machine it finds itself on and the place the player is in.
+
+The building side reads the base from the same table, so nothing is drawn further than it is built.
+
 ## Lever 1: the builders' share
 
 `FrameBudget.Milliseconds` is 4, always. On a light frame, time goes unused and the land fills in slower than it
@@ -80,9 +117,10 @@ This lever changes nothing in the picture, only how soon the land fills in. It i
 
 ## Lever 2: the detail scale
 
-One number between 0.5 and 1.0, multiplied into how far small things are **drawn**: the 468 m for each metre of
-height (`LayoutTiles.RangePerMetre`) and the crops' 120 m (`PaintedReach`). The loader goes on building to the full
-range, so when the scale rises again the things are already there and only dissolve back in.
+One number between 0.5 and 1.0, multiplied into the tuning table's base where things are **drawn**: how far a small
+thing shows (today's 468 m for each metre of height and the crops' 120 m), and how far out a model keeps its near
+level before handing over to its far one. The loader goes on building to the base, so when the scale rises again the
+things are already there and only dissolve back in.
 
 The cost of that: under load, some small things stand built and undrawn. They take memory and their share of
 building time, and little or no frame time (the sweep in stage 3 confirms it).
@@ -135,8 +173,8 @@ Proposed starting numbers, all settable in play, to tune by eye:
 
 ## The seams
 
-With drawing only governed, the scale is read where small things are drawn and nowhere else. The loader, its
-index, the keep rule and the rivers' building are untouched.
+With drawing only governed, the scale is read where things are drawn and nowhere else. The loader, its index, the
+keep rule and the rivers' building never see it; they read only the table's base.
 
 ```mermaid
 flowchart TB
@@ -156,8 +194,10 @@ flowchart TB
 | Multiplayer | Two players see different detail | Only how far small things are drawn differs; nothing built and no collider does |
 | The dual contouring world | Its reach is set aside by Majeric | It draws through the same tiles and materials, so it follows; nothing of its own is governed |
 
-`RangePerMetre` and `PaintedReach` stay constants. Only the drawing side multiplies the scale in, so the dozen
-other places that read them (`CellLoader`, the index, `CitySkyline`) are unchanged.
+One more seam comes with the tuning table: `RangePerMetre` and `PaintedReach` are read in about a dozen places
+(`CellLoader`, the index, `LayoutRivers`, `CitySkyline`), and some keep a range once at `Prepare`. All of them must
+read the table's base, and a change to the table in play must reach the ranges already kept. Only the drawing side
+multiplies the governor's scale in.
 
 ## Stages
 
@@ -166,8 +206,8 @@ Each stage is whole in itself and stops for Majeric's look.
 ```mermaid
 flowchart TB
     S1["1. Builders' share from spare time<br/>no change to the picture"] --> L1{{"Majeric's look"}}
-    L1 --> S2["2. Detail scale as a hand knob<br/>drawing only"]
-    S2 --> S3["3. Measure what the knob buys<br/>two short flights, Majeric's OK"]
+    L1 --> S2["2. The tuning table and the hand knob<br/>constants out of the code"]
+    S2 --> S3["3. The sweep: tune the table<br/>and measure the levels of detail<br/>Majeric's OK"]
     S3 --> Q{"Does half scale save<br/>2 ms or more?"}
     Q -->|"yes"| S4["4. Close the loop<br/>the governor moves the knob"]
     Q -->|"no"| X["Stop: the cost is elsewhere.<br/>Keep stage 1, find the real lever"]
@@ -177,9 +217,9 @@ flowchart TB
 | Stage | What is built | Check | Size |
 |---|---|---|---|
 | 1 | `FrameBudget` lends between 1 and 8 ms from the spare time of the last frames | Majeric plays; the overlay shows the share moving | Small |
-| 2 | `DetailGovernor.Scale`, set by hand in play; the tiles' draw reach and the fading materials read it | Majeric sets 0.5 in the Planet Workshop and looks for pops | Small |
-| 3 | Nothing; a measurement | `tools/workshop-measure.py` flown at scale 1.0 and at 0.5, about 2.5 minutes each, Planet Workshop. Needs Majeric's OK | Two runs |
-| 3b | The models' levels of detail: the report from the bakes, then levels on against near models only (the section below) | Edit mode for the report; one Planet Workshop session of about 4 minutes, Majeric's OK | Small |
+| 2 | The tuning table and its window, holding today's values, read by building and drawing alike; `DetailGovernor.Scale` set by hand in play, on the drawing side | The planning checksum and the bakes unchanged; Majeric sets 0.5 in the Planet Workshop and looks for pops | Medium |
+| 3 | The sweep tool. At three fixed views (a farm, a town's edge, from the air) each class of thing is tried at 2, 3, 4, 6 and 8 pixels: frame time, triangles, draws and a picture at each, the picture scored by how much it differs from the fullest | One Planet Workshop session of about 4 minutes, Majeric's OK. Majeric picks from a contact sheet, at the knee where more detail costs but no longer shows; the table is written | Medium |
+| 3b | The models' levels of detail: the report from the bakes, then levels on against near models only, then the hand-overs swept (the section below) | Edit mode for the report; the play part rides in stage 3's session or one more of about 4 minutes | Small |
 | 4 | The controller: smoothing, band, steps, pause | Majeric flies into a city in a build | Small |
 | 5 | A line on the debug overlay, a switch in Settings, the numbers tuned | Majeric's eye | Small |
 
@@ -228,9 +268,10 @@ far models out to 1 km.
 
 ## Decisions for Majeric
 
-1. **May the governor shorten the measured range of 0.3 to 3 m things?** It works against "a measured range
-   distance" in the distance rules: under load, a wall would go at four pixels tall, not two. Proposed: yes, to a
-   floor of 0.5, and never for 3 m and up. The other choice is lever 1 alone.
+1. **Does tuning reach the 1 km rule?** "3 m and up would extend out to 1km" is the one distance left fixed here.
+   It is the fine ground's reach, so a large thing cannot be drawn further; but the sweep may show that some large
+   kinds (a 3 m shed is under three pixels tall at 1 km) could end sooner. Proposed: the sweep reports it for large
+   kinds too, and nothing changes without Majeric's word.
 2. **What may it never touch?** Proposed: the 1 km rule, colliders, what is built, and the woods.
 3. **A setting for players?** Proposed: on by default in a build, with a switch in Settings.
 

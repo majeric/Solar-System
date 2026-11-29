@@ -26,6 +26,9 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
 - **0.3 m and under:** near models only, "like how most video games do grass", otherwise "just paint on the floor".
 - **0.3 to 3 m:** each kind has "a measured range distance and then just fade in and out based on that distance".
 - **3 m and up:** "would extend out to 1km".
+- **Tuned, not fixed** (Majeric, 2026-11-29; live): "LOD and distance should be tuned rather that statically defined." The
+  distances above and the hand-overs between a model's levels are to come from tuning (measured cost against what is seen),
+  not from constants in code. Plan: `docs/frame-rate-governor-plan.md`, "Tuned, not fixed".
 
 - **Evolve toward the targets.** Quoted above (2026-11-02). Live.
 - **Use every Landscape element.** "Every element we made should be used in those locations" (2026-10-08,

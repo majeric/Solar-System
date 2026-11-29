@@ -3820,7 +3820,13 @@ The editor tools, the test suites, the to-do window, tidying.
   kept for cause: nothing drawn further than it is built (holes), colliders never governed (falling through;
   multiplayer physics). So the scale governs drawing only: two seams, not six, and the governor never builds or tears
   down. Plan rewritten to that. Still waiting: whether it may shorten the measured range of 0.3 to 3 m things; whether
-  stage 3 becomes a pixel sweep (offered, unanswered)
+  stage 3 becomes a pixel sweep (offered, unanswered) Majeric, 2026-11-29: "LOD and distance should be tuned rather
+  that statically defined." Plan rewritten: the distance constants (LayoutTiles.RangePerMetre, PaintedReach,
+  LargeHeight, NearHeight, LayoutWoods' hand-overs, each graph's level distances) move into one tuning table in pixels
+  tall, edited in a Unity window; stage 2 builds the table and the hand knob, stage 3 is a sweep (2, 3, 4, 6, 8 pixels
+  at three fixed views, cost against visible difference, Majeric picks from a contact sheet) that writes the table;
+  the governor scales around that base in play, drawing only. Read as settling that the measured range may be
+  shortened (my reading of his words). Still Majeric's: whether tuning reaches the 1 km rule for 3 m and up
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
@@ -3841,7 +3847,9 @@ The editor tools, the test suites, the to-do window, tidying.
   three fixed views with levels as they are and then near models only, frame time, triangles and draws; about 4
   minutes, needs Majeric's OK and a 'near models only' switch that does not exist yet. Step C: the hand-over distance
   swept for the kinds worth keeping, pictures for Majeric's eye. Dropping a far level is Majeric's call (the distance
-  rules ask for far models to 1 km). Related: bug-tower-level-shell, perf-frame-rate-governor
+  rules ask for far models to 1 km). Related: bug-tower-level-shell, perf-frame-rate-governor Majeric, 2026-11-29:
+  "LOD and distance should be tuned rather that statically defined." So the hand-over distances go into the governor
+  plan's tuning table and are set by its sweep, not left as constants
 
 ## Open bugs
 
