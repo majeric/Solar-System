@@ -43,7 +43,7 @@ These are decisions on record. The governor works inside them.
 |---|---|---|
 | "3 m and up would extend out to 1km" (Majeric, 2026-11-05) | `docs/visual-targets.md`, distance rules | Buildings, trees and anything 3 m or taller are **never governed** |
 | 0.3 to 3 m: "a measured range distance and then just fade in and out" | the same | **The governor shortens this measured range. That works against this rule: decision 1 below** |
-| "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26) | the same | Every change the governor makes dissolves; nothing pops |
+| "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26) | the same; Majeric, 2026-11-29: "This is still important and should apply to anything that dynamically loads" | Everything the governor adds or removes dissolves in and out, whatever kind it is; nothing pops. A kind that cannot dissolve yet is not governed until it can |
 | One number decides both drawing and building | `docs/cell-loading-plan.md`, section 2 | The scale has one owner and both sides read it |
 | The player's cell and its neighbours are built in full | the same, section 1 | Guaranteed cells and all colliders are never governed |
 | "My target is 60fps" (2026-10-26) | `docs/visual-targets.md` | The governor's target: 16.6 ms |

@@ -88,7 +88,8 @@ Majeric's pictures of it: `docs/visual-targets/landscape-farm.webp`, `docs/visua
   `td-ha-wild-regional-themes`). Live.
 - **Hedges and stone walls.** "I do like the hedges and stone walls etc. that would look cool" (2026-10-22). Live.
 - **Fade in, big to small.** "Can we fade dynamically loaded things in so they don't harshly pop in?" (2026-10-26,
-  `67`, `74`). Live.
+  `67`, `74`). Live. Reaffirmed and widened by Majeric, 2026-11-29: "This is still important and should apply to anything
+  that dynamically loads." So it binds every loader and every kind of thing, arriving and leaving, not only the tiles.
 - **The middle range: large things at their near detail, small things gone.** "medium distance should just show large
   objects at the same complexity as their near models.. and simply the medium distance for small and low ground objects
   should be absent or modifiers to the ground texture"; "We can use dappling texturing to suggest paths etc." (2026-11-03,
