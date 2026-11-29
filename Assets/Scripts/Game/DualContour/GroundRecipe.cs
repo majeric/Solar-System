@@ -133,6 +133,12 @@ namespace DualContour
 		/// An embankment's side runs this far for each metre it falls: soil's (GroundEditSettings.SideSlope on Humble Abode)
 		public const float FillRun = 2;
 
+		/// The most an embankment raises the ground (m): what this world banks up (GroundShapes.BankUpTo) and a little over.
+		/// Less by a metre for every FillRun out from the bed's edge, which is where a bank that high meets level ground. On
+		/// a hillside that falls away faster than the bank's side the side never met the ground, and stood out from the
+		/// hill as a shelf with nothing under it (Majeric, 2026-11-29: "Mountain shouldn't overhang this much")
+		private const float FillMost = GroundShapes.BankUpTo + 3;
+
 		/// Where a river passes under an embankment: a bed up to CulvertMost either side of its middle (m) goes through
 		/// in a barrel BarrelHigh over its bed, a culvert; a wider one keeps its channel open to the sky, for a bridge
 		public const float CulvertMost = 3, BarrelHigh = 2.5f;
@@ -954,7 +960,9 @@ namespace DualContour
 				// "The train track is clipping the path")
 				cut = Mathf.Max(cut, Mathf.Min(above, (half + above * CutRun - aside) * slant));
 				// The embankment: level under the bed, falling away either side of it
-				fill = Mathf.Min(fill, aside <= half ? above : (above + (aside - half) / FillRun) * fillSlant);
+				float banked = aside <= half ? above : (above + (aside - half) / FillRun) * fillSlant;
+				float most = Mathf.Max(0, FillMost - Mathf.Max(0, aside - half) / FillRun);
+				fill = Mathf.Min(fill, Mathf.Max(banked, density - most));
 				bed = Mathf.Max(bed, Mathf.Min(BallastOver - above, half - aside));
 			}
 			scratch.bed = Mathf.Clamp(bed, -BedFar, BedFar);

@@ -4524,6 +4524,14 @@ The home planet: the wild, the towns, the space elevator.
 - **Dual contouring world: tree shadows on the ground where no tree is drawn** [bug] [low priority] (2026-11-27): Dark
   hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
   woods' trees still fading in when the picture was taken.
+- **Dual contouring: a tunnel mouth on a steep hillside makes a ridge down to the sea, notches up the hill and a
+  hanging pier (cell 12704)** [bug] [high priority] (2026-11-29): Majeric's snapshot MAY3, 2026-11-29: "This doesn't
+  look realistic. Mountain shouldn't overhang this much." The shelf itself was a railway bank's side standing out from
+  a hill that falls away faster than the bank does; fixed by capping how far a bank raises the ground
+  (GroundRecipe.FillMost), seen in the workshop: a rounded mound now, with a small dark lip at its foot. Left: the
+  portal's own ground rule (WorldTunnels.Ground, sides 100 m) on a hillside steeper than 1 in 1 across the line raises
+  a ragged ridge 30 m wide from the sea up to the mouth and cuts notches above it, and the last pier's foot hangs over
+  the mound. The rule is the layout's, shared with the first world. F7 to cell 12704.
 
 ### Fair Weather
 
@@ -8799,7 +8807,7 @@ The home planet: the wild, the towns, the space elevator.
   sea by cell 9073): a round kept the pieces within 564 m of the ground under the view measured straight, and the
   seabed there was 445 m down, so across the ground the pieces reached only about 400 m, short of the planet's hole
   (404 m): a ring of the planet's seabed cut away with nothing in it. Fixed: the reach is measured across the ground
-  (DualContourWorld.Working). Compiled, not seen in play; awaiting Majeric's look
+  (DualContourWorld.Working). Compiled, not seen in play; awaiting Majeric's look Majeric, 2026-11-29: "It's fixed."
 - 2026-11-29: [awaiting your look] **Dual contouring world: a viaduct's deck flips between the real track and a plain
   grey slab on a train** (2026-11-29): Majeric's snapshots K9W3 ("the surface of the track bounces back and forth
   between solid mass and the track itself") and 79WF ("an example of the track rendering correctly"), 2026-11-29,
