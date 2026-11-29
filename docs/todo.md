@@ -4524,6 +4524,14 @@ The home planet: the wild, the towns, the space elevator.
 - **Dual contouring world: tree shadows on the ground where no tree is drawn** [bug] [low priority] (2026-11-27): Dark
   hexagons on the grass beside the river at cell 8143, seen 2026-11-27 in the workshop (cell:8143:60:25); perhaps the
   woods' trees still fading in when the picture was taken.
+- **Dual contouring world: gaps in the ground that move along the landscape as you pass** [bug] [high priority]
+  (2026-11-29): Majeric, 2026-11-29, DualContourSolarSystem, on the train: "I've also seen seams migrate along the
+  landscape as I passed by... It's these gaps in the geometry." The picture did not reach the agent and no F8 snapshot
+  was taken. Not investigated in play. Suspects, from the code only: the edge where this ground (500 m round the view)
+  meets the planet's own ground, holed 96 m short of it (DualContourWorld.Reach, HoleShort, MoveHole): a round took 13
+  s in this scene and the train covers 430 m in that, so the view can reach the edge before the next round's ground
+  and hole are in; or the planet re-cutting its hole as its own tiles change detail. Needs: an F8 snapshot at a gap,
+  or how far off the gaps are and what shows through them.
 
 ### Fair Weather
 
