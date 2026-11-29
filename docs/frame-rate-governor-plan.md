@@ -223,6 +223,7 @@ Each stage is whole in itself and passes or fails on numbers ("How each stage is
 
 ```mermaid
 flowchart TB
+    S0["0. The measuring rig<br/>and a baseline of today's game"] --> S1
     S1["1. Builders' share from spare time<br/>no change to the picture"] --> L1{{"Metric gate"}}
     L1 --> S2["2. The tuning table and the hand knob<br/>constants out of the code"]
     S2 --> S3["3. The sweep: tune the table<br/>and measure the levels of detail"]
@@ -234,6 +235,7 @@ flowchart TB
 
 | Stage | What is built | Check | Size |
 |---|---|---|---|
+| 0 | The measuring rig ("Architecture: the measuring rig"), pieces R1 to R3 | One baseline run of about 3 minutes | Medium |
 | 1 | `FrameBudget` lends between 1 and 8 ms from the spare time of the last frames | The fixed flight, before and after | Small |
 | 2 | The tuning table and its window, holding today's values, read by building and drawing alike; `DetailGovernor.Scale` set by hand in play, on the drawing side | Checksums, and pictures at the fixed views before and after | Medium |
 | 3 | The sweep tool. At three fixed views (a farm, a town's edge, from the air) each class of thing is tried at 2, 3, 4, 6 and 8 pixels: frame time, triangles, draws and a picture at each, the picture scored by how much it differs from the fullest | One Planet Workshop session of about 4 minutes. The rule picks each value and the table is written | Medium |
@@ -280,6 +282,184 @@ more run of the sweep.
 | An OK for the measuring runs | The testing rule: no run without express permission and a time. One OK can cover the whole named set (Heliopause > Test Queue, Auto): about five runs of 2.5 to 4 minutes |
 | The threshold, if the start is wrong | It is a taste, not a fact. Playing the game as usual shows whether it is |
 | Changing a recorded rule | Dropping a kind's far level, or the reach: those are decisions on record, so the measurement reports and Majeric decides |
+
+## Architecture: the measuring rig
+
+This is built first. Until it exists nothing above can be judged, and its first product is a baseline: today's
+game, measured, with nothing changed.
+
+### The idea in one picture
+
+A run is a list of **steps**. Each step sets some **dials**, goes to a **view**, waits for the land to settle, and
+records **samples** and a **picture**. Afterwards the **scorer** turns the files into numbers and the **rules** turn
+the numbers into pass or fail.
+
+```mermaid
+flowchart LR
+    subgraph plan["What to measure (data)"]
+        RP["Run plan<br/>steps: view, dials"]
+        VW["Fixed views<br/>farm, town edge, air,<br/>one flight course"]
+    end
+    subgraph play["In play: Planet Workshop or a build"]
+        MR["MeasureRun<br/>walks the steps,<br/>ends at 285 s"]
+        DL["Dials<br/>one name, one value"]
+        FR["FrameRecorder<br/>a row a frame"]
+        VS["ViewShot<br/>a picture a step"]
+    end
+    subgraph out["On disk: Snapshots/measure/label"]
+        TSV["frames.tsv"]
+        PNG["pictures"]
+        MAN["run.json<br/>what each step was"]
+    end
+    subgraph judge["After play: edit mode"]
+        SC["MeasureScore<br/>frame figures,<br/>picture differences"]
+        RL["MeasureRules<br/>pass or fail, and<br/>the table's new values"]
+        RPT["report.json"]
+    end
+    RP --> MR
+    VW --> MR
+    MR --> DL
+    MR --> FR --> TSV
+    MR --> VS --> PNG
+    MR --> MAN
+    TSV --> SC
+    PNG --> SC
+    MAN --> SC
+    SC --> RL --> RPT
+    RPT --> WIN["Heliopause > Measure<br/>the window"]
+    RPT --> HIS["docs/frame-rate-governor/history.tsv<br/>one line a run, kept in git"]
+    RL -.->|"Write to table"| TT["Tuning table"]
+```
+
+### The parts
+
+| Part | What it does | Where | Built on |
+|---|---|---|---|
+| Run plan | A run as data: its steps, each a view and the dials' values. One file per kind of run (baseline, stage 1, the sweep, the levels) | `Assets/Resources/Measure/` (so a build can load them) | new |
+| Fixed views | The places: a cell, where the camera stands, where it looks; and the flight course | the same folder | `TestSites`, `CellJump`, the workshop's `cell:` step |
+| `MeasureRun` | Walks the steps in play. Per step: set dials, move, wait for the loader's round to settle, record for a fixed time, take the picture. Ends at 285 s whatever state it is in and says how far it got | `Game/Debug` | `SpikeFlight`'s phases |
+| Dials | Everything a run may change, each behind one name: `scale`, `governor` (on, off), `share` (fixed, lent), `levels` (as built, near only), `pixels.<class>`, `handover.<class>`, `reach` | `Game/Debug`, calling `DetailGovernor`, `FrameBudget` and the tuning table | new, small |
+| `FrameRecorder` | A row a frame: frame time, CPU and GPU time, triangles, draw calls, the builders' time, the scale, and a mark on frames longer than twice the middle (hitches) | `Game/Debug` | `SpikeFlight`'s row a frame, `FrameBudget.SpentSoFar` |
+| `ViewShot` | The picture of a view at a fixed size (1920 by 1080), whatever the window's size | `Game/Debug` | `SceneCapture`, `unity.py shoot` |
+| `MeasureScore` | From the files: the frame figures for each step (middle, 95th, 99th, frames late, hitches left out), and each picture's difference from its step's reference picture | `Game/Debug/Editor` | new; SSIM written out in C#, so nothing is downloaded |
+| `MeasureRules` | The one place the pass rules live ("How each stage is judged"): the noise floor, the threshold, each stage's gate, and the sweep's choice of each value | `Game/Debug/Editor` | new |
+| The window | Heliopause > Measure: the last report, each stage's pass or fail, a cost-against-difference curve for each class, the table's values now and proposed, and a button that writes them | `Game/Debug/Editor` | as `TestQueueWindow` |
+| The driver | For agents: takes the editor lock, plays the workshop unfocused, starts a run plan, waits, stops, asks for the score | `tools/measure.py` | `tools/workshop-measure.py`, which it replaces |
+
+One owner each: the rules are in `MeasureRules` only, so the window, the driver and a build all give the same
+answer. Python does no judging.
+
+### One run, step by step
+
+```mermaid
+sequenceDiagram
+    participant Q as Test Queue
+    participant D as measure.py
+    participant E as Editor
+    participant R as MeasureRun
+    participant S as MeasureScore and Rules
+    Q->>D: an entry Majeric has OK'd
+    D->>E: take the lock, play the workshop unfocused
+    E->>R: start the run plan
+    loop each step, until done or 285 s
+        R->>R: set the dials
+        R->>R: go to the view, wait for the land to settle
+        R->>R: record frames for a fixed time
+        R->>R: take the picture
+    end
+    R-->>D: finished, or cut short at step n
+    D->>E: stop play
+    D->>S: score the folder
+    S-->>D: report.json, a line in history.tsv
+    D-->>Q: pass or fail, in a sentence
+```
+
+### How the code hangs together
+
+```mermaid
+classDiagram
+    class MeasurePlan {
+        +string label
+        +MeasureStep[] steps
+        +float secondsEstimated
+    }
+    class MeasureStep {
+        +string view
+        +DialValue[] dials
+        +string referenceStep
+        +float recordSeconds
+    }
+    class MeasureView {
+        +int cell
+        +Vector3 back and up
+        +Vector3 look
+        +Course flight
+    }
+    class Dial {
+        <<interface>>
+        +string Name
+        +Apply(float value)
+        +float Current
+    }
+    class MeasureRun {
+        +Begin(MeasurePlan)
+        +int StepsDone
+        +bool CutShort
+    }
+    class FrameRecorder {
+        +Start(step)
+        +Stop()
+    }
+    class ViewShot {
+        +Take(view, path)
+    }
+    class MeasureScore {
+        +Score(folder) Report
+        +Difference(pictureA, pictureB) float
+    }
+    class MeasureRules {
+        +float noiseFloor
+        +float threshold
+        +Judge(Report) Verdict
+        +Propose(Report) TableValues
+    }
+    MeasurePlan "1" o-- "many" MeasureStep
+    MeasureStep --> MeasureView
+    MeasureStep --> Dial
+    MeasureRun --> MeasurePlan
+    MeasureRun --> FrameRecorder
+    MeasureRun --> ViewShot
+    MeasureRun --> Dial
+    MeasureScore --> MeasureRules
+    Dial <|.. ScaleDial
+    Dial <|.. LevelsDial
+    Dial <|.. PixelsDial
+    Dial <|.. ShareDial
+```
+
+### What makes the numbers trustworthy
+
+| Risk | The answer |
+|---|---|
+| The editor adds 8 to 10 ms a frame | In the editor only *before against after* is judged. Anything against 16.6 ms itself (stage 4) is run in a build: `MeasureRun` starts from the command line too, as `SpikeFlight` does |
+| A picture differs by itself (dither, a dissolve under way) | Each run takes its reference view twice first: that is the noise floor. A step's picture is taken only after the last dissolve has ended |
+| The land is still building | A step records only once the loader's round has settled, except on the flight course, where building is what is measured |
+| A hitch skews a mean | Middles and hundredths, never means; hitches counted apart |
+| The sun | The Planet Workshop's sun follows the view, so a view is lit the same every time |
+| A run passes five minutes | The plan knows its estimate; the driver refuses one over 285 s and splits a sweep into runs that fit (a class of thing a run) |
+| GPU time reads nought | Frame timing is switched off in the player settings today (`docs/performance-plan.md`); the rig needs it on. One setting |
+| Two runs on different days cannot be compared | Each line of `history.tsv` carries the commit, the scene, the view and the machine, and the baseline plan is run again whenever a comparison is wanted |
+
+### The order it is built in
+
+| Piece | What it gives | Check |
+|---|---|---|
+| R1 | Views, `MeasureRun`, `FrameRecorder`, `ViewShot`, the driver, and the baseline plan | One baseline run, about 3 minutes: today's figures at the three views and on the flight |
+| R2 | `MeasureScore` and `MeasureRules` | The baseline scored twice gives the same report; the noise floor is a number |
+| R3 | The window and `history.tsv` | Opens on the baseline's report in edit mode |
+| R4 | Dials, as each stage brings one (`share` with stage 1, `scale` and `pixels` with stage 2, `levels` with 3b) | Each dial's run plan |
+
+R1 to R3 need nothing from the governor, so they can be built and run before any of it.
 
 ## Also measured: do the models' levels of detail pay?
 

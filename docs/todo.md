@@ -3836,7 +3836,13 @@ The editor tools, the test suites, the to-do window, tidying.
   judged'): cost from workshop-measure.py's fixed flight, what is seen from a picture-difference score between saved
   pictures, with a noise floor taken first; the sweep picks each value by rule (least detail under the threshold).
   Majeric's part is only an OK for the named set of runs (the testing rule), the threshold if the start proves wrong,
-  and changes to recorded rules
+  and changes to recorded rules Majeric, 2026-11-29, after the stages were put on metrics: "I want to focus on this...
+  for now. Can you add me an architectural solution and provide diagrams." Read as the measuring system (my reading).
+  Added to the plan as 'Architecture: the measuring rig' and as stage 0: run plans and fixed views as data, MeasureRun
+  walking steps in play (ended at 285 s), dials behind one name each, FrameRecorder (a row a frame), ViewShot,
+  MeasureScore and MeasureRules in the editor (SSIM in C#, nothing downloaded; the rules in one place), a Heliopause >
+  Measure window, history.tsv in git, tools/measure.py as the agents' driver replacing workshop-measure.py. Built in
+  pieces R1 to R4; R1 to R3 need nothing from the governor. Designed only; nothing built
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
