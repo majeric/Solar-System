@@ -113,6 +113,11 @@ namespace DualContour
 		/// No shape raises the ground further than this over the natural ground (m)
 		private const float ShapesOver = 12;
 
+		/// The most a portal's own rule changes the ground beside its mouth (m), less by a metre for every metre out from
+		/// the hole behind its wall, so that 30 m out the hill is its own again; and over how many metres of that its say
+		/// gives way to what the cuttings and banks made
+		private const float PortalMost = 30, PortalFade = 4;
+
 		/// A cutting's side runs this far for each metre it rises: a railway's rock face (WorldGroundEdits.RailFace),
 		/// which the portal's wall and wings are drawn to meet
 		public const float CutRun = WorldGroundEdits.RailFace;
@@ -138,6 +143,11 @@ namespace DualContour
 		/// a hillside that falls away faster than the bank's side the side never met the ground, and stood out from the
 		/// hill as a shelf with nothing under it (Majeric, 2026-11-29: "Mountain shouldn't overhang this much")
 		private const float FillMost = GroundShapes.BankUpTo + 3;
+
+		/// The most a cutting takes off the ground (m), less by a metre for every CutRun out from the floor's edge, as the
+		/// bank's FillMost: on a hillside rising faster than the cutting's side, the side never came out and went on up
+		/// the hill as a chute, ending in a notch where the reach's own ball ended
+		private const float CutMost = 24;
 
 		/// Where a river passes under an embankment: a bed up to CulvertMost either side of its middle (m) goes through
 		/// in a barrel BarrelHigh over its bed, a culvert; a wider one keeps its channel open to the sky, for a bridge
@@ -639,10 +649,23 @@ namespace DualContour
 				{
 					// (NaN comes back where the portal's ground doesn't reach)
 					float shaped = WorldTunnels.Ground(onBase, height - natural, float.NaN, portals[index]);
-					if (!float.IsNaN(shaped))
+					if (float.IsNaN(shaped))
 					{
-						density = height - shaped;
+						continue;
 					}
+					// (but only by the mouth: the rule's sides rise and fall a metre a metre for as far as the portal's sides
+					// reach, 100 m, and on a hillside steeper than that across the line it cut a trench up the whole hill and
+					// raised a ridge down it. Majeric, 2026-11-29: "a cut in the entire mountain? That's a bit extreme")
+					Vector3 from = onBase - portals[index].centre;
+					float aside = Mathf.Abs(Vector3.Dot(from, Vector3.Cross(portals[index].centre.normalized, portals[index].forward)));
+					float most = PortalMost - Mathf.Max(0, aside - WorldTunnels.HoleHalfOf(portals[index]));
+					if (most <= 0)
+					{
+						continue;
+					}
+					float ground = height - natural;
+					shaped = Mathf.Clamp(shaped, ground - most, ground + most);
+					density = Mathf.Lerp(density, height - shaped, Mathf.Clamp01(most / PortalFade));
 				}
 			}
 			if (scratch.rails != null)
@@ -951,14 +974,16 @@ namespace DualContour
 					float beside = Mathf.Sqrt(Mathf.Max(aside * aside - past * past, 0));
 					if (above > 0)
 					{
-						cut = Mathf.Max(cut, Mathf.Min(above, Mathf.Min((half + above * CutRun - beside) * slant, WorldTunnels.WallDepth - past)));
+						float deepest = density + Mathf.Max(0, CutMost - Mathf.Max(0, beside - half) / CutRun);
+						cut = Mathf.Max(cut, Mathf.Min(deepest, Mathf.Min(above, Mathf.Min((half + above * CutRun - beside) * slant, WorldTunnels.WallDepth - past))));
 					}
 					continue;
 				}
 				// (under the floor too: there it is how far under, about a metre a metre. Left as the hill's own depth, tens of
 				// metres, the mesher put the floor well up between its lattice points, over the track: Majeric, 2026-11-24,
 				// "The train track is clipping the path")
-				cut = Mathf.Max(cut, Mathf.Min(above, (half + above * CutRun - aside) * slant));
+				float deep = density + Mathf.Max(0, CutMost - Mathf.Max(0, aside - half) / CutRun);
+				cut = Mathf.Max(cut, Mathf.Min(deep, Mathf.Min(above, (half + above * CutRun - aside) * slant)));
 				// The embankment: level under the bed, falling away either side of it
 				float banked = aside <= half ? above : (above + (aside - half) / FillRun) * fillSlant;
 				float most = Mathf.Max(0, FillMost - Mathf.Max(0, aside - half) / FillRun);

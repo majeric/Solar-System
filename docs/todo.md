@@ -4531,7 +4531,12 @@ The home planet: the wild, the towns, the space elevator.
   (GroundRecipe.FillMost), seen in the workshop: a rounded mound now, with a small dark lip at its foot. Left: the
   portal's own ground rule (WorldTunnels.Ground, sides 100 m) on a hillside steeper than 1 in 1 across the line raises
   a ragged ridge 30 m wide from the sea up to the mouth and cuts notches above it, and the last pier's foot hangs over
-  the mound. The rule is the layout's, shared with the first world. F7 to cell 12704.
+  the mound. The rule is the layout's, shared with the first world. F7 to cell 12704. 2026-11-29, after Majeric's "a
+  cut in the entire mountain? That's a bit extreme": the ridge to the sea and the trench with its notches are gone.
+  The portal's rule now changes the ground by 30 m at most, less a metre for every metre out from the mouth
+  (GroundRecipe.PortalMost), and a cutting's side takes off 24 m at most (CutMost). Seen in the workshop, one picture.
+  Left: the short pier by the mouth hangs, the mound has a dark lip at its foot, a small dark gap right of the
+  portal's wall, faint scars above the mouth. Awaiting Majeric's look
 
 ### Fair Weather
 
