@@ -242,6 +242,14 @@ The dual contouring world: `Assets/Scripts/Game/DualContour`, scene `Assets/Scen
 (the Planet Workshop copied; the world installs itself in any scene whose name holds "DualContour", and there the
 layout's own ground, edits and streamers stand down).
 
+The whole game on this ground (Majeric, 2026-11-29: "Create a solar system scene"):
+`Assets/Scenes/DualContourSolarSystem.unity`, the solar system's scene copied as it was saved that day (Heliopause >
+World > Dual Contour > Make the Solar System Scene, `DualContourMenu.MakeSystem`). It is a copy and does not follow
+`LargeSolarSystem.unity`: make it again when that scene has changed. Played once (2 minutes to enter): the world
+installs, settles round the start pad (410 pieces of ground, 466 buildings) at about 52 fps, its first round 13 s
+against 3 to 5 in the workshop. Not checked there: walking and landing on this ground away from the pad, the trains,
+the elevator's base. `TestSites.Place` found no flat ground at a layout cell there (it asks the planet's own colliders).
+
 - **One recipe** (`GroundRecipe`): the height map's own facets as a density; plots eased level under every village, town
   and city building (the plot has the whole say on its held ground, joined buildings step between their levels);
   river channels cut with banks at 1.25 to 1, and banks made up to 3 m where the ground beside a river lies lower

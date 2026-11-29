@@ -27,15 +27,42 @@ namespace DualContour
 
 		public static string Make()
 		{
+			return Make(Source, ScenePath);
+		}
+
+		public const string SystemScenePath = "Assets/Scenes/DualContourSolarSystem.unity";
+		private const string SystemSource = "Assets/Scenes/LargeSolarSystem.unity";
+
+		/// The whole game on this world's ground (Majeric, 2026-11-29: "Create a solar system scene"): the solar system's
+		/// scene as it is saved, copied under a name that holds "DualContour", so the astronaut, the ship and the trains
+		/// are there and Humble Abode's near ground is this world's. A copy: made again whenever the solar system's scene
+		/// has changed and this one should follow it
+		[MenuItem("Heliopause/World/Dual Contour/Make the Solar System Scene")]
+		public static void MakeSystemScene()
+		{
+			UnityEngine.Debug.Log(MakeSystem());
+		}
+
+		public static string MakeSystem()
+		{
+			return Make(SystemSource, SystemScenePath);
+		}
+
+		private static string Make(string source, string path)
+		{
 			if (EditorApplication.isPlaying)
 			{
 				return "not while playing";
 			}
-			if (File.Exists(ScenePath))
+			if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == path)
 			{
-				AssetDatabase.DeleteAsset(ScenePath);
+				return $"{path} is the open scene: open another first";
 			}
-			return AssetDatabase.CopyAsset(Source, ScenePath) ? $"made {ScenePath} from {Source}" : $"could not copy {Source}";
+			if (File.Exists(path))
+			{
+				AssetDatabase.DeleteAsset(path);
+			}
+			return AssetDatabase.CopyAsset(source, path) ? $"made {path} from {source}" : $"could not copy {source}";
 		}
 
 		[MenuItem("Heliopause/World/Dual Contour/Dry Run at Cell 8431")]
