@@ -11,7 +11,35 @@ minimum frame rate"?
 
 | Date | What | State |
 |---|---|---|
-| 2026-11-29 | **Lever 1** (stage 1): `FrameBudget` lends the builders between 1 and 8 ms a frame from what the main thread has spare (`FromSpare`, `Now`, `Other`, `Govern`), read from the engine's frame timings so a frame held to the screen's rate still counts. `FromSpare` off gives the fixed 4 ms as before. `tools/workshop-measure.py` takes `fixed` as a fourth word, for the run to set beside it | Compiled; **not run or measured**. In edit mode the engine gives no main-thread time, so it stands at the fixed 4 ms there. A release build gives none either until Frame Timing Stats is switched on in the player settings (off today), and falls back to 4 ms |
+| 2026-11-29 | **Lever 1** (stage 1): `FrameBudget` lends the builders between 1 and 8 ms a frame from what the main thread has spare (`FromSpare`, `Now`, `Other`, `Govern`), read from the engine's frame timings so a frame held to the screen's rate still counts. `FromSpare` off gives the fixed 4 ms as before. `tools/workshop-measure.py` takes `fixed` as a fourth word, for the run to set beside it | Measured 2026-11-29: **no gain shown, no harm shown** (below). A release build gets no main-thread time from the engine until Frame Timing Stats is switched on in the player settings (off today), and falls back to 4 ms |
+
+**Lever 1 measured** (2026-11-29, Planet Workshop in the editor, cell 10488, then flown at 200 m/s; one run each way, 154 s and 148 s):
+
+| What | Fixed 4 ms | Lent from spare |
+|---|---|---|
+| Land settled after the jump | 44 s | 44 s |
+| Standing: middle, 95th, 99th frame (ms) | 16.9, 23.1, 32.9 | 16.4, 20.6, 28.6 |
+| Standing: frames over 33 ms, of about 700 | 5 | 6 |
+| Flying: middle, 95th, 99th frame (ms) | 13.3, 21.7, 33.0 | 13.1, 21.4, 31.1 |
+| Flying: frames over 33 ms and over 50 ms, of about 1,400 | 12 and 3 | 12 and 5 |
+| Edges waiting while flying | 67 cells | 69 cells |
+| Land settled after stopping | 7 s | 7 s |
+| The share it gave | 4 ms | 1.0 ms standing, 5.6 ms flying, 6.7 ms stopped |
+
+The stage's gate asked for the land to settle sooner, and it did not. What the runs say:
+
+- **The builders' share of the main thread is not what the land waits on.** Standing, the lever cut the share to
+  1 ms and the land still settled in the same 44 s; flying, it raised the share to 5.6 ms and as many cells waited.
+  The wait is elsewhere: the workers and jobs the builders hand their work to.
+- **In the editor the frame has little to spare.** The main thread's other work read 9 to 16.6 ms, so standing still
+  at this cell the frame is at 60 fps or under it before a builder runs.
+- The standing frames were a little steadier lent (95th 20.6 against 23.1 ms), which is what cutting the share
+  should do, but one run each way cannot tell that from chance.
+- One step by the railway's builder took 51.6 ms in the lent run (the worst in the fixed run was 10.9 ms, by the
+  edges). Not explained; one run cannot say whether the lever had a part in it.
+
+It stays in, switched on: it costs nothing that showed, and a build with more spare time is where it should lend
+more. No more is spent on it.
 
 ## The short of it
 

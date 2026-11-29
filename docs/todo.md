@@ -3850,7 +3850,15 @@ The editor tools, the test suites, the to-do window, tidying.
   play); off, the fixed 4 ms as before. Type-checked and compiled clean; not run. Falls back to 4 ms where the engine
   gives no main-thread time: edit mode, and a release build until Frame Timing Stats is on in the player settings (off
   today; Majeric's to switch). Waiting on Majeric's OK for the measure: two runs of about 2.5 minutes each in the
-  Planet Workshop, cell 10488 at 200 m/s, one with 'fixed' and one without
+  Planet Workshop, cell 10488 at 200 m/s, one with 'fixed' and one without Lever 1 measured 2026-11-29 on Majeric's OK
+  ("Yes, measure it"): tools/workshop-measure.py 10488 200 140, once with 'fixed' (154 s) and once without (148 s),
+  Planet Workshop, editor. No gain shown, no harm shown: land settled 44 s after the jump and 7 s after stopping both
+  ways; standing frames middle 16.9 / 95th 23.1 / 99th 32.9 ms fixed against 16.4 / 20.6 / 28.6 lent; flying 13.3 /
+  21.7 / 33.0 against 13.1 / 21.4 / 31.1; the share it gave was 1.0 ms standing, 5.6 flying, 6.7 stopped. Finding: the
+  builders' main-thread share is not what the land waits on (the workers and jobs are), and in the editor the frame's
+  other work is 9 to 16.6 ms, so there is little to lend. Unexplained: one Rail step of 51.6 ms in the lent run (worst
+  10.9 ms, Edges, in the fixed one). Left in, switched on; no more spent on it. Figures in the plan's 'Lever 1
+  measured'
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
@@ -4954,6 +4962,13 @@ The editor tools, the test suites, the to-do window, tidying.
   reads each one's gameObject.name, which makes a string each time; the planet now has thousands of renderers under it
   (the cells' ground). Not fixed: the terrain's renderers want finding once and keeping, or the names not reading
   every frame. Also costs main-thread time every frame, standing still included.
+- **A railway builder's step took 51.6 ms in the Planet Workshop** [bug] (2026-11-29): Seen 2026-11-29 in the second
+  lever 1 measuring run (tools/workshop-measure.py 10488 200 140, the builders' share lent from spare):
+  FrameBudget.Worst 51.6 ms by Rail, reported from the first reading after the jump to cell 10488 on. In the run
+  before it, with the share fixed at 4 ms, the worst was 10.9 ms by Edges. A step is never cut short, so a long one is
+  a hitch whatever the budget. Not known: whether the lent share had a part in it (a larger loan lets a loop that asks
+  FrameBudget.Has carry on longer, but 8 ms is the most lent), or whether it is a first-time cost that fell
+  differently by chance. One run each way. Related: perf-frame-rate-governor
 
 ## Backlog: retired, won't do
 
