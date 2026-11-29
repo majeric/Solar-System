@@ -5752,6 +5752,15 @@
           "requestedBy": "Majeric",
           "date": "2026-11-29",
           "body": "Majeric (2026-11-29, on the fade rule in the governor's plan): \"This is still important and should apply to anything that dynamically loads.\" Then, to listing what still pops: \"Yes, add it\". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every loader and every kind of thing, arriving and leaving. Known to fade: the tiles dissolve in (LayoutTiles, _ToAppear) and small kinds fade out at their range. Not checked against the rule: the fine ground and its border ring, rivers' water and beds, river dressing, the woods' canopy, understorey and paths, the railway's track, viaducts and bores, walls, hedges and fences as merged runs, the stand-ins and their hand-over at 1 km, the planet's own tiles, Fair Weather's ring, and the dual contouring world's chunks. To do: read each loader's code for how a thing appears and leaves, and list each kind as fades, pops in, pops out or both, with the fix's size. A read of the code, no play needed; Majeric's eye confirms the list afterwards. The governor (perf-frame-rate-governor) governs no kind that cannot dissolve."
+        },
+        {
+          "id": "perf-model-lod-evaluation",
+          "title": "Evaluate and tune the models' levels of detail: do they save anything?",
+          "status": "todo",
+          "project": "performance",
+          "requestedBy": "Majeric",
+          "date": "2026-11-29",
+          "body": "Majeric (2026-11-29, reading the governor's plan): \"I would also like to evaluate and tune model LOD so we know if they provide performance cost savings.\" Planned, not built: docs/frame-rate-governor-plan.md, 'Also measured: do the models' levels of detail pay?'. A far level saves triangles but is one more distinct part to draw, so a light saving can cost more than it gives; no kind has been measured. Step A: a report from the baked meshes in edit mode (each level's triangles, the hand-over distance, pixels tall there), seconds, no play. Step B: in the Planet Workshop, three fixed views with levels as they are and then near models only, frame time, triangles and draws; about 4 minutes, needs Majeric's OK and a 'near models only' switch that does not exist yet. Step C: the hand-over distance swept for the kinds worth keeping, pictures for Majeric's eye. Dropping a far level is Majeric's call (the distance rules ask for far models to 1 km). Related: bug-tower-level-shell, perf-frame-rate-governor"
         }
       ]
     },

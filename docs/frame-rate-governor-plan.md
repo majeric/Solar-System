@@ -182,6 +182,7 @@ flowchart TB
 | 1 | `FrameBudget` lends between 1 and 8 ms from the spare time of the last frames | Majeric plays; the overlay shows the share moving | Small |
 | 2 | `DetailGovernor.Scale`, set by hand in play; the tiles' draw reach and the fading materials read it | Majeric sets 0.5 in the Planet Workshop and looks for pops | Small |
 | 3 | Nothing; a measurement | `tools/workshop-measure.py` flown at scale 1.0 and at 0.5, about 2.5 minutes each, Planet Workshop. Needs Majeric's OK | Two runs |
+| 3b | The models' levels of detail: the report from the bakes, then levels on against near models only (the section below) | Edit mode for the report; one Planet Workshop session of about 4 minutes, Majeric's OK | Small |
 | 4 | The controller: smoothing, band, steps, pause | Majeric flies into a city in a build | Small |
 | 5 | A line on the debug overlay, a switch in Settings, the numbers tuned | Majeric's eye | Small |
 
@@ -189,6 +190,44 @@ flowchart TB
 still (2026-11-22), and the performance plan's stalls are physics steps and garbage collection, which no loading
 strategy reaches. If halving the scale buys under 2 ms, lever 2 is not worth its seams and the work stops there with
 lever 1 kept.
+
+## Also measured: do the models' levels of detail pay?
+
+Majeric (2026-11-29): "I would also like to evaluate and tune model LOD so we know if they provide performance cost
+savings." To-do: `perf-model-lod-evaluation`.
+
+A kind with levels (a tree, a tower, a farm building) is drawn as its near model close by and its far model beyond a
+hand-over distance. A far level saves triangles. It also costs something: drawing here is paid per distinct part in
+view, and a far level is one more distinct part. So a far level that saves few triangles can cost more than it saves.
+Nobody has measured which kinds are which.
+
+```mermaid
+flowchart TB
+    A["A. Count from the baked models<br/>edit mode, seconds, no play"] --> B{"Far level under<br/>half the near's triangles?"}
+    B -->|"no"| W["Listed as doubtful:<br/>little to save"]
+    B -->|"yes"| P["Listed as promising"]
+    W --> C["B. Compare in play<br/>levels on, then near models only<br/>Majeric's OK, about 4 minutes"]
+    P --> C
+    C --> D{"Per kind: does the far<br/>level save frame time?"}
+    D -->|"yes"| T["Keep it; tune its hand-over<br/>distance with the same sweep"]
+    D -->|"no"| M["Majeric's call:<br/>drop it, or remodel it lighter"]
+```
+
+| Step | What | Cost |
+|---|---|---|
+| A | A report read from the baked meshes: for every kind with levels, each level's triangles, the hand-over distance, and how many pixels tall the model stands there | Edit mode, seconds; no play, so it needs no test OK |
+| B | In the Planet Workshop, the three fixed views drawn twice: levels as they are, then every kind at its near model. Frame time, triangles and draw calls for each | One session, about 4 minutes; needs Majeric's OK |
+| C | For each kind worth keeping, the hand-over distance swept nearer and further, with a picture at each for Majeric's eye | The same session as the pixel sweep |
+
+Step A is the cheap one and comes first: it shows which far levels cannot pay before any play is spent on them. It
+needs a switch that does not exist yet ("near models only"), built with stage 2's knob.
+
+What is known today: the woods hand trees over at 150 m and small plants at 85 m (`LayoutWoods`); the tiles hand
+over at each graph's own distances, dissolving across a 20 m band (`LayoutTiles.LevelBand`); the towers' levels
+cross at 300 m and show a dark shell there (`bug-tower-level-shell`).
+
+Dropping a kind's far level is Majeric's decision, not the measurement's: the distance rules ask for large things'
+far models out to 1 km.
 
 ## Decisions for Majeric
 

@@ -3832,6 +3832,16 @@ The editor tools, the test suites, the to-do window, tidying.
   leaves, and list each kind as fades, pops in, pops out or both, with the fix's size. A read of the code, no play
   needed; Majeric's eye confirms the list afterwards. The governor (perf-frame-rate-governor) governs no kind that
   cannot dissolve.
+- **Evaluate and tune the models' levels of detail: do they save anything?** (Majeric, 2026-11-29): Majeric
+  (2026-11-29, reading the governor's plan): "I would also like to evaluate and tune model LOD so we know if they
+  provide performance cost savings." Planned, not built: docs/frame-rate-governor-plan.md, 'Also measured: do the
+  models' levels of detail pay?'. A far level saves triangles but is one more distinct part to draw, so a light saving
+  can cost more than it gives; no kind has been measured. Step A: a report from the baked meshes in edit mode (each
+  level's triangles, the hand-over distance, pixels tall there), seconds, no play. Step B: in the Planet Workshop,
+  three fixed views with levels as they are and then near models only, frame time, triangles and draws; about 4
+  minutes, needs Majeric's OK and a 'near models only' switch that does not exist yet. Step C: the hand-over distance
+  swept for the kinds worth keeping, pictures for Majeric's eye. Dropping a far level is Majeric's call (the distance
+  rules ask for far models to 1 km). Related: bug-tower-level-shell, perf-frame-rate-governor
 
 ## Open bugs
 
