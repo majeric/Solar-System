@@ -1884,6 +1884,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
     and boulders 8143, lake shore 8431; culverts 6513, 8457, 10136 and 8418 (tall bank; its upstream side stands in a
     lake); viaducts 7842 looking east (railway 278 climbing over its towers) and from high over 7533; woods by the
     river 8143; town 14 at 3639.
+  - **test-landscaping-the-dual-contouring. The dual contouring world in the whole game: DualContourSolarSystem
+    scene** [look] (2026-11-29): Majeric, 2026-11-29: "Create a solar system scene." Open
+    Assets/Scenes/DualContourSolarSystem.unity (a copy of LargeSolarSystem; Heliopause > World > Dual Contour > Make
+    the Solar System Scene makes it again) and press Play (about 2 minutes). You start on the pad with the ship; the
+    ground round it is the dual contouring world's. Look for: walking off the pad onto this ground and whether you
+    stand on it or sink or float; landing the ship on it; the pad and the elevator's base where they meet it; a train
+    ride; the first round's hitch (13 s to settle against 3 to 5 in the workshop). F7 jumps to a cell as in the
+    workshop. Checked by one play: the world installs and settles at the pad at about 52 fps. Not checked: walking,
+    landing, trains. TestSites.Place finds no flat ground at layout cells in this scene. Awaiting Majeric's look
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
