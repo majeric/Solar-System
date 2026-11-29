@@ -3794,6 +3794,20 @@ The editor tools, the test suites, the to-do window, tidying.
   land builds, mean 13.4 ms (75 fps), 99th 33.9, worst 64 ms, 16 of 1,497 frames over 33 ms, none over 100. In the
   editor, the view from above. Not shown: the gain over the old loading (no before figure), on foot, a ship, the
   train, Fair Weather. Awaiting Majeric's look
+- **A frame-rate governor for the cell loader: one detail scale that holds 60 fps** (Majeric, 2026-11-29): Majeric
+  (2026-11-29): "I don't know how to optimize the loading strategies for the assets in this world that makes sense
+  intuitively"; asked whether a neural network could find the strategy that "maximizes visibility while maintaining a
+  minimum frame rate", then for research, then "Yes, add it". Found: the loader (CellLoader, ViewWindow, FrameBudget;
+  docs/cell-loading-plan.md, docs/loading-strategies.md) already scores by time to view and size on screen and
+  time-slices builds in 4 ms, but nothing reads the frame rate; about fifteen numbers (ViewWindow.Lead 3 s, Dwell 8 s,
+  LayoutTiles.RangePerMetre 468, FrameBudget.Milliseconds 4) are fixed and tuned by eye. Proposed, not designed or
+  built: one detail scale that falls when frames pass 16.6 ms and rises when there is room, with a gap so it does not
+  hunt, applied to the range per metre of height (which already decides both drawing and building), as Unity Adaptive
+  Performance, Unreal's unified streaming budget and dynamic resolution do. Options set beside it: a measured cost
+  table per kind (Funkhouser and Sequin 1993), an offline tuner flying a fixed route (workshop-measure.py) to search
+  the numbers, and a neural network in play (no shipped example found; not recommended). It will not fix the stalls,
+  which the performance plan traces to physics steps, garbage collection and single long build steps. RangePerMetre is
+  a const today, and a changing range means the keep rule must stop things popping in and out.
 
 ## Open bugs
 
