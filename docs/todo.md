@@ -1893,6 +1893,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     ride; the first round's hitch (13 s to settle against 3 to 5 in the workshop). F7 jumps to a cell as in the
     workshop. Checked by one play: the world installs and settles at the pad at about 52 fps. Not checked: walking,
     landing, trains. TestSites.Place finds no flat ground at layout cells in this scene. Awaiting Majeric's look
+    2026-11-29: the loading screen now waits for this world round the start (Majeric: "Can we do that for the Dual
+    Contouring version?"): its ground, then its buildings and railway, 45 s at most as for the first world (Frontend's
+    LandSettled, DualContourWorld.GroundSettled and Settled). Compiled, not seen in play: watch that the screen stays
+    up until the ground stands, and say how long it takes
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.

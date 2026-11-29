@@ -60,6 +60,12 @@ namespace DualContour
 
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
 		/// (with nothing left to stand: a round's buildings, planting and borders are made over the frames after it)
+		/// Whether this world's ground is a body's (the loading screen waits for it there: Frontend's LandSettled)
+		public bool IsOn(CelestialBody asked) => asked && asked.bodyName == Body;
+
+		/// Whether the ground round the view is made and cut into the planet, whatever still waits to stand on it
+		public bool GroundSettled => stage == Stage.Ready && rounds > 0;
+
 		public bool Settled => stage == Stage.Ready && rounds > 0 && toBuild.Count == 0 && !building && spansAsked.Count == 0;
 
 		/// How many lengths of what carries the railways are planned, stand, and are being made: for a check that looks

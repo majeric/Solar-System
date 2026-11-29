@@ -412,6 +412,15 @@ public partial class Frontend
 		{
 			Tally(woods.SettledWithin(WoodsSettleReach), "Planting the woods", ref of, ref settled, ref building);
 		}
+		// The dual contouring world's ground and what stands on it, where the scene is one of its own (Majeric, 2026-11-29:
+		// "The Solar system level would pre-warm by loading the closest space before coming out of the loading screen. Can
+		// we do that for the Dual Contouring version?")
+		DualContour.DualContourWorld contoured = DualContour.DualContourWorld.Instance;
+		if (contoured && contoured.IsOn(body))
+		{
+			Tally(contoured.GroundSettled, "Shaping the ground", ref of, ref settled, ref building);
+			Tally(contoured.Settled, "Raising the buildings and the railway", ref of, ref settled, ref building);
+		}
 		return settled;
 	}
 
