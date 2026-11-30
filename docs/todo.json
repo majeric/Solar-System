@@ -7521,16 +7521,6 @@
           "project": "performance",
           "date": "2026-11-29",
           "body": "Seen 2026-11-29 in the second lever 1 measuring run (tools/workshop-measure.py 10488 200 140, the builders' share lent from spare): FrameBudget.Worst 51.6 ms by Rail, reported from the first reading after the jump to cell 10488 on. In the run before it, with the share fixed at 4 ms, the worst was 10.9 ms by Edges. A step is never cut short, so a long one is a hitch whatever the budget. Not known: whether the lent share had a part in it (a larger loan lets a loop that asks FrameBudget.Has carry on longer, but 8 ms is the most lent), or whether it is a first-time cost that fell differently by chance. One run each way. Related: perf-frame-rate-governor"
-        },
-        {
-          "id": "perf-workshop-tools-cost",
-          "title": "The Planet Workshop's own tools take about 10 ms a frame",
-          "status": "bug",
-          "priority": "high",
-          "project": "performance",
-          "requestedBy": "Claude",
-          "date": "2026-11-29",
-          "body": "Found profiling the standing view (2026-11-29, docs/frame-rate-governor-plan.md, 'The standing view profiled'). PlanetRenderLayers (Game/Workshop, only in the two workshop scenes) runs GetComponentsInChildren over every renderer under the planet in Update (3.0 ms) and again before each camera (most of 7 ms). TectonicPlateDebug.Update writes its shape to JSON every frame to compare (1.1 ms, and garbage). Fix: apply the switches only when one changes or a terrain renderer appears, and compare the settings without the text. Until then the workshop's frame times say little about the game."
         }
       ]
     },
@@ -8663,6 +8653,24 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "perf-workshop-tools-cost",
+          "title": "The Planet Workshop's own tools take about 10 ms a frame",
+          "status": "fixed",
+          "priority": "high",
+          "project": "performance",
+          "requestedBy": "Claude",
+          "date": "2026-11-29",
+          "updated": "2026-11-29",
+          "completed": "2026-11-29",
+          "body": "Found profiling the standing view (2026-11-29, docs/frame-rate-governor-plan.md, 'The standing view profiled'). PlanetRenderLayers (Game/Workshop, only in the two workshop scenes) runs GetComponentsInChildren over every renderer under the planet in Update (3.0 ms) and again before each camera (most of 7 ms). TectonicPlateDebug.Update writes its shape to JSON every frame to compare (1.1 ms, and garbage). Fix: apply the switches only when one changes or a terrain renderer appears, and compare the settings without the text. Until then the workshop's frame times say little about the game.",
+          "notes": [
+            {
+              "date": "2026-11-29",
+              "text": "2026-11-29: fixed, compiled, not run or measured. PlanetRenderLayers searches the planet's renderers only while the surface is switched off, and once when it comes back on. TectonicPlateDebug finds the generator once and clears once. To check: one profile of the standing view (python tools/workshop-measure.py 10488 200 140 profile, about 2.5 min): both names should be gone from the top of the main thread, and the surface, plates and rings switches should still work in the workshop. Awaiting Majeric's look"
+            }
+          ]
+        },
         {
           "id": "bug-dual-contour-gaps-migrate",
           "title": "Dual contouring world: gaps in the ground that move along the landscape as you pass",

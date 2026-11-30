@@ -4983,13 +4983,6 @@ The editor tools, the test suites, the to-do window, tidying.
   a hitch whatever the budget. Not known: whether the lent share had a part in it (a larger loan lets a loop that asks
   FrameBudget.Has carry on longer, but 8 ms is the most lent), or whether it is a first-time cost that fell
   differently by chance. One run each way. Related: perf-frame-rate-governor
-- **The Planet Workshop's own tools take about 10 ms a frame** [bug] [high priority] (Claude's suggestion,
-  2026-11-29): Found profiling the standing view (2026-11-29, docs/frame-rate-governor-plan.md, 'The standing view
-  profiled'). PlanetRenderLayers (Game/Workshop, only in the two workshop scenes) runs GetComponentsInChildren over
-  every renderer under the planet in Update (3.0 ms) and again before each camera (most of 7 ms).
-  TectonicPlateDebug.Update writes its shape to JSON every frame to compare (1.1 ms, and garbage). Fix: apply the
-  switches only when one changes or a terrain renderer appears, and compare the settings without the text. Until then
-  the workshop's frame times say little about the game.
 
 ## Backlog: retired, won't do
 
@@ -11212,6 +11205,18 @@ The development journal.
 
 ### Performance
 
+- 2026-11-29: [awaiting your look] **The Planet Workshop's own tools take about 10 ms a frame** (Claude's suggestion,
+  2026-11-29): Found profiling the standing view (2026-11-29, docs/frame-rate-governor-plan.md, 'The standing view
+  profiled'). PlanetRenderLayers (Game/Workshop, only in the two workshop scenes) runs GetComponentsInChildren over
+  every renderer under the planet in Update (3.0 ms) and again before each camera (most of 7 ms).
+  TectonicPlateDebug.Update writes its shape to JSON every frame to compare (1.1 ms, and garbage). Fix: apply the
+  switches only when one changes or a terrain renderer appears, and compare the settings without the text. Until then
+  the workshop's frame times say little about the game. 2026-11-29: fixed, compiled, not run or measured.
+  PlanetRenderLayers searches the planet's renderers only while the surface is switched off, and once when it comes
+  back on. TectonicPlateDebug finds the generator once and clears once. To check: one profile of the standing view
+  (python tools/workshop-measure.py 10488 200 140 profile, about 2.5 min): both names should be gone from the top of
+  the main thread, and the surface, plates and rings switches should still work in the workshop. Awaiting Majeric's
+  look
 - 2026-11-22: [awaiting your look] **A 235 ms ground step for the view's own cell at a jump** (Claude's suggestion,
   2026-11-22): Measured 2026-11-22 in the Planet Workshop (tools/workshop-measure.py, cell 10488): LayoutCellGround's
   report gave 'the slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every

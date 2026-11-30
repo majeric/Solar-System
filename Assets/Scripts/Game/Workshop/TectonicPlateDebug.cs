@@ -28,15 +28,29 @@ public class TectonicPlateDebug : MonoBehaviour
 	private TectonicShape builtShape;
 	private string builtSettings;
 
+	/// The planet's generator, found once, and whether the overlay is known to be gone: looking for either through
+	/// everything under the planet each frame cost about 1 ms with the plates not shown (measured 2026-11-29)
+	private CelestialBodyGenerator found;
+	private bool cleared;
+
 	private void Update()
 	{
-		CelestialBodyGenerator generator = GetComponentInChildren<CelestialBodyGenerator>();
+		if (!found)
+		{
+			found = GetComponentInChildren<CelestialBodyGenerator>();
+		}
+		CelestialBodyGenerator generator = found;
 		TectonicShape shape = generator && generator.body ? generator.body.shape as TectonicShape : null;
 		if (!shape || !shape.showPlates || !shape.heightMapCompute)
 		{
-			Clear();
+			if (!cleared)
+			{
+				Clear();
+				cleared = true;
+			}
 			return;
 		}
+		cleared = false;
 
 		string settings = JsonUtility.ToJson(shape) + resolution + lineWidth + lift + tintOpacity + typeThreshold;
 		if (overlay && builtShape == shape && builtSettings == settings)
@@ -56,6 +70,7 @@ public class TectonicPlateDebug : MonoBehaviour
 	private void OnDisable()
 	{
 		Clear();
+		cleared = false;
 	}
 
 	private void Clear()
