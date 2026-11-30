@@ -5818,6 +5818,10 @@
             {
               "date": "2026-11-29",
               "text": "2026-11-29: steps A and B measured (docs/frame-rate-governor-plan.md, 'Measured, 2026-11-29'). Built: KindCosts.Write, Layout.LayoutTiles.NearModelsOnly, 'costs' on tools/workshop-measure.py. Three views in the Planet Workshop, as built then near models only: 8.3 to 7.6 ms, 7.8 to 7.7 ms, and over a wood 8.1 to 7.3 ms with 45% more triangles. The levels' draws and materials cost more than their triangles save on this machine. Not shown: a weaker GPU, a forest of thousands, a build. Step C (sweeping hand-overs) not done: nothing to tune if the levels don't pay. What to do with the levels is Majeric's call. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "2026-11-29: each model's cost at each level measured alone (Majeric: \"Can we get a per model cost at each level? You can create a test scene\"). Scene Assets/Scenes/ModelCostBench.unity, python tools/model-costs.py <filter>, table in docs/model-costs.md (427 models, 1,142 levels). A middle level saves 11 to 20% GPU and 2 to 3% CPU: almost nothing. A far level saves about 60% GPU for a tree, 0.5 to 0.7 ms in 1,000 copies, so it pays only where thousands are in view. The village kit's levels save least. Awaiting Majeric's look"
             }
           ]
         }

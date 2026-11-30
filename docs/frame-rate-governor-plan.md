@@ -522,6 +522,37 @@ What to do with it is Majeric's decision (the distance rules ask for far models 
 it points at, short of dropping levels: give a far level its near level's material, so it costs no set pass of
 its own.
 
+### Each model's cost at each level, measured alone
+
+Majeric (2026-11-29): "Can we get a per model cost at each level? You can create a test scene." Built: the scene
+`Assets/Scenes/ModelCostBench.unity` (a camera, a sun and `ModelCostBench`; it plays in seconds), run by
+`python tools/model-costs.py <filter>`, and `python tools/model-costs-report.py`, which writes the whole table to
+**`docs/model-costs.md`**: 427 models, 1,142 levels, in six sessions of 27 to 112 s. Each level is drawn alone as
+2,046 instanced copies and the frame timed against an empty one.
+
+| Group | Level | Triangles (median) | CPU ms / 1,000 copies | GPU ms / 1,000 copies |
+|---|---|---|---|---|
+| The woods' models (123) | near, far | 840, 36 | 0.25, 0.18 | 0.53, 0.18 |
+| The lanes' and orchards' trees (17) | near, middle, far | 932, 568, 110 | 0.61, 0.58, 0.46 | 0.92, 0.77, 0.38 |
+| Farm and other buildings (42) | near, middle, far | 1,218, 509, 169 | 0.64, 0.61, 0.54 | 0.80, 0.64, 0.50 |
+| The village and town kits' parts (238) | near, middle, far | 171, 75, 36 | 0.39, 0.38, 0.36 | 0.36, 0.31, 0.27 |
+
+- **A middle level saves almost nothing.** It has 36 to 54% fewer triangles and costs 11 to 20% less on the GPU and
+  2 to 3% less on the CPU: for a tree, 0.15 ms saved in every 1,000 copies. That is Majeric's "slightly less
+  detailed" tree, and it is not much cheaper.
+- **A far level does save, a copy at a time**: a tree's costs about 60% less on the GPU and a third less on the
+  CPU, 0.5 to 0.7 ms in every 1,000 copies.
+- **So a far level pays only in numbers.** The wood measured in play held about 1,700 plants: at most about 1 ms
+  to save, against the extra draws and materials the levels bring, which is why the frame was shorter without
+  them. A view holding many thousands of trees is where a far level earns its place.
+- **The village kit's levels save least**: its parts are already light (171 triangles), and their far level saves
+  0.1 ms in 1,000 copies.
+- **Triangles are a poor guide to cost.** A level with a tenth of the triangles costs a half to two thirds as
+  much: what is paid is mostly by the draw and by the pixel.
+
+The same cautions as above: one machine, the editor, and every level filling the same share of the screen (in the
+game a far level is further off and covers fewer pixels, so it is cheaper still than shown).
+
 ## Decisions for Majeric
 
 1. **Is the reach set once a session, or moved in play?** Majeric: "The reach should be dictated by performance....
