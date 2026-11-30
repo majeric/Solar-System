@@ -3874,7 +3874,10 @@ The editor tools, the test suites, the to-do window, tidying.
   perf-workshop-tools-cost); the game's own main thread is about 6 ms. So the workshop's frame times said little about
   either lever 2026-11-29: with the workshop's tools fixed the standing frame is 8.2 ms and lever 1 lends 6.5 ms
   there; the land settled in 35 s where it was 45. The earlier fixed-against-lent pair was run with nothing spare to
-  lend, so lever 1 wants one more pair before it is judged
+  lend, so lever 1 wants one more pair before it is judged 2026-11-29: lever 1 measured again with spare time in the
+  frame (workshop fixed): lent 7 to 8 ms against the fixed 4, the land settled after the jump in 35 s both ways, 18
+  and 19 edges waiting in flight, the frames the same. Judged: harmless, no gain in the editor; the land waits on the
+  builders' work off the main thread. Stays on
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
@@ -4985,6 +4988,12 @@ The editor tools, the test suites, the to-do window, tidying.
   a hitch whatever the budget. Not known: whether the lent share had a part in it (a larger loan lets a loop that asks
   FrameBudget.Has carry on longer, but 8 ms is the most lent), or whether it is a first-time cost that fell
   differently by chance. One run each way. Related: perf-frame-rate-governor
+- **Loader counted a second jump in a steady flight, and the land didn't settle after stopping** [bug] (Claude's
+  suggestion, 2026-11-29): Seen once, 2026-11-29, Planet Workshop: python tools/workshop-measure.py 10488 200 140
+  fixed. Flying at 200 m/s from cell 10488 the loader reported 2 jumps (the same flight lent from spare reported 1),
+  kept 724 cells where the other kept 1018, and 41 s after stopping was still building with 6 cells' edges waiting
+  (the other run settled in 4 s). Not known whether FrameBudget.FromSpare off has a part in it or it is chance in the
+  flight. Snapshots/workshop-measure-fixed.txt has the run.
 
 ## Backlog: retired, won't do
 

@@ -115,6 +115,33 @@ on (about 19 ms without):
   above was made with no spare time to lend, so it wants one more pair of runs before lever 1 is judged.
 - The knob's result is not changed by this: the tiles' walk is still about half a millisecond.
 
+**Lever 1 measured again, with time to lend** (2026-11-29, the same flight after the workshop's fix; one run each
+way, 180 s and 138 s):
+
+| What | Fixed 4 ms | Lent from spare |
+|---|---|---|
+| The share it gave | 4 ms | 7.1 ms standing, 8.0 ms flying and stopped |
+| Land settled after the jump | 34 s | 35 s |
+| Standing: middle, 95th, 99th frame (ms) | 8.2, 9.8, 10.6 | 8.1, 9.7, 10.7 |
+| Flying: middle, 95th, 99th frame (ms) | 7.5, 11.7, 16.0 | 7.5, 11.8, 16.4 |
+| Flying: frames over 33 ms, of about 2,500 | 3 | 2 |
+| Edges waiting while flying | 18 cells | 19 cells |
+| Land settled after stopping | not in 41 s | 4 s |
+| The slowest builder's step | 14.6 ms (Rail) | 26.0 ms (Edges) |
+
+- **Given twice the time, the builders did no more with it.** The land settled after the jump in the same 35 s and
+  as many edges waited in flight. The verdict of the first pair holds with spare time in the frame: the builders'
+  share of the main thread is not what the land waits on.
+- **It did no harm to the frames**: the two runs' frame times are the same to a tenth of a millisecond.
+- The settling after stopping is not a fair comparison: the fixed run's loader counted a second jump in flight
+  (the lent run's did not) and was still building 41 s later with 6 cells' edges waiting. Whether that is the
+  flight's path or a fault of the loader's is not known (to-do `bug-loader-second-jump-workshop`).
+- The slowest single step was longer lent (26.0 against 14.6 ms): a builder given more may take more in one step.
+  One run each; noted, not shown.
+
+Lever 1 is judged: harmless, and no gain in the editor. It stays on. What the land waits on is the builders'
+work off the main thread, which this plan does not reach.
+
 ## The short of it
 
 The loader already decides *what* to build and in what order (`docs/cell-loading-plan.md`). What it cannot do is
