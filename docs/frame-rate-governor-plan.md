@@ -473,6 +473,55 @@ cross at 300 m and show a dark shell there (`bug-tower-level-shell`).
 Dropping a kind's far level is Majeric's decision, not the measurement's: the distance rules ask for large things'
 far models out to 1 km.
 
+### Measured, 2026-11-29: steps A and B
+
+Majeric: "I look at trees and think a slightly more detailed low poly tree isn't that much more expensive than a
+slightly less detailed one." Built to find out: `KindCosts.Write(name)` (each tile kind's and each wood model's
+triangles a level and how many are drawn, then the scene's renderers in view, to `Snapshots/kind-costs-NAME.txt`),
+the switch `Layout.LayoutTiles.NearModelsOnly` (every kind with levels drawn as its near model, the woods too), and
+`costs` on `tools/workshop-measure.py`, which samples the frames as built and then with the switch on.
+
+**What the levels hold** (triangles a model):
+
+| Kind | Near | Middle | Far |
+|---|---|---|---|
+| The woods' trees (birch, pine, maple, palm: 45 models) | 500 to 2,400 | none | 36 to 78 |
+| The woods' bushes | 250 to 500 | none | 36 |
+| The lanes' and gardens' trees (palm, acacia, jacaranda tiles) | 880 to 1,330 | 670 to 930 | 130 to 520 |
+| A village's parts (storey, terrace, roof, shell) | 90 to 680 | 30 to 280 | 4 to 100 |
+| A farm's buildings | 270 to 1,200 | 130 to 510 | 90 to 180 |
+
+**The three views, as built and then near models only** (Planet Workshop, editor, standing, about 1,500 frames
+each; three sessions of about 2 minutes):
+
+| View | Triangles | Draws | Set passes | Mean frame |
+|---|---|---|---|---|
+| Farmland, cell 10488, 177 m up | 1.91 M, then 1.87 M | 495, then 448 | 147, then 71 | 8.3 ms, then 7.6 ms |
+| The same, 77 m up | 1.75 M, then 1.73 M | 431, then 422 | 103, then 72 | 7.8 ms, then 7.7 ms |
+| Over a wood, cell 1279, 180 m up (154 trees and 1,554 bushes, all at their far level) | 1.53 M, then 2.22 M | 387, then 306 | 156, then 82 | 8.1 ms, then 7.3 ms |
+
+- **In no view did the levels save frame time; in two they cost it.** Over the wood, drawing every tree and bush
+  at full detail added 700,000 triangles (45% more) and the frame was 0.8 ms *shorter*.
+- **What a level costs is its draws and its materials, not its triangles.** With the levels off the set passes fell
+  by a third to a half each time: a far level is another mesh with another material, drawn as well as the near one
+  in every cell that straddles the hand-over. On this machine a triangle is nearly free beside that.
+- **Majeric's reading of the trees holds, and further than said**: even the woods' far level, which is twenty to
+  sixty times lighter than its near one, did not pay here.
+
+What this does not show:
+
+- **One machine, in the editor**, with a GPU that takes about 5 ms a frame. A weaker one runs out of triangles
+  sooner; nothing here says where.
+- **Small numbers of trees.** The wood in view held 154 trees. A forest of thousands at their near level is
+  millions of triangles, and shadows draw them again; that view is not measured.
+- **The near-only half always ran second** in a session. The same view measured twice as built has stayed within
+  0.1 ms, so the order is unlikely to be the 0.7 ms, but it is not ruled out.
+- The far levels that reach past where a near model is built (a sky tower's, `SetFar`) were left alone.
+
+What to do with it is Majeric's decision (the distance rules ask for far models out to 1 km). The cheaper course
+it points at, short of dropping levels: give a far level its near level's material, so it costs no set pass of
+its own.
+
 ## Decisions for Majeric
 
 1. **Is the reach set once a session, or moved in play?** Majeric: "The reach should be dictated by performance....

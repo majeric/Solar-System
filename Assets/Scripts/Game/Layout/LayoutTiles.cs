@@ -93,8 +93,21 @@ namespace Layout
 		private static int copiesDetail;
 		private int kitsDetail;
 
+		/// For measuring whether the levels pay (docs/frame-rate-governor-plan.md, the models' levels of detail): every kind
+		/// with levels drawn as its near model at every distance, here and in the woods. Settable in play. A far level given
+		/// by SetFar (a sky tower's) is left as it is: it reaches past where its near model is built
+		public static bool NearModelsOnly;
+
+		/// What the kits' ranges were last worked out by: the detail scale's version, and whether the levels are off
+		private static int Stamp => DetailGovernor.Version * 2 + (NearModelsOnly ? 1 : 0);
+
 		private class Kit
 		{
+			public string name = "";
+
+			/// Its tiles handed to the draw in each pass: the main camera's last frame, and the frame being drawn
+			public readonly int[] seen = new int[Passes], counting = new int[Passes];
+
 			/// Each pass's meshes with their materials, or null for the default (the lanes' trees, the tiles, the town kit)
 			public readonly List<(Mesh mesh, Material material)>[] meshes =
 			{
@@ -267,6 +280,7 @@ namespace Layout
 
 		private void Fill(Kit kit, string name, GeometryOutput output, Material[] slots = null)
 		{
+			kit.name = name;
 			AddMeshes(kit, output.Meshes, slots);
 			foreach ((string _, List<GeometryOutput.MeshPart> meshes) in output.Parts)
 			{
@@ -398,14 +412,14 @@ namespace Layout
 			switch (pass)
 			{
 				case 0:
-					end = Mathf.Min(kit.large ? First(far, cull, 0) : First(middle, far, cull), reach);
+					end = Mathf.Min(NearModelsOnly ? First(cull, 0, 0) : kit.large ? First(far, cull, 0) : First(middle, far, cull), reach);
 					return true;
 				case 1:
 					return false;
 				default:
 					start = far;
 					end = Mathf.Min(First(cull, 0, 0), reach);
-					return kit.large && far > 0;
+					return kit.large && far > 0 && !NearModelsOnly;
 			}
 		}
 
@@ -662,14 +676,18 @@ namespace Layout
 		{
 			calls = drawn = 0;
 			now = Time.time;
-			if (kitsDetail != DetailGovernor.Version)
+			if (kitsDetail != Stamp)
 			{
-				// (the detail scale has changed: each kit's ranges and fades worked out again)
-				kitsDetail = DetailGovernor.Version;
+				// (the detail scale has changed, or the levels been switched: each kit's ranges and fades worked out again)
+				kitsDetail = Stamp;
 				foreach (Kit kit in kits)
 				{
 					Ready(kit);
 				}
+			}
+			foreach (Kit kit in kits)
+			{
+				System.Array.Clear(kit.counting, 0, Passes);
 			}
 			b00 = bodyToWorld.m00;
 			b01 = bodyToWorld.m01;
@@ -709,6 +727,47 @@ namespace Layout
 			{
 				DrawCalls = calls;
 				Drawn = drawn;
+				foreach (Kit kit in kits)
+				{
+					System.Array.Copy(kit.counting, kit.seen, Passes);
+				}
+			}
+		}
+
+		/// Every kind that has tiles, a line each, for the main camera's last frame: what it costs to draw as it stands. Tabs
+		/// between: name, height (m), reach (m), where its levels change (m: middle, far, cull, and a far level's start), its
+		/// tiles, then for each pass (near, middle, far, without levels) its triangles a tile and the tiles handed to the draw
+		public static void Costs(System.Text.StringBuilder sb)
+		{
+			foreach (LayoutTiles tiles in Live)
+			{
+				foreach (Kit kit in tiles.kits)
+				{
+					int count = 0;
+					foreach (Group group in kit.groups)
+					{
+						count += group.count;
+					}
+					if (count == 0)
+					{
+						continue;
+					}
+					sb.Append($"{kit.name}\t{kit.height:F1}\t{kit.reach:F0}\t{kit.lod.middle:F0}\t{kit.lod.far:F0}\t{kit.lod.cull:F0}\t{kit.farFrom:F0}\t{count}");
+					for (int pass = 0; pass < Passes; pass++)
+					{
+						long triangles = 0;
+						foreach ((Mesh mesh, Material _) in kit.meshes[pass])
+						{
+							triangles += mesh ? mesh.GetIndexCount(0) / 3 : 0;
+						}
+						foreach ((Mesh[] passes, Matrix4x4 _) in kit.copies)
+						{
+							triangles += passes[pass] ? passes[pass].GetIndexCount(0) / 3 : 0;
+						}
+						sb.Append($"\t{triangles}\t{kit.seen[pass]}");
+					}
+					sb.AppendLine();
+				}
 			}
 		}
 
@@ -934,6 +993,7 @@ namespace Layout
 			{
 				return;
 			}
+			kit.counting[pass] += count;
 			bool fades = false;
 			for (int i = 0; i < count && !fades; i++)
 			{

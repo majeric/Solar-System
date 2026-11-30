@@ -3,7 +3,9 @@ Needs Majeric's OK each time, like any test. What it reads: how long the land ta
 cell, the frame pacing standing there (PerfProbe), then the frame pacing with the view flown at a speed low over the land,
 and the builders' own reports after each. Opens the workshop's scene if another clean scene is open, and opens that one again
 at the end.
-Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>] [fixed] [scale=<0.1 to 1>] [profile]
+Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>] [fixed] [scale=<0.1 to 1>] [profile] [costs]
+costs: after the land settles, writes what each kind costs to draw (KindCosts: Snapshots/kind-costs-as-built.txt), then draws
+every kind with levels as its near model, samples the frames again and writes it again (kind-costs-near-only.txt); no flight.
 profile: after the land settles, records the editor's profiler over 300 frames standing (FrameProfile) and stops there, with
 no flight: what the main thread spends by marker and call path, in Temp/frameprofile-workshop-standing.txt.
 fixed: the builders' time a frame as it was, 4 ms always (Layout.FrameBudget.FromSpare off), to set beside a run without it.
@@ -23,6 +25,7 @@ FIXED = "fixed" in sys.argv[4:]
 SCALE = ([a[6:] for a in sys.argv[4:] if a.startswith("scale=")] or ["1"])[0]
 float(SCALE)
 PROFILE = "profile" in sys.argv[4:]
+COSTS = "costs" in sys.argv[4:]
 BEGUN = time.time()
 LIMIT = 285
 UNITY = [sys.executable, os.path.join(ROOT, "tools", "unity.py"), "--who", "claude"]
@@ -144,6 +147,17 @@ try:
     settle("after the jump to cell " + CELL, 60)
     reports("standing")
     probe("standing", 12)
+    if COSTS:
+        note("costs", last("return KindCosts.Write(\"as-built\");"))
+        note("woods", last("Layout.LayoutWoods w = UnityEngine.Object.FindFirstObjectByType<Layout.LayoutWoods>(); System.Reflection.BindingFlags f = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance; "
+                           "System.Func<string, object> g = n => typeof(Layout.LayoutWoods).GetField(n, f)?.GetValue(w); Camera c = Camera.main; "
+                           "return \"main camera \" + (c ? c.name : \"none\") + \", enabled \" + w.isActiveAndEnabled + \", blocks \" + (g(\"blocks\") != null) + \", tree end \" + g(\"treeEnd\") + \", seed level \" + g(\"seedLevel\") + \", lists stale \" + g(\"listsStale\") + \", listing \" + ((System.Collections.ICollection)g(\"listing\")).Count + \", built \" + w.CellsBuilt;"))
+        note("levels", last("Layout.LayoutTiles.NearModelsOnly = true; return \"near models only\";"))
+        time.sleep(4)
+        probe("near models only", 12)
+        note("costs", last("return KindCosts.Write(\"near-only\");"))
+        last("Layout.LayoutTiles.NearModelsOnly = false; return \"\";")
+        raise SystemExit(0)
     if PROFILE:
         told = os.path.join(ROOT, "Temp", "frameprofile-workshop-standing.txt")
         note("profile", last("FrameProfile.Begin(\"workshop-standing\", 300); return \"recording 300 frames\";"))

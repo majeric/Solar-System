@@ -1428,11 +1428,35 @@ namespace Layout
 			{
 				int fade = model.small ? 2 : 0;
 				Submit(bodyToWorld, model.near, model.nearList, model.nearRuns, CastSpan, ShadowCastingMode.On, blocks[fade]);
-				Part[] far = model.far.Length > 0 ? model.far : model.near;
+				Part[] far = model.far.Length > 0 && !LayoutTiles.NearModelsOnly ? model.far : model.near;
 				Submit(bodyToWorld, far, model.farShadowList, model.farShadowRuns, CastSpan, ShadowCastingMode.On, blocks[fade + 1]);
 				Submit(bodyToWorld, far, model.farList, model.farRuns, float.PositiveInfinity, ShadowCastingMode.Off, blocks[fade + 1]);
 			}
 			DrawPaths(camera, bodyToWorld);
+		}
+
+		/// Every model of the woods, a line each, as last listed for the camera: what it costs to draw as it stands. Tabs
+		/// between: name, height (m), small or tree, its near level's triangles and its far level's (0: it has none), then
+		/// the plants listed near, far and casting a shadow, and far without
+		public void Costs(System.Text.StringBuilder sb)
+		{
+			if (models == null)
+			{
+				return;
+			}
+			foreach (Model model in models)
+			{
+				long near = 0, far = 0;
+				foreach (Part part in model.near)
+				{
+					near += part.triangles;
+				}
+				foreach (Part part in model.far)
+				{
+					far += part.triangles;
+				}
+				sb.AppendLine($"{model.name}\t{model.height:F1}\t{(model.small ? "small" : "tree")}\t{near}\t{far}\t{model.nearList.Count}\t{model.farShadowList.Count}\t{model.farList.Count}");
+			}
 		}
 
 		/// The woodland paths of the cells near enough to see them

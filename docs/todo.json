@@ -5804,7 +5804,7 @@
         {
           "id": "perf-model-lod-evaluation",
           "title": "Evaluate and tune the models' levels of detail: do they save anything?",
-          "status": "todo",
+          "status": "look",
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-11-29",
@@ -5814,6 +5814,10 @@
             {
               "date": "2026-11-29",
               "text": "Majeric, 2026-11-29: \"LOD and distance should be tuned rather that statically defined.\" So the hand-over distances go into the governor plan's tuning table and are set by its sweep, not left as constants"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "2026-11-29: steps A and B measured (docs/frame-rate-governor-plan.md, 'Measured, 2026-11-29'). Built: KindCosts.Write, Layout.LayoutTiles.NearModelsOnly, 'costs' on tools/workshop-measure.py. Three views in the Planet Workshop, as built then near models only: 8.3 to 7.6 ms, 7.8 to 7.7 ms, and over a wood 8.1 to 7.3 ms with 45% more triangles. The levels' draws and materials cost more than their triangles save on this machine. Not shown: a weaker GPU, a forest of thousands, a build. Step C (sweeping hand-overs) not done: nothing to tune if the levels don't pay. What to do with the levels is Majeric's call. Awaiting Majeric's look"
             }
           ]
         }

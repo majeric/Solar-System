@@ -3891,7 +3891,7 @@ The editor tools, the test suites, the to-do window, tidying.
   leaves, and list each kind as fades, pops in, pops out or both, with the fix's size. A read of the code, no play
   needed; Majeric's eye confirms the list afterwards. The governor (perf-frame-rate-governor) governs no kind that
   cannot dissolve.
-- **Evaluate and tune the models' levels of detail: do they save anything?** (Majeric, 2026-11-29): Majeric
+- **Evaluate and tune the models' levels of detail: do they save anything?** [look] (Majeric, 2026-11-29): Majeric
   (2026-11-29, reading the governor's plan): "I would also like to evaluate and tune model LOD so we know if they
   provide performance cost savings." Planned, not built: docs/frame-rate-governor-plan.md, 'Also measured: do the
   models' levels of detail pay?'. A far level saves triangles but is one more distinct part to draw, so a light saving
@@ -3902,7 +3902,13 @@ The editor tools, the test suites, the to-do window, tidying.
   swept for the kinds worth keeping, pictures for Majeric's eye. Dropping a far level is Majeric's call (the distance
   rules ask for far models to 1 km). Related: bug-tower-level-shell, perf-frame-rate-governor Majeric, 2026-11-29:
   "LOD and distance should be tuned rather that statically defined." So the hand-over distances go into the governor
-  plan's tuning table and are set by its sweep, not left as constants
+  plan's tuning table and are set by its sweep, not left as constants 2026-11-29: steps A and B measured
+  (docs/frame-rate-governor-plan.md, 'Measured, 2026-11-29'). Built: KindCosts.Write,
+  Layout.LayoutTiles.NearModelsOnly, 'costs' on tools/workshop-measure.py. Three views in the Planet Workshop, as
+  built then near models only: 8.3 to 7.6 ms, 7.8 to 7.7 ms, and over a wood 8.1 to 7.3 ms with 45% more triangles.
+  The levels' draws and materials cost more than their triangles save on this machine. Not shown: a weaker GPU, a
+  forest of thousands, a build. Step C (sweeping hand-overs) not done: nothing to tune if the levels don't pay. What
+  to do with the levels is Majeric's call. Awaiting Majeric's look
 
 ## Open bugs
 
