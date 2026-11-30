@@ -70,6 +70,35 @@ not built on this evidence. The next step is finding what the 9 to 17 ms of othe
 capture of the standing view), which is a different piece of work from this plan. The knob stays in at 1, where it
 changes nothing.
 
+**The standing view profiled** (2026-11-29, the same cell, 300 frames by `FrameProfile`, the land settled and the
+builders idle; `tools/workshop-measure.py ... profile`, 134 s). The main thread took 21.5 ms a frame with the profiler
+on (about 19 ms without):
+
+| Where | ms a frame | Whose |
+|---|---|---|
+| The editor's Game view repainting itself | about 8.4 | The editor's: not in a build |
+| The before-camera callbacks (`CameraEvents.PreCull`), two cameras | 7.0, of which the tiles' draw is 0.6 | Mostly the workshop's own tool (below) |
+| `PlanetRenderLayers.Update` | 3.0 | The workshop's tool |
+| `TectonicPlateDebug.Update` | 1.1 | The workshop's tool |
+| The rest of the scripts' updates and fixed updates | about 2.2 | The game |
+| Culling, the render graph and submitting, both cameras | about 4 | The game |
+| The profiler itself | about 2.2 | The measuring |
+
+- **About 10 ms of the frame is the Planet Workshop's own inspection tools, not the game.** `PlanetRenderLayers`
+  (only in the two workshop scenes) searches every renderer under the planet, with all the cells' land among them,
+  each frame in its `Update` and again before each camera renders. `TectonicPlateDebug` writes its settings out as
+  text every frame to see whether they changed.
+- **Another 8 ms is the editor drawing its Game view.** A build pays neither.
+- So the frames measured above for both levers were taken with roughly 18 ms of a 19 ms frame spent on things the
+  game doesn't have. The settle times and the tiles' counts stand; the frame times said little either way, because
+  nothing the levers move was a visible share of that frame.
+- The game's own share at this view is small: about 6 ms of main thread, 2.5 ms of render thread and 5.5 ms of GPU
+  (1.9 million triangles in 538 draws).
+
+What follows: the workshop's two tools want fixing before it is used to measure frames again (to-do
+`perf-workshop-tools-cost`), and a frame-rate question about the game wants a build or the solar system's scene, not
+the editor's workshop.
+
 ## The short of it
 
 The loader already decides *what* to build and in what order (`docs/cell-loading-plan.md`). What it cannot do is

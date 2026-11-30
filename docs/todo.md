@@ -3869,7 +3869,10 @@ The editor tools, the test suites, the to-do window, tidying.
   3924, draws 73 to 70; standing 16.9/20.1/26.5 ms against 16.4/20.6/28.6, flying 13.3/22.0/34.7 against
   13.1/21.4/31.1. The gate (2 ms saved) is not met, so the tuning table, sweep and controller are not built on this.
   The cost is the main thread's other work, 9 to 17 ms, not yet profiled. Both levers stay in, harmless. Awaiting
-  Majeric's call on what next
+  Majeric's call on what next 2026-11-29: the standing view profiled (300 frames, 134 s). Of about 19 ms, about 8 ms
+  is the editor's Game view and about 10 ms the workshop's own tools (PlanetRenderLayers, TectonicPlateDebug:
+  perf-workshop-tools-cost); the game's own main thread is about 6 ms. So the workshop's frame times said little about
+  either lever
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
@@ -4980,6 +4983,13 @@ The editor tools, the test suites, the to-do window, tidying.
   a hitch whatever the budget. Not known: whether the lent share had a part in it (a larger loan lets a loop that asks
   FrameBudget.Has carry on longer, but 8 ms is the most lent), or whether it is a first-time cost that fell
   differently by chance. One run each way. Related: perf-frame-rate-governor
+- **The Planet Workshop's own tools take about 10 ms a frame** [bug] [high priority] (Claude's suggestion,
+  2026-11-29): Found profiling the standing view (2026-11-29, docs/frame-rate-governor-plan.md, 'The standing view
+  profiled'). PlanetRenderLayers (Game/Workshop, only in the two workshop scenes) runs GetComponentsInChildren over
+  every renderer under the planet in Update (3.0 ms) and again before each camera (most of 7 ms).
+  TectonicPlateDebug.Update writes its shape to JSON every frame to compare (1.1 ms, and garbage). Fix: apply the
+  switches only when one changes or a terrain renderer appears, and compare the settings without the text. Until then
+  the workshop's frame times say little about the game.
 
 ## Backlog: retired, won't do
 

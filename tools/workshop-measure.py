@@ -3,7 +3,9 @@ Needs Majeric's OK each time, like any test. What it reads: how long the land ta
 cell, the frame pacing standing there (PerfProbe), then the frame pacing with the view flown at a speed low over the land,
 and the builders' own reports after each. Opens the workshop's scene if another clean scene is open, and opens that one again
 at the end.
-Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>] [fixed] [scale=<0.1 to 1>]
+Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>] [fixed] [scale=<0.1 to 1>] [profile]
+profile: after the land settles, records the editor's profiler over 300 frames standing (FrameProfile) and stops there, with
+no flight: what the main thread spends by marker and call path, in Temp/frameprofile-workshop-standing.txt.
 fixed: the builders' time a frame as it was, 4 ms always (Layout.FrameBudget.FromSpare off), to set beside a run without it.
 scale: the detail scale, how much of their range the smaller things are drawn to (Layout.DetailGovernor.Scale; 1 unless given).
 The report is printed, and written to Snapshots/workshop-measure.txt (with -fixed and -scale-<n> in the name for such a run)."""
@@ -20,6 +22,7 @@ ALTITUDE = sys.argv[3] if len(sys.argv) > 3 else "140"
 FIXED = "fixed" in sys.argv[4:]
 SCALE = ([a[6:] for a in sys.argv[4:] if a.startswith("scale=")] or ["1"])[0]
 float(SCALE)
+PROFILE = "profile" in sys.argv[4:]
 BEGUN = time.time()
 LIMIT = 285
 UNITY = [sys.executable, os.path.join(ROOT, "tools", "unity.py"), "--who", "claude"]
@@ -141,6 +144,16 @@ try:
     settle("after the jump to cell " + CELL, 60)
     reports("standing")
     probe("standing", 12)
+    if PROFILE:
+        told = os.path.join(ROOT, "Temp", "frameprofile-workshop-standing.txt")
+        note("profile", last("FrameProfile.Begin(\"workshop-standing\", 300); return \"recording 300 frames\";"))
+        until = time.time() + min(90, max(5, left() - 30))
+        while time.time() < until:
+            time.sleep(3)
+            if os.path.exists(told) and open(told, encoding="utf-8", errors="replace").read(7) != "running":
+                break
+        note("profile", "written to Temp/frameprofile-workshop-standing.txt" if time.time() < until else "not finished in time")
+        raise SystemExit(0)
     note("fly", last(FLY % SPEED)[-100:])
     time.sleep(4)
     probe("flying at %s m/s" % SPEED, 20)
