@@ -21,9 +21,9 @@ further off and covers fewer pixels. A figure under about 0.05 ms is within the 
 | Farm buildings and other buildings | 42 | near | 1218 | 0.64 | 0.80 |
 | Farm buildings and other buildings | 42 | middle | 509 | 0.61 | 0.64 |
 | Farm buildings and other buildings | 42 | far | 169 | 0.54 | 0.50 |
-| The village kit's and town kit's parts | 238 | near | 171 | 0.39 | 0.36 |
-| The village kit's and town kit's parts | 238 | middle | 75 | 0.38 | 0.31 |
-| The village kit's and town kit's parts | 227 | far | 36 | 0.36 | 0.27 |
+| The village kit's parts | 238 | near | 171 | 0.39 | 0.36 |
+| The village kit's parts | 238 | middle | 75 | 0.38 | 0.31 |
+| The village kit's parts | 227 | far | 36 | 0.36 | 0.27 |
 | Bushes | 2 | near | 34 | 0.29 | 0.20 |
 | Bushes | 2 | middle | 22 | 0.28 | 0.18 |
 | Props | 5 | near | 116 | 0.28 | 0.31 |
@@ -39,8 +39,8 @@ further off and covers fewer pixels. A figure under about 0.05 ms is within the 
 | The lanes', gardens' and orchards' trees | near | far | 88% | 62% | 34% |
 | Farm buildings and other buildings | near | middle | 54% | 20% | 3% |
 | Farm buildings and other buildings | near | far | 86% | 38% | 8% |
-| The village kit's and town kit's parts | near | middle | 36% | 11% | 2% |
-| The village kit's and town kit's parts | near | far | 72% | 23% | 9% |
+| The village kit's parts | near | middle | 36% | 11% | 2% |
+| The village kit's parts | near | far | 72% | 23% | 9% |
 | Bushes | near | middle | 35% | 7% | 2% |
 | Props | near | middle | 66% | 17% | 1% |
 | Props | near | far | 86% | -7% | -25% |
@@ -248,7 +248,7 @@ Triangles, then CPU and GPU ms for every 1,000 copies, for each level it has.
 | Buildings/Wintermarch/Farm/Njalla | 368: 0.69, 0.70 | 122: 0.68, 0.63 | 52: 0.56, 0.46 |
 | Buildings/Wintermarch/Farm/Turf Byre | 612: 0.56, 0.69 | 416: 0.51, 0.58 | 210: 0.47, 0.50 |
 
-## The village kit's and town kit's parts
+## The village kit's parts
 
 Triangles, then CPU and GPU ms for every 1,000 copies, for each level it has.
 

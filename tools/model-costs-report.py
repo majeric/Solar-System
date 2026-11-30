@@ -8,7 +8,7 @@ import statistics
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUPS = [("woods", "The woods' and Fair Weather's models (the instance library)"), ("Trees-Levels", "The lanes', gardens' and orchards' trees"),
-          ("Buildings", "Farm buildings and other buildings"), ("Village-Kit", "The village kit's and town kit's parts"), ("Bushes", "Bushes"), ("Props", "Props")]
+          ("Buildings", "Farm buildings and other buildings"), ("Village-Kit", "The village kit's parts"), ("Bushes", "Bushes"), ("Props", "Props")]
 LEVELS = ["near", "middle", "far", "whole"]
 
 

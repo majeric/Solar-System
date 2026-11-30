@@ -535,7 +535,7 @@ Majeric (2026-11-29): "Can we get a per model cost at each level? You can create
 | The woods' models (123) | near, far | 840, 36 | 0.25, 0.18 | 0.53, 0.18 |
 | The lanes' and orchards' trees (17) | near, middle, far | 932, 568, 110 | 0.61, 0.58, 0.46 | 0.92, 0.77, 0.38 |
 | Farm and other buildings (42) | near, middle, far | 1,218, 509, 169 | 0.64, 0.61, 0.54 | 0.80, 0.64, 0.50 |
-| The village and town kits' parts (238) | near, middle, far | 171, 75, 36 | 0.39, 0.38, 0.36 | 0.36, 0.31, 0.27 |
+| The village kit's parts (238) | near, middle, far | 171, 75, 36 | 0.39, 0.38, 0.36 | 0.36, 0.31, 0.27 |
 
 - **A middle level saves almost nothing.** It has 36 to 54% fewer triangles and costs 11 to 20% less on the GPU and
   2 to 3% less on the CPU: for a tree, 0.15 ms saved in every 1,000 copies. That is Majeric's "slightly less
