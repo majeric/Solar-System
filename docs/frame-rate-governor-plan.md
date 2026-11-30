@@ -12,7 +12,7 @@ minimum frame rate"?
 | Date | What | State |
 |---|---|---|
 | 2026-11-29 | **Lever 1** (stage 1): `FrameBudget` lends the builders between 1 and 8 ms a frame from what the main thread has spare (`FromSpare`, `Now`, `Other`, `Govern`), read from the engine's frame timings so a frame held to the screen's rate still counts. `FromSpare` off gives the fixed 4 ms as before. `tools/workshop-measure.py` takes `fixed` as a fourth word, for the run to set beside it | Measured 2026-11-29: **no gain shown, no harm shown** (below). A release build gets no main-thread time from the engine until Frame Timing Stats is switched on in the player settings (off today), and falls back to 4 ms |
-| 2026-11-29 | **The detail scale as a hand knob** (stage 2, its smallest form): `Layout.DetailGovernor.Scale`, 0.1 to 1, set by hand in play. `LayoutTiles` draws a kind under 3 m to that share of its range, and the walls', hedges' and fences' materials fade at that share. Drawing only; nothing is built or taken down by it, and it cannot go above 1. `tools/workshop-measure.py` takes `scale=<n>` | Compiled; the knob reads back in edit mode; **not seen in play or measured**. Not in it yet: the tuning table (the ranges are still the constants), the levels' hand-overs, the woods' small plants. The merged walls, hedges and fences are cut pixel by pixel, so their triangles are still sent: only their pixels are saved |
+| 2026-11-29 | **The detail scale as a hand knob** (stage 2, its smallest form): `Layout.DetailGovernor.Scale`, 0.1 to 1, set by hand in play. `LayoutTiles` draws a kind under 3 m to that share of its range, and the walls', hedges' and fences' materials fade at that share. Drawing only; nothing is built or taken down by it, and it cannot go above 1. `tools/workshop-measure.py` takes `scale=<n>` | Measured 2026-11-29 at half scale: **no saving shown** (below), so the stage's gate is not met and lever 2 stops here. Not seen by eye in play. Not in it: the tuning table (the ranges are still the constants), the levels' hand-overs, the woods' small plants. The merged walls, hedges and fences are cut pixel by pixel, so their triangles are still sent: only their pixels are saved |
 
 **Lever 1 measured** (2026-11-29, Planet Workshop in the editor, cell 10488, then flown at 200 m/s; one run each way, 154 s and 148 s):
 
@@ -41,6 +41,34 @@ The stage's gate asked for the land to settle sooner, and it did not. What the r
 
 It stays in, switched on: it costs nothing that showed, and a build with more spare time is where it should lend
 more. No more is spent on it.
+
+**The knob measured** (2026-11-29, the same flight, lent from spare both times; scale 1 is the lent run above, half
+scale one run of 155 s):
+
+| What | Scale 1 | Scale 0.5 |
+|---|---|---|
+| Tiles drawn standing, and draws | 4,596 in 73 | 3,924 in 70 |
+| The tiles' walk a frame | 0.54 ms | 0.59 ms |
+| Standing: middle, 95th, 99th frame (ms) | 16.4, 20.6, 28.6 | 16.9, 20.1, 26.5 |
+| Standing: frames over 33 ms, of about 700 | 6 | 4 |
+| Flying: middle, 95th, 99th frame (ms) | 13.1, 21.4, 31.1 | 13.3, 22.0, 34.7 |
+| Flying: frames over 33 ms and over 50 ms, of about 1,400 | 12 and 5 | 15 and 1 |
+| Land settled after the jump, and after stopping | 44 s, 7 s | 45 s, 7 s |
+
+The gate asked for half scale to save 2 ms or more a frame at the heaviest view. It saved nothing that one run can
+tell from chance. What the run says:
+
+- **Halving the smaller things' range took away 15% of the tiles and 3 of 73 draws.** From 177 m up most of what is
+  drawn is large or already within half its range, and the tiles' whole walk is about half a millisecond: there is
+  little here to save.
+- **The frame's cost is not in how far the small things are drawn.** Standing, the main thread's other work read
+  16.9 ms with the builders at 1 ms; that work is what holds the frame at 60 fps or under, and neither lever touches
+  it.
+
+So by the stages' own rule the cost is elsewhere: the tuning table, the sweep and the controller (stages 2 to 4) are
+not built on this evidence. The next step is finding what the 9 to 17 ms of other main-thread work is (a profiler
+capture of the standing view), which is a different piece of work from this plan. The knob stays in at 1, where it
+changes nothing.
 
 ## The short of it
 

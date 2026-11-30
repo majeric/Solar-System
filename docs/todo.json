@@ -5769,6 +5769,10 @@
             {
               "date": "2026-11-29",
               "text": "2026-11-29, Majeric: \"Yes, build the knob\". Built: Layout/DetailGovernor.cs (Scale 0.1 to 1, Version; reset to 1 at play's start), read by LayoutTiles: a kind under LargeHeight is drawn to that share of its reach (Range, re-readied for every kit when the version changes) and the NearOnly copies of the walls', hedges' and fences' materials fade at that share (Rescale). Drawing only. tools/workshop-measure.py takes scale=<n>. Type-checked, compiled clean, the knob reads back in edit mode; not seen in play. Not in it: the tuning table, the levels' hand-overs, the woods' small plants; merged runs are cut per pixel so their triangles are still sent. Next: one run at scale=0.5 (about 2.5 minutes, Majeric's OK) to set beside today's run at 1; the gate is 2 ms saved"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "2026-11-29: the knob measured at half scale (Planet Workshop, cell 10488, 155 s): no saving shown. Tiles 4596 to 3924, draws 73 to 70; standing 16.9/20.1/26.5 ms against 16.4/20.6/28.6, flying 13.3/22.0/34.7 against 13.1/21.4/31.1. The gate (2 ms saved) is not met, so the tuning table, sweep and controller are not built on this. The cost is the main thread's other work, 9 to 17 ms, not yet profiled. Both levers stay in, harmless. Awaiting Majeric's call on what next"
             }
           ]
         },
