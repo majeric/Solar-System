@@ -3,9 +3,10 @@ Needs Majeric's OK each time, like any test. What it reads: how long the land ta
 cell, the frame pacing standing there (PerfProbe), then the frame pacing with the view flown at a speed low over the land,
 and the builders' own reports after each. Opens the workshop's scene if another clean scene is open, and opens that one again
 at the end.
-Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>] [fixed]
+Usage: python tools/unity.py --who <name> locked "measure" -- python tools/workshop-measure.py <cell> [<speed m/s>] [<altitude m>] [fixed] [scale=<0.1 to 1>]
 fixed: the builders' time a frame as it was, 4 ms always (Layout.FrameBudget.FromSpare off), to set beside a run without it.
-The report is printed, and written to Snapshots/workshop-measure.txt (workshop-measure-fixed.txt for a fixed run)."""
+scale: the detail scale, how much of their range the smaller things are drawn to (Layout.DetailGovernor.Scale; 1 unless given).
+The report is printed, and written to Snapshots/workshop-measure.txt (with -fixed and -scale-<n> in the name for such a run)."""
 import json
 import os
 import subprocess
@@ -16,7 +17,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CELL = sys.argv[1] if len(sys.argv) > 1 else "10488"
 SPEED = sys.argv[2] if len(sys.argv) > 2 else "200"
 ALTITUDE = sys.argv[3] if len(sys.argv) > 3 else "140"
-FIXED = len(sys.argv) > 4 and sys.argv[4] == "fixed"
+FIXED = "fixed" in sys.argv[4:]
+SCALE = ([a[6:] for a in sys.argv[4:] if a.startswith("scale=")] or ["1"])[0]
+float(SCALE)
 BEGUN = time.time()
 LIMIT = 285
 UNITY = [sys.executable, os.path.join(ROOT, "tools", "unity.py"), "--who", "claude"]
@@ -133,6 +136,7 @@ try:
             break
     note("play", "in play after %.0f s" % (time.time() - BEGUN))
     note("budget", last("Layout.FrameBudget.FromSpare = %s; return (Layout.FrameBudget.FromSpare ? \"from spare\" : \"fixed\");" % ("false" if FIXED else "true")))
+    note("detail", last("Layout.DetailGovernor.Scale = %sf; return \"detail scale \" + Layout.DetailGovernor.Scale;" % SCALE))
     note("jump", last(GO % (CELL, ALTITUDE))[-100:])
     settle("after the jump to cell " + CELL, 60)
     reports("standing")
@@ -157,5 +161,5 @@ finally:
         note("scene", last("UnityEditor.SceneManagement.EditorSceneManager.OpenScene(\"%s\"); return \"opened again\";" % was, mine=False))
     note("done", "ran %.0f s" % (time.time() - BEGUN))
     os.makedirs(os.path.join(ROOT, "Snapshots"), exist_ok=True)
-    with open(os.path.join(ROOT, "Snapshots", "workshop-measure-fixed.txt" if FIXED else "workshop-measure.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "Snapshots", "workshop-measure%s%s.txt" % ("-fixed" if FIXED else "", "-scale-" + SCALE if SCALE != "1" else "")), "w", encoding="utf-8") as f:
         f.write("\n".join(LINES) + "\n")

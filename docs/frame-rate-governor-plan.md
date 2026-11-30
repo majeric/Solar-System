@@ -12,6 +12,7 @@ minimum frame rate"?
 | Date | What | State |
 |---|---|---|
 | 2026-11-29 | **Lever 1** (stage 1): `FrameBudget` lends the builders between 1 and 8 ms a frame from what the main thread has spare (`FromSpare`, `Now`, `Other`, `Govern`), read from the engine's frame timings so a frame held to the screen's rate still counts. `FromSpare` off gives the fixed 4 ms as before. `tools/workshop-measure.py` takes `fixed` as a fourth word, for the run to set beside it | Measured 2026-11-29: **no gain shown, no harm shown** (below). A release build gets no main-thread time from the engine until Frame Timing Stats is switched on in the player settings (off today), and falls back to 4 ms |
+| 2026-11-29 | **The detail scale as a hand knob** (stage 2, its smallest form): `Layout.DetailGovernor.Scale`, 0.1 to 1, set by hand in play. `LayoutTiles` draws a kind under 3 m to that share of its range, and the walls', hedges' and fences' materials fade at that share. Drawing only; nothing is built or taken down by it, and it cannot go above 1. `tools/workshop-measure.py` takes `scale=<n>` | Compiled; the knob reads back in edit mode; **not seen in play or measured**. Not in it yet: the tuning table (the ranges are still the constants), the levels' hand-overs, the woods' small plants. The merged walls, hedges and fences are cut pixel by pixel, so their triangles are still sent: only their pixels are saved |
 
 **Lever 1 measured** (2026-11-29, Planet Workshop in the editor, cell 10488, then flown at 200 m/s; one run each way, 154 s and 148 s):
 

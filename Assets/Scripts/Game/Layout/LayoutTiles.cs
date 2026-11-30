@@ -89,6 +89,10 @@ namespace Layout
 		private static double walkSum;
 		private static int walkFrame = -1;
 
+		/// The DetailGovernor.Version the merged things' materials were last set by, and each set of kits by
+		private static int copiesDetail;
+		private int kitsDetail;
+
 		private class Kit
 		{
 			/// Each pass's meshes with their materials, or null for the default (the lanes' trees, the tiles, the town kit)
@@ -379,9 +383,11 @@ namespace Layout
 				start = kit.farFrom;
 				return true;
 			}
+			// (a smaller kind is drawn to the share of its range the detail scale gives; a large one always to all of it)
+			float reach = kit.large ? kit.reach : kit.reach * DetailGovernor.Scale;
 			if (pass == Whole)
 			{
-				end = kit.farFrom > 0 ? Mathf.Min(kit.reach, kit.farFrom) : kit.reach;
+				end = kit.farFrom > 0 ? Mathf.Min(reach, kit.farFrom) : reach;
 				return true;
 			}
 			if (!kit.lod.Has)
@@ -392,13 +398,13 @@ namespace Layout
 			switch (pass)
 			{
 				case 0:
-					end = Mathf.Min(kit.large ? First(far, cull, 0) : First(middle, far, cull), kit.reach);
+					end = Mathf.Min(kit.large ? First(far, cull, 0) : First(middle, far, cull), reach);
 					return true;
 				case 1:
 					return false;
 				default:
 					start = far;
-					end = Mathf.Min(First(cull, 0, 0), kit.reach);
+					end = Mathf.Min(First(cull, 0, 0), reach);
 					return kit.large && far > 0;
 			}
 		}
@@ -413,16 +419,34 @@ namespace Layout
 			partOfLarger || height >= LargeHeight ? FarReach : most > 0 ? Mathf.Min(RangeOf(height), most) : RangeOf(height);
 
 		/// A copy of a material drawn only to reach (m), each pixel dissolving out by its own distance, for the smaller things merged
-		/// into a cell's meshes, which have no instance of their own to fade (walls, hedges and fences: LayoutEdges)
+		/// into a cell's meshes, which have no instance of their own to fade (walls, hedges and fences: LayoutEdges). The detail
+		/// scale shortens it, here and whenever it changes (Rescale)
 		public static Material NearOnly(Material source, float reach)
 		{
 			if (!NearOnlyCopies.TryGetValue((source, reach), out Material copy) || !copy)
 			{
 				copy = new Material(source) { name = $"{source.name} (to {reach:F0} m)" };
-				copy.SetFloat(NearToId, reach);
+				copy.SetFloat(NearToId, reach * DetailGovernor.Scale);
 				NearOnlyCopies[(source, reach)] = copy;
 			}
 			return copy;
+		}
+
+		/// The merged things' materials set to the detail scale as it now is, once for each change of it
+		private static void Rescale()
+		{
+			if (copiesDetail == DetailGovernor.Version)
+			{
+				return;
+			}
+			copiesDetail = DetailGovernor.Version;
+			foreach (KeyValuePair<(Material, float), Material> copy in NearOnlyCopies)
+			{
+				if (copy.Value)
+				{
+					copy.Value.SetFloat(NearToId, copy.Key.Item2 * DetailGovernor.Scale);
+				}
+			}
 		}
 
 		private static float First(float a, float b, float c) => a > 0 ? a : b > 0 ? b : c > 0 ? c : float.PositiveInfinity;
@@ -605,6 +629,7 @@ namespace Layout
 				CameraEvents.PreCull -= DrawAll;
 				return;
 			}
+			Rescale();
 			for (int i = Live.Count - 1; i >= 0; i--)
 			{
 				LayoutTiles tiles = Live[i];
@@ -637,6 +662,15 @@ namespace Layout
 		{
 			calls = drawn = 0;
 			now = Time.time;
+			if (kitsDetail != DetailGovernor.Version)
+			{
+				// (the detail scale has changed: each kit's ranges and fades worked out again)
+				kitsDetail = DetailGovernor.Version;
+				foreach (Kit kit in kits)
+				{
+					Ready(kit);
+				}
+			}
 			b00 = bodyToWorld.m00;
 			b01 = bodyToWorld.m01;
 			b02 = bodyToWorld.m02;

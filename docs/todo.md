@@ -3858,7 +3858,13 @@ The editor tools, the test suites, the to-do window, tidying.
   builders' main-thread share is not what the land waits on (the workers and jobs are), and in the editor the frame's
   other work is 9 to 16.6 ms, so there is little to lend. Unexplained: one Rail step of 51.6 ms in the lent run (worst
   10.9 ms, Edges, in the fixed one). Left in, switched on; no more spent on it. Figures in the plan's 'Lever 1
-  measured'
+  measured' 2026-11-29, Majeric: "Yes, build the knob". Built: Layout/DetailGovernor.cs (Scale 0.1 to 1, Version;
+  reset to 1 at play's start), read by LayoutTiles: a kind under LargeHeight is drawn to that share of its reach
+  (Range, re-readied for every kit when the version changes) and the NearOnly copies of the walls', hedges' and
+  fences' materials fade at that share (Rescale). Drawing only. tools/workshop-measure.py takes scale=<n>.
+  Type-checked, compiled clean, the knob reads back in edit mode; not seen in play. Not in it: the tuning table, the
+  levels' hand-overs, the woods' small plants; merged runs are cut per pixel so their triangles are still sent. Next:
+  one run at scale=0.5 (about 2.5 minutes, Majeric's OK) to set beside today's run at 1; the gate is 2 ms saved
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
