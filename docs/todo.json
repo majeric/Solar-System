@@ -5824,6 +5824,15 @@
               "text": "2026-11-29: each model's cost at each level measured alone (Majeric: \"Can we get a per model cost at each level? You can create a test scene\"). Scene Assets/Scenes/ModelCostBench.unity, python tools/model-costs.py <filter>, table in docs/model-costs.md (427 models, 1,142 levels). A middle level saves 11 to 20% GPU and 2 to 3% CPU: almost nothing. A far level saves about 60% GPU for a tree, 0.5 to 0.7 ms in 1,000 copies, so it pays only where thousands are in view. The village kit's levels save least. Awaiting Majeric's look"
             }
           ]
+        },
+        {
+          "id": "tree-and-plant-kit",
+          "title": "A kit of shared parts for trees and plants",
+          "status": "idea",
+          "project": "performance",
+          "requestedBy": "Majeric",
+          "date": "2026-11-29",
+          "body": "Majeric (2026-11-29, looking at the Village Kit's sheet and the model cost table): \"I feel like trees and plants. Could benefit from a kit.\" The visual targets already hold 'Modular models: tree variants on one trunk' (2026-10-28). What stands: the graph trees (Assets/GeometryNodes/Trees, 20 species) are authored from shared node groups (Trees/Parts: Trunk, Limbs, Crown Shell, Leaf Cluster, Frond, Conifer Tier) but each species comes out as its own meshes, so nothing is shared when drawn; the woods' 123 models are CC0 single meshes, one draw each. From docs/model-costs.md: a single-mesh woods tree costs 0.25 ms CPU and 0.53 ms GPU for 1,000 copies; a graph tree of 3 to 5 parts 0.61 and 0.92. So a kit must share parts across species to win, since more parts a tree costs more a copy. Research first (how SpeedTree, Unreal's PCG and other low-poly games build tree kits), options to Majeric before building."
         }
       ]
     },
