@@ -3877,7 +3877,9 @@ The editor tools, the test suites, the to-do window, tidying.
   lend, so lever 1 wants one more pair before it is judged 2026-11-29: lever 1 measured again with spare time in the
   frame (workshop fixed): lent 7 to 8 ms against the fixed 4, the land settled after the jump in 35 s both ways, 18
   and 19 edges waiting in flight, the frames the same. Judged: harmless, no gain in the editor; the land waits on the
-  builders' work off the main thread. Stays on
+  builders' work off the main thread. Stays on 2026-11-29, Majeric, with both levers measured and no gain shown:
+  "Let's keep the levers. We can build on it and then simplify later." Both stay in and the later stages stay live;
+  simplifying comes afterwards
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every

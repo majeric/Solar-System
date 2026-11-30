@@ -142,6 +142,11 @@ way, 180 s and 138 s):
 Lever 1 is judged: harmless, and no gain in the editor. It stays on. What the land waits on is the builders'
 work off the main thread, which this plan does not reach.
 
+**Majeric's decision** (2026-11-29, with both levers measured and neither showing a gain): "Let's keep the levers.
+We can build on it and then simplify later." Both stay in, and the later stages stay live: the framework is built
+on as levers that do cost frame time are found (the models' levels of detail are the next place to look,
+`perf-model-lod-evaluation`), and what turns out not to earn its place is taken out afterwards, not now.
+
 ## The short of it
 
 The loader already decides *what* to build and in what order (`docs/cell-loading-plan.md`). What it cannot do is
