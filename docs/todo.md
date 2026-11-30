@@ -3922,7 +3922,31 @@ The editor tools, the test suites, the to-do window, tidying.
   drawn; the woods' 123 models are CC0 single meshes, one draw each. From docs/model-costs.md: a single-mesh woods
   tree costs 0.25 ms CPU and 0.53 ms GPU for 1,000 copies; a graph tree of 3 to 5 parts 0.61 and 0.92. So a kit must
   share parts across species to win, since more parts a tree costs more a copy. Research first (how SpeedTree,
-  Unreal's PCG and other low-poly games build tree kits), options to Majeric before building.
+  Unreal's PCG and other low-poly games build tree kits), options to Majeric before building. Research 2026-11-29
+  (read-only, nothing built). Today: a graph tree is Trunk, Limbs, Crown Shell and Leaf Clusters node groups realised
+  into two meshes (Wood, Leaves) a level, so nothing is shared when drawn; the woods' 123 library models are one mesh
+  each (Quaternius CC0 plus 22 WildTree_ and 24 WildBush_ baked from graphs), and 17 of them are colour copies of the
+  same shape (CommonTree 5 shapes as 15, Birch 5 as 10); a wood recipe puts 2 to 8 models in view. Cost is paid a part
+  a copy (about 0.12 to 0.15 ms CPU per part per 1,000 copies) and a draw per distinct part a level. Others: Unreal's
+  Nanite Assemblies (Witcher 4) build a tree from instanced branch parts, but only on a GPU-driven renderer; SpeedTree
+  shares leaf meshes inside one tree and batches by material; low-poly packs vary by whole variants and vertex colour.
+  Options: (A) colour a copy at draw time (a per-copy tint, as the fade already is) so colour variants, seasons and
+  regions share one mesh; no remodelling; distinct meshes about a third fewer; small work. (B) share meshes between
+  the graph trees as they are: almost nothing is identical once realised; clusters as copies would put 20 copies on a
+  tree (about 5x the per-copy cost): not recommended. (C) trunk-and-crown kit: about 6 trunks and limbs x 8 crowns, a
+  tree stays 2 parts (as today), scale, turn and tint give species and seeds; for the 20 graph trees and the WildTree_
+  models; each part has near and far; medium to large work, every species redrawn. (D) leave the woods' CC0 single
+  meshes alone, kit only the graph trees and plants. (E) Nanite-style branch kit: needs GPU-driven drawing, out of
+  reach. Recommended: A now, then C with D. Risk: the tint must touch leaves only (bark's vertex alpha is 0) and keep
+  the dappled look and the fades. Majeric to answer: is the aim fewer draws or quicker variety, and may the CC0 woods
+  stay as they are? Judged 2026-11-29 against the measured costs, on Majeric's 'If it benefits to do it, just build
+  it': not built. A (a per-copy tint) removes no draws in Humble Abode's views: WoodRecipes place no colour copies
+  (the Autumn and Blossom models are used only by Fair Weather's old generator), and a tint array adds a little per
+  copy. C keeps a tree at 2 parts, so the cost a copy stays as the graph trees' today; it saves only distinct meshes,
+  of which a lane shows few, and it redraws all 20 species (a look change and more than one session). What the figures
+  do say would pay: fewer parts a graph tree (3 to 5 draws a batch today against 1 to 2 for a woods tree, 0.61/0.92
+  against 0.25/0.53 ms for 1,000 copies), e.g. a graph tree's wood and leaves on one material and one mesh a level.
+  That is a separate piece for Majeric to choose.
 
 ## Open bugs
 
