@@ -5777,6 +5777,10 @@
             {
               "date": "2026-11-29",
               "text": "2026-11-29: the standing view profiled (300 frames, 134 s). Of about 19 ms, about 8 ms is the editor's Game view and about 10 ms the workshop's own tools (PlanetRenderLayers, TectonicPlateDebug: perf-workshop-tools-cost); the game's own main thread is about 6 ms. So the workshop's frame times said little about either lever"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "2026-11-29: with the workshop's tools fixed the standing frame is 8.2 ms and lever 1 lends 6.5 ms there; the land settled in 35 s where it was 45. The earlier fixed-against-lent pair was run with nothing spare to lend, so lever 1 wants one more pair before it is judged"
             }
           ]
         },
@@ -8668,6 +8672,10 @@
             {
               "date": "2026-11-29",
               "text": "2026-11-29: fixed, compiled, not run or measured. PlanetRenderLayers searches the planet's renderers only while the surface is switched off, and once when it comes back on. TectonicPlateDebug finds the generator once and clears once. To check: one profile of the standing view (python tools/workshop-measure.py 10488 200 140 profile, about 2.5 min): both names should be gone from the top of the main thread, and the surface, plates and rings switches should still work in the workshop. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-11-29",
+              "text": "2026-11-29: measured after the fix, one profile of 112 s: the standing frame 19.2 to 8.2 ms (52 to 121 fps), the before-camera callbacks 7.0 to 1.5 ms, the scripts' updates 5.1 to 0.9 ms. The switches (surface, plates, rings) not tried by hand. Awaiting Majeric's look"
             }
           ]
         },

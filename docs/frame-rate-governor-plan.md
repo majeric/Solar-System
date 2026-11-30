@@ -95,9 +95,25 @@ on (about 19 ms without):
 - The game's own share at this view is small: about 6 ms of main thread, 2.5 ms of render thread and 5.5 ms of GPU
   (1.9 million triangles in 538 draws).
 
-What follows: the workshop's two tools want fixing before it is used to measure frames again (to-do
-`perf-workshop-tools-cost`), and a frame-rate question about the game wants a build or the solar system's scene, not
-the editor's workshop.
+**The workshop's tools fixed, and profiled again** (2026-11-29, `cc27851b`; the same cell and capture, 112 s).
+`PlanetRenderLayers` searches only while the surface is switched off, `TectonicPlateDebug` finds its generator once:
+
+| What, standing at cell 10488 | Before | After |
+|---|---|---|
+| Frame: mean, middle, 95th, 99th (ms) | 19.2, 18.6, 21.8, 28.8 | 8.2, 8.2, 9.8, 11.0 |
+| Frames a second | 52 | 121 |
+| Main thread by the engine's timings (profiler on) | 18.9 ms | 7.7 ms |
+| The before-camera callbacks | 7.0 ms | 1.5 ms |
+| The scripts' updates | 5.1 ms | 0.9 ms |
+| The editor's Game view | 8.4 ms | 5.0 ms |
+| Land settled after the jump | 45 s | 35 s |
+| The share lever 1 lends, standing | 1.0 ms | 6.5 ms |
+
+- **The workshop's frame is now mostly the game's**, with about 5 ms of the editor's Game view on top.
+- **Lever 1 has room to lend now**: 6.5 ms standing where it was pinned at the least, and the land settled 10 s
+  sooner in this run. One run, and the fix and the lever are not told apart by it; the fixed-against-lent comparison
+  above was made with no spare time to lend, so it wants one more pair of runs before lever 1 is judged.
+- The knob's result is not changed by this: the tiles' walk is still about half a millisecond.
 
 ## The short of it
 

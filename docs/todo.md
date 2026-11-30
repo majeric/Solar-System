@@ -3872,7 +3872,9 @@ The editor tools, the test suites, the to-do window, tidying.
   Majeric's call on what next 2026-11-29: the standing view profiled (300 frames, 134 s). Of about 19 ms, about 8 ms
   is the editor's Game view and about 10 ms the workshop's own tools (PlanetRenderLayers, TectonicPlateDebug:
   perf-workshop-tools-cost); the game's own main thread is about 6 ms. So the workshop's frame times said little about
-  either lever
+  either lever 2026-11-29: with the workshop's tools fixed the standing frame is 8.2 ms and lever 1 lends 6.5 ms
+  there; the land settled in 35 s where it was 45. The earlier fixed-against-lent pair was run with nothing spare to
+  lend, so lever 1 wants one more pair before it is judged
 - **List what still loads without a fade, in or out** (Majeric, 2026-11-29): Majeric (2026-11-29, on the fade rule in
   the governor's plan): "This is still important and should apply to anything that dynamically loads." Then, to
   listing what still pops: "Yes, add it". The rule (docs/visual-targets.md, 'Fade in, big to small') now binds every
@@ -11216,7 +11218,9 @@ The development journal.
   back on. TectonicPlateDebug finds the generator once and clears once. To check: one profile of the standing view
   (python tools/workshop-measure.py 10488 200 140 profile, about 2.5 min): both names should be gone from the top of
   the main thread, and the surface, plates and rings switches should still work in the workshop. Awaiting Majeric's
-  look
+  look 2026-11-29: measured after the fix, one profile of 112 s: the standing frame 19.2 to 8.2 ms (52 to 121 fps),
+  the before-camera callbacks 7.0 to 1.5 ms, the scripts' updates 5.1 to 0.9 ms. The switches (surface, plates, rings)
+  not tried by hand. Awaiting Majeric's look
 - 2026-11-22: [awaiting your look] **A 235 ms ground step for the view's own cell at a jump** (Claude's suggestion,
   2026-11-22): Measured 2026-11-22 in the Planet Workshop (tools/workshop-measure.py, cell 10488): LayoutCellGround's
   report gave 'the slowest step 235.2 ms (fine cell 10488)', the cell the view jumped to, once in the session; every
