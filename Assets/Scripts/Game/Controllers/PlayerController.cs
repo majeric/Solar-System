@@ -794,6 +794,11 @@ public class PlayerController : GravityObject
 	/// a corner, sliding off one wall can push into another.
 	private Vector3 ClipAgainstWalls(Vector3 v, Vector3 up, bool allowSteps, ref float lift)
 	{
+		// Each wall asked once a step, whichever pass meets it first
+		for (int i = 0; i < _wallCount; i++)
+		{
+			_stepLifts[i] = Untested;
+		}
 		for (int pass = 0; pass < 4; pass++)
 		{
 			float worst = 0f;
@@ -813,7 +818,7 @@ public class PlayerController : GravityObject
 					continue;
 				}
 
-				if (allowSteps && IsStep(across, up, out float needed))
+				if (allowSteps && StepOver(i, across, up, out float needed))
 				{
 					lift = Mathf.Max(lift, needed);
 					continue;
@@ -840,6 +845,12 @@ public class PlayerController : GravityObject
 	/// A velocity with any part into the walls touched taken out, each measured against that wall's own velocity
 	private Vector3 ClipAgainstMovingWalls(Vector3 v, Vector3 up)
 	{
+		// A moment off the ground (walked off a lip, a step's hop), an edge it could step over doesn't stop it either
+		bool justLeft = !_swimming && Time.time - _lastFootContactTime < 0.25f;
+		for (int i = 0; i < _wallCount; i++)
+		{
+			_stepLifts[i] = Untested;
+		}
 		for (int i = 0; i < _wallCount; i++)
 		{
 			Vector3 across = Vector3.ProjectOnPlane(_wallNormals[i], up);
@@ -852,7 +863,7 @@ public class PlayerController : GravityObject
 			Rigidbody body = _wallBodies[i];
 			Vector3 wall = body ? VelocityOf(body, body.position + body.rotation * _wallPoints[i]) : _wallVelocities[i];
 			float into = Vector3.Dot(v - wall, across);
-			if (into < 0)
+			if (into < 0 && !(justLeft && StepOver(i, across, up, out _)))
 			{
 				v -= across * into;
 			}
@@ -860,6 +871,20 @@ public class PlayerController : GravityObject
 
 		return v;
 	}
+
+	/// IsStep for the wall contact i, asked once a step (ClipAgainstWalls goes round its walls several times)
+	private bool StepOver(int i, Vector3 across, Vector3 up, out float lift)
+	{
+		if (_stepLifts[i] == Untested)
+		{
+			_stepLifts[i] = IsStep(across, up, out float found) ? found : NotStep;
+		}
+		lift = Mathf.Max(0, _stepLifts[i]);
+		return _stepLifts[i] != NotStep;
+	}
+
+	private const float Untested = -2, NotStep = -1;
+	private readonly float[] _stepLifts = new float[MaxWallContacts];
 
 	private const float VehicleReach = 30;
 
@@ -890,74 +915,72 @@ public class PlayerController : GravityObject
 		return body.GetPointVelocity(point);
 	}
 
-	/// Where IsStep looks for a ledge's face: heights over the feet (m), and across the body (shares of 0.7 of its radius)
-	private static readonly float[] StepProbeHeights = { 0.02f, 0.05f };
-	private static readonly float[] StepProbeSides = { 0, -1, 1 };
-
 	/// The bottom of the capsule, at the physics position (the feet marker isn't reliably placed on every prefab)
 	private Vector3 Bottom => _rb.position + transform.rotation * (_capsule.center - Vector3.up * (_capsule.height * 0.5f));
 
-	/// Whether the wall facing across is a ledge low enough to step onto: something there just above the feet, and room
-	/// above the step height for the capsule to go forward. Tested with rays rather than the contact point, which on
-	/// fast-moving ground (a spinning habitat's floor moves ~100 m/s) is reported where the ground was a step ago.
-	/// lift is how far to rise: the ledge's own height and a little more, no more than the room overhead allows (lifted
-	/// by the whole step height whatever the ledge, the head went up into a doorway's transom over a 19 cm threshold
-	/// and the astronaut wedged there, or was squeezed down through the threshold, 2026-10-08)
+	/// How far forward IsStep moves the lifted capsule to look for ground (m): enough for its lower sphere to stand over
+	/// a ledge's edge it touches
+	private const float StepAhead = 0.15f;
+	/// The least lift IsStep gives (m): enough to clear an edge too low for anything else to see
+	private const float StepClearance = 0.03f;
+
+	/// Whether the wall facing across can be walked over, and how far to rise to do it (lift). Asked of the capsule
+	/// itself, as character controllers do (Unity's CharacterController, Kinematic Character Controller), not of rays:
+	/// lifted as far as the room overhead lets it, up to the step height, can it go a little forward, and is there
+	/// walkable ground under it there no higher than the step height? Then it is a ledge, a threshold, or an edge the
+	/// feet only brush that the engine reports as a side (a lip of millimetres between two floors, a box's corner), and
+	/// the astronaut is lifted over it by its height and a little more, never more than the room overhead (lifted by the
+	/// whole step height, the head went up into a doorway's transom over a 19 cm threshold, 2026-10-08). Thin rays at 2
+	/// and 5 cm missed lower lips and corners met off the middle, and each of those stopped the astronaut dead
+	/// (Majeric, 2026-12-01: "The player still gets caught on a lot. You need to fix the player"; "Make the player more
+	/// forgiving"). The engine's contact point isn't used: on fast-moving ground it is reported where the ground was a
+	/// step ago
 	private bool IsStep(Vector3 across, Vector3 up, out float lift)
 	{
 		lift = 0;
-		float reach = _capsule.radius + 0.3f;
-		// The ledge's face, looked for low (a lip of a few centimetres) and across the body's width (an edge met at the
-		// side of the capsule), not only straight ahead from the middle 5 cm up: a seam lower than that, or a corner
-		// caught off the middle, was a wall and stopped the astronaut dead (Majeric, 2026-11-30: "Often gets caught on
-		// edge. can we be more forgiving with the player?"). The nearest face found is the ledge
-		Vector3 side = Vector3.Cross(up, across).normalized * (_capsule.radius * 0.7f);
-		bool found = false;
-		RaycastHit face = default;
-		Vector3 bottom = Bottom;
-		foreach (float height in StepProbeHeights)
+		float radius = _capsule.radius * 0.95f;
+		float half = Mathf.Max(0, _capsule.height * 0.5f - _capsule.radius);
+		Vector3 centre = _rb.position + transform.rotation * _capsule.center;
+		Vector3 low = centre - up * half;
+		Vector3 high = centre + up * half;
+		const float skin = 0.01f;
+
+		// Room overhead (a cabin's roof, a doorway's transom)
+		float room = stepHeight;
+		if (Physics.CapsuleCast(low, high, radius, up, out RaycastHit roof, stepHeight + skin, ~0, QueryTriggerInteraction.Ignore))
 		{
-			foreach (float share in StepProbeSides)
-			{
-				Vector3 from = Bottom + side * share;
-				if (Physics.Raycast(from + up * height, -across, out RaycastHit hit, reach, ~0, QueryTriggerInteraction.Ignore) && (!found || hit.distance < face.distance))
-				{
-					face = hit;
-					found = true;
-					bottom = from;
-				}
-			}
+			room = Mathf.Max(0, roof.distance - skin);
 		}
-		// (Both rays ask for the hit: without it, on Humble Abode's cell ground on a slope, the second came back true at
-		// any reach with nothing there, so a stair walked up towards from below was a wall, Majeric, 2026-11-01)
-		if (!found || Physics.Raycast(bottom + up * (stepHeight + 0.05f), -across, out _, reach, ~0, QueryTriggerInteraction.Ignore))
+		if (room < StepClearance)
 		{
 			return false;
 		}
 
-		// The ledge's top, just past its face (if it's too thin to find, the whole step height)
-		float ledge = stepHeight;
-		Vector3 over = bottom - across * (face.distance + 0.1f) + up * (stepHeight + 0.05f);
-		if (Physics.Raycast(over, -up, out RaycastHit top, stepHeight + 0.05f, ~0, QueryTriggerInteraction.Ignore))
+		// Lifted, a little forward: a wall taller than the lift is still there
+		Vector3 raised = up * room;
+		Vector3 forward = -across;
+		if (Physics.CapsuleCast(low + raised, high + raised, radius, forward, out _, StepAhead, ~0, QueryTriggerInteraction.Ignore))
 		{
-			ledge = Mathf.Max(0, stepHeight + 0.05f - top.distance);
+			return false;
 		}
 
-		// Room overhead, where the head is now (a cabin's roof by its door) and over the ledge (the doorway's transom)
-		float tall = _capsule.height;
-		float room = float.MaxValue;
-		if (Physics.Raycast(bottom + up * (tall + 0.01f), up, out RaycastHit roof, stepHeight + 0.1f, ~0, QueryTriggerInteraction.Ignore))
+		// And down onto the ground there: walkable, no higher than the step height (a steep face found here is a slope
+		// to climb only by walking, not by steps)
+		Vector3 moved = raised + forward * StepAhead;
+		if (!Physics.CapsuleCast(low + moved, high + moved, radius, -up, out RaycastHit ground, room + 0.3f, ~0, QueryTriggerInteraction.Ignore))
 		{
-			room = roof.distance + 0.01f;
+			return false;
 		}
-		Vector3 onLedge = over - up * (stepHeight + 0.05f - ledge);
-		if (Physics.Raycast(onLedge + up * 0.01f, up, out RaycastHit above, tall + 0.1f, ~0, QueryTriggerInteraction.Ignore))
+		float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+		if (Vector3.Dot(ground.normal, up) < minUp &&
+		    !(Physics.Raycast(ground.point + up * 0.1f, -up, out RaycastHit face, 0.2f, ~0, QueryTriggerInteraction.Ignore) && Vector3.Dot(face.normal, up) >= minUp))
 		{
-			room = Mathf.Min(room, above.distance + 0.01f - tall + ledge);
+			return false;
 		}
 
-		lift = Mathf.Min(ledge + 0.05f, room - 0.01f);
-		return lift >= ledge;
+		float rise = room - ground.distance;
+		lift = Mathf.Min(Mathf.Max(rise, 0) + StepClearance, room);
+		return true;
 	}
 
 	private void OnCollisionEnter(Collision collision)
