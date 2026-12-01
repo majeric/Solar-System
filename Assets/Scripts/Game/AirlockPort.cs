@@ -67,8 +67,6 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	public float reach = 4;
 
 	[Header("Drawing in")]
-	[Tooltip("How far aft of a ship's door plane the collar's end meets it: past the iris's ring, its porch and the plank's rails")]
-	public float latchOffset = 1.05f;
 	[Tooltip("How long drawing a captured ship in takes: this, plus a second for every metre it has to move (s)")]
 	public float captureTime = 3;
 	[Tooltip("The longest drawing in takes (s)")]
@@ -249,20 +247,29 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		{
 			return false;
 		}
-		IdealPose(gap, door, out Vector3 local, out Quaternion localRot);
+		IdealPose(gap, ship, door, out Vector3 local, out Quaternion localRot);
 		position = _frame.ToWorld(local);
 		rotation = _frame.PhysicsRotation * localRot;
 		return true;
 	}
 
 	/// The ship's pose in the frame's own space for a gap: facing out along the collar (its tail, and its iris door, to
-	/// the port), upright to the station, the iris's centre on the collar's line
-	private void IdealPose(float gap, Vector3 doorLocal, out Vector3 localPos, out Quaternion localRot)
+	/// the port), upright to the station, the iris's centre on the collar's line, raised or lowered so the floor at its
+	/// door meets the collar's, its latch plane the ship's own distance aft of its door
+	private void IdealPose(float gap, Ship ship, Vector3 doorLocal, out Vector3 localPos, out Quaternion localRot)
 	{
 		localRot = _localRot;
-		Vector3 door = _localPos + _localRot * new Vector3(0, 0, RetractedEnd + gap + latchOffset);
+		Vector3 door = _localPos + _localRot * DoorOnLine(ship, RetractedEnd + gap);
 		localPos = door - localRot * doorLocal;
 	}
+
+	/// Where a ship's door centre sits in the port's space when its latch plane is at z: as far again out as the ship's
+	/// latch offset, and as high over the collar's line as its floor is further below its door than the collar's floor
+	/// below the line. The shuttles have no porch (their hull ends 0.17 m aft of the door) and their floors are lower
+	/// under their doors: met as the crew's ship is, 1.05 m out and on the line, they left a gap in the floor between
+	/// collar and threshold (Majeric, 2026-12-01: "both solarpunk shuttles leaves a gap with the airlock that allows the
+	/// player to fall through")
+	private static Vector3 DoorOnLine(Ship ship, float z) => new Vector3(0, ship.doorFloorBelow - FloorBelowAxis, z + ship.dockLatchOffset);
 
 	/// The ship's iris against the port, all in the port's turning frame
 	public bool Measure(Ship ship, out Readout r)
@@ -286,9 +293,10 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		r.valid = true;
 		r.distance = local.magnitude;
 		r.facing = local.z > 0 && Vector3.Dot(shipForward, out_) > 0.5f;
-		r.gap = local.z - latchOffset - RetractedEnd;
+		Vector3 onLine = DoorOnLine(ship, RetractedEnd);
+		r.gap = local.z - onLine.z;
 		// The docking camera looks aft, at the port: along the port's -z, so its right is the port's -x
-		r.offset = new Vector2(-local.x, local.y);
+		r.offset = new Vector2(-local.x, local.y - onLine.y);
 		r.closing = -relative.z;
 		r.drift = new Vector2(-relative.x, relative.y);
 		r.angle = Vector3.Angle(shipForward, out_);
@@ -397,7 +405,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		_fromPos = _frame.ToLocal(rb.position);
 		_fromRot = Quaternion.Inverse(_frame.PhysicsRotation) * rb.rotation;
 		_target = Mathf.Clamp(r.gap, 0.02f, MaxExtension);
-		IdealPose(_target, door, out _toPos, out _toRot);
+		IdealPose(_target, ship, door, out _toPos, out _toRot);
 		_pullTime = Mathf.Min(captureTimeMax, captureTime + (_toPos - _fromPos).magnitude);
 		_t = 0;
 		_state = State.Capturing;
@@ -467,7 +475,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 
 		// The collar: from just inside the wall to its end, and on to the ship's door when it has hold of one
 		Vector3 p = Quaternion.Inverse(_localRot) * (local - _localPos);
-		float end = RetractedEnd + _extension + (_state == State.Latched ? latchOffset + 0.3f : 0);
+		float end = RetractedEnd + _extension + (_state == State.Latched && _ship ? _ship.dockLatchOffset + 0.3f : 0);
 		if (p.z > -0.3f && p.z < end && p.x * p.x + p.y * p.y < CollarRadius * CollarRadius)
 		{
 			return true;

@@ -3992,6 +3992,13 @@
               "status": "todo",
               "date": "2026-12-01",
               "body": "Ship: in the docking view by a port the thrusters now hold against the station's pull at full strength (was capped at the docking thrust); settling stays gentle (Majeric: 'hold the pull if you apply it as a general solution'). At the elevator dock it should feel as before; at Dreamcatcher (~6 m/s2 pull) the ship should hang still with the keys up. About 3 min."
+            },
+            {
+              "id": "test-shuttle-airlock",
+              "title": "Dock each shuttle at an airlock and walk across",
+              "status": "todo",
+              "date": "2026-12-01",
+              "body": "LargeSolarSystem (needs the shuttles, the elevator or Dreamcatcher, and the astronaut), about 5 min. Fly the Small Shuttle and then the Solarpunk Shuttle to the elevator's top (or Dreamcatcher), dock with V, open the iris and walk out and back: the floor should run from cabin to collar with no gap and at most a small step; the crew's ship should dock as before. Also look at the collar's ring against the Solarpunk Shuttle's wider tail (it may cut into the hull)."
             }
           ]
         },
@@ -7703,6 +7710,22 @@
           "requestedBy": "Majeric",
           "date": "2026-12-01",
           "body": "Majeric, 2026-12-01: 'when you take a snapshot. The hud is hidden but it never returns.' Cause: while a snapshot's note is typed, each letter h also pressed the hide-display key (H), so a note with an odd number of them left the display hidden. Hud.Update now ignores the key while a note or a cell's number is being typed (PlanetWorkshop.KeysHeld). Compiled, not played; awaiting Majeric's look"
+        },
+        {
+          "id": "dreamcatcher-walk-fixes",
+          "title": "Dreamcatcher: stair, dome, glass and the shuttles' airlock gap",
+          "status": "fixed",
+          "project": "planets",
+          "date": "2026-12-01",
+          "body": "Majeric, 2026-12-01: stopped on the stair and at thresholds, jumped through the dome, glass too reflective, both Solarpunk shuttles leave a gap at the airlock to fall through. Found (edit-mode capsule scan of every floor, at the station's real distance from the planet) and fixed: the stair's ramp began 10 cm under the landing, whose edge stood 4 cm into the astronaut (ramp now flush through the nosings); the stair's rail collider was a 7.7 m upright wall beside and under the stair (now slopes with the rail); domes and vaults had only a box inside (their glass is now their collider, a box the cap); station glass gloss 0.95 to 0.6. Airlock: the collar met every ship 1.05 m aft of its door (the crew ship's porch) and with its floor at the crew ship's height; the shuttles end 0.17 m aft of the door with floors 0.12 and 0.34 m lower, so a gap was left. Ships now carry dockLatchOffset and doorFloorBelow (the shuttle builder sets them; both prefabs rebuilt, the Solarpunk Shuttle also gaining its threshold). Awaiting Majeric's look."
+        },
+        {
+          "id": "dreamcatcher-doorway-stops",
+          "title": "Dreamcatcher: stopped at doorways, cause not found",
+          "status": "bug",
+          "project": "planets",
+          "date": "2026-12-01",
+          "body": "Majeric, 2026-12-01: 'Nearly every threshold in dreamcatcher prevents me from walking into that space.' The edit-mode scan found the main doorways clear: no lip, no sideways contact, even with the floor pieces 1 to 2 mm apart as they are 26 km from the planet's centre. Found only: the stair (fixed) and the dock's end wall, whose round hole is 2.6 m wide at the floor (a real frame). Needs Majeric: which doorways, or a short walk with the player's contact log on (about 3 min, LargeSolarSystem)."
         }
       ]
     },

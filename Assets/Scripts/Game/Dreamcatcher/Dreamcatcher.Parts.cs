@@ -479,7 +479,7 @@ public partial class Dreamcatcher
 			return across * (-Mathf.Cos(t) * span / 2) + Vector3.up * (Mathf.Sin(t) * rise);
 		}
 
-		Kit glass = g.K("Glass", _m.Glass);
+		Kit glass = g.K("Vault Glass", _m.Glass);
 		Kit white = g.K("Roof", _m.White);
 		Vector3 end = along * length;
 		for (int i = 0; i < segments; i++)
@@ -509,8 +509,8 @@ public partial class Dreamcatcher
 			Strut(white, foot, foot + end, 0.12f);
 		}
 
-		Vector3 centre = origin + end / 2 + Vector3.up * (rise * 0.75f);
-		g.Collider(centre, new Vector3(alongZ ? span : length, rise * 0.5f, alongZ ? length : span));
+		// Its glass is its collider, so nobody flies up through it
+		g.MeshCollider("Vault Collider", glass);
 	}
 
 	// ---- round rooms
@@ -622,7 +622,7 @@ public partial class Dreamcatcher
 	/// given (radius and height over the base), closed by a white cap
 	private void Dome(Group g, Vector3 centre, int n, float[] radii, float[] heights)
 	{
-		Kit glass = g.K("Glass", _m.Glass);
+		Kit glass = g.K("Dome Glass", _m.Glass);
 		Kit white = g.K("Roof", _m.White);
 		float a0 = -Mathf.PI / n;
 		Vector3 P(int ring, int i) => Around(centre + Vector3.up * heights[ring], radii[ring], a0 + 2 * Mathf.PI * i / n);
@@ -651,9 +651,10 @@ public partial class Dreamcatcher
 			white.Quad(Around(rimLow, rimIn, b0), Around(rimLow, rimOut, b0), Around(rimLow, rimOut, b1), Around(rimLow, rimIn, b1), Vector3.down);
 		}
 		Prism(white, centre + Vector3.up * (heights[last] - 0.05f), radii[last] + 0.08f, radii[last] * 0.7f, 0.4f, n, a0);
-		// Something for a ship to meet: two boxes inside the dome's shape
-		float r1 = radii[Mathf.Min(1, last)];
-		g.Collider(centre + Vector3.up * (heights[last] * 0.75f), new Vector3(r1 * 1.4f, heights[last] * 0.5f, r1 * 1.4f));
+		// Its glass is its collider, and a box the cap (a box inside the dome stopped a ship but not a jetpack:
+		// Majeric, 2026-12-01: "I can accidentally jump through the top of it")
+		g.MeshCollider("Dome Collider", glass);
+		g.Collider(centre + Vector3.up * (heights[last] + 0.15f), new Vector3(radii[last] * 1.5f, 0.4f, radii[last] * 1.5f));
 	}
 
 	// ---- getting about
@@ -686,10 +687,11 @@ public partial class Dreamcatcher
 			Bx(sides, (a + b) / 2, new Vector3(0.12f, 0.7f, (b - a).magnitude), slope);
 		}
 
-		// The ramp: its top through the steps' middles (half a riser under the nosings), so a foot sinks a little at
-		// the nosings and floats a little over the treads, never more than a tenth of a metre
-		Vector3 from = top - Vector3.up * (rise / 2);
-		Vector3 to = foot - Vector3.up * (rise / 2);
+		// The ramp: its top through the nosings, so it meets the landing and the floor below flush. Half a riser lower,
+		// through the steps' middles, its top began 10 cm under the landing, whose edge then stood into the astronaut
+		// stepping on or off the stair and stopped them (Majeric, 2026-12-01: "walk down the stairs, I am stopped")
+		Vector3 from = top;
+		Vector3 to = foot;
 		Vector3 slopeDir = (to - from).normalized;
 		Vector3 normal = Vector3.Cross(slopeDir, right).normalized;
 		if (Vector3.Dot(normal, Vector3.up) < 0)
@@ -719,7 +721,12 @@ public partial class Dreamcatcher
 		{
 			return;
 		}
-		g.Collider((a + b) / 2 + Vector3.up * 0.6f, new Vector3(0.1f, 1.2f + Mathf.Abs(along.y), flat.magnitude), Quaternion.LookRotation(flat, Vector3.up));
+		// Along the rail, sloping with it on a stair, from 0.3 m over its foot to its top: upright, a stair's rail stood as
+		// a wall from the floor below to over its top, an unseen wall beside and under the stair; from its foot, its
+		// tilted end poked a low corner out onto the landing
+		Vector3 side = Vector3.Cross(Vector3.up, flat).normalized;
+		bool sloped = Mathf.Abs(along.y) > 0.01f;
+		g.Collider((a + b) / 2 + Vector3.up * (sloped ? 0.75f : 0.6f), new Vector3(0.1f, sloped ? 0.9f : 1.2f, along.magnitude), Quaternion.LookRotation(along, Vector3.Cross(along, side)));
 	}
 
 	/// A lamp in a ceiling: a round glowing fitting and a real light just under it

@@ -327,10 +327,11 @@ public partial class Dreamcatcher : MonoBehaviour, IDockStation
 		}
 
 		/// See-through glass, drawn from both sides (one face for a pane, so the dome's and the walls' panes don't
-		/// double up)
+		/// double up). Less glossy than the elevator's (0.95): its reflections washed over the view out (Majeric,
+		/// 2026-12-01: "can we tone down the reflectiveness of glass?")
 		private Material Clear(Color colour)
 		{
-			Material m = Make(colour, 0.95f);
+			Material m = Make(colour, 0.6f);
 			UrpMaterials.MakeTransparent(m);
 			m.SetFloat(CullId, 0);
 			return m;

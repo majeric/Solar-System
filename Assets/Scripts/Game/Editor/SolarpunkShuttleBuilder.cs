@@ -64,6 +64,8 @@ public static class SolarpunkShuttleBuilder
 	/// The smaller shuttle's hull length (m) and the jalopy's mass, which it shares: this one's mass grows with its
 	/// hull's length squared (a shell, so with its skin rather than its volume)
 	private const float SmallShuttleLength = 8.2f;
+	/// The threshold's depth across the door (m): it reaches past the iris and the transom, so an airlock's collar meets it
+	private const float ThresholdDepth = 0.34f;
 
 	[MenuItem("Tools/Solarpunk Shuttle/Build the prefab")]
 	public static void BuildFromMenu() => Debug.Log(Build());
@@ -225,7 +227,7 @@ public static class SolarpunkShuttleBuilder
 			boxes.Add(("COL_Iris", new Vector3(0, (floor + transomTop) / 2, door.z), new Vector3(opening * 2, transomTop - floor, 0.1f)));
 			// The threshold: the cabin floor's slabs stop short of the door and the stair starts behind it, which left a gap
 			// under the open iris (the Small Shuttle, 2026-11-30: "I can't get in and out of it")
-			boxes.Add(("COL_Threshold", new Vector3(0, floor - 0.05f, door.z), new Vector3(opening * 1.2f, 0.1f, 0.34f)));
+			boxes.Add(("COL_Threshold", new Vector3(0, floor - 0.05f, door.z), new Vector3(opening * 1.2f, 0.1f, ThresholdDepth)));
 			string[] outside = { "Wings", "Fins", "Engines", "Legs" };
 			int[] slices = { 3, 2, 1, 2 };
 			for (int i = 0; i < outside.Length; i++)
@@ -279,6 +281,9 @@ public static class SolarpunkShuttleBuilder
 			GameObject irisControls = Child(root, "Iris controls", toShip(door));
 			Trigger(irisControls, new Vector3(2.8f, 2.8f, 3.2f));
 			ship.hatch = Child(root, "Iris", toShip(door)).transform;
+			// An airlock port's collar meets the threshold's outer edge (there's no porch), with its floor at the cabin's
+			ship.dockLatchOffset = ThresholdDepth / 2;
+			ship.doorFloorBelow = door.y - floor;
 			ship.hatchAngle = 0;
 			ShuttleStair stairControl = root.AddComponent<ShuttleStair>();
 			stairControl.frames = stairFrames;

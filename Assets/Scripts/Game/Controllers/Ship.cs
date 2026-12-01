@@ -93,6 +93,10 @@ public class Ship : GravityObject
 	public float dockingDamping = 0.5f;
 	[Tooltip("Where the docking camera sits, aft of the iris door's centre (m)")]
 	public float aftViewBehindDoor = 0.6f;
+	[Tooltip("How far aft of its door an airlock port's collar meets this ship (m): past the crew ship's iris ring, porch and plank rails; just past a shuttle's threshold")]
+	public float dockLatchOffset = 1.05f;
+	[Tooltip("How far below its door's centre the floor is at the door (m): an airlock port holds the ship so this floor meets its collar's")]
+	public float doorFloorBelow = AirlockPort.FloorBelowAxis;
 
 	private Rigidbody _rb;
 	private Quaternion _targetRot;

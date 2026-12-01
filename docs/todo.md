@@ -2649,6 +2649,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     thrust); settling stays gentle (Majeric: 'hold the pull if you apply it as a general solution'). At the elevator
     dock it should feel as before; at Dreamcatcher (~6 m/s2 pull) the ship should hang still with the keys up. About 3
     min.
+  - **test-shuttle-airlock. Dock each shuttle at an airlock and walk across** (2026-12-01): LargeSolarSystem (needs
+    the shuttles, the elevator or Dreamcatcher, and the astronaut), about 5 min. Fly the Small Shuttle and then the
+    Solarpunk Shuttle to the elevator's top (or Dreamcatcher), dock with V, open the iris and walk out and back: the
+    floor should run from cabin to collar with no gap and at most a small step; the crew's ship should dock as before.
+    Also look at the collar's ring against the Solarpunk Shuttle's wider tail (it may cut into the hull).
 
 - *Humble Abode:* **A separate intersection generator that tells the line generators how to arrive** [now] [high
   priority] (Majeric, 2026-11-11): Majeric, 2026-11-11: 'I need to creat a seperat generator that is responsable for
@@ -4321,6 +4326,22 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   out of the sun's shadow map (FarSunShadow.cginc), a planet crossing the sun now does nothing at all, where really it
   would dim the light by the share of the disc it covers (Fiery Twin from Humble Abode: about 7 percent). An analytic
   factor (overlap of two discs) per body on the sun's light would give real eclipses, sky included.
+- **Dreamcatcher: stair, dome, glass and the shuttles' airlock gap** [fixed] (2026-12-01): Majeric, 2026-12-01:
+  stopped on the stair and at thresholds, jumped through the dome, glass too reflective, both Solarpunk shuttles leave
+  a gap at the airlock to fall through. Found (edit-mode capsule scan of every floor, at the station's real distance
+  from the planet) and fixed: the stair's ramp began 10 cm under the landing, whose edge stood 4 cm into the astronaut
+  (ramp now flush through the nosings); the stair's rail collider was a 7.7 m upright wall beside and under the stair
+  (now slopes with the rail); domes and vaults had only a box inside (their glass is now their collider, a box the
+  cap); station glass gloss 0.95 to 0.6. Airlock: the collar met every ship 1.05 m aft of its door (the crew ship's
+  porch) and with its floor at the crew ship's height; the shuttles end 0.17 m aft of the door with floors 0.12 and
+  0.34 m lower, so a gap was left. Ships now carry dockLatchOffset and doorFloorBelow (the shuttle builder sets them;
+  both prefabs rebuilt, the Solarpunk Shuttle also gaining its threshold). Awaiting Majeric's look.
+- **Dreamcatcher: stopped at doorways, cause not found** [bug] (2026-12-01): Majeric, 2026-12-01: 'Nearly every
+  threshold in dreamcatcher prevents me from walking into that space.' The edit-mode scan found the main doorways
+  clear: no lip, no sideways contact, even with the floor pieces 1 to 2 mm apart as they are 26 km from the planet's
+  centre. Found only: the stair (fixed) and the dock's end wall, whose round hole is 2.6 m wide at the floor (a real
+  frame). Needs Majeric: which doorways, or a short walk with the player's contact log on (about 3 min,
+  LargeSolarSystem).
 
 ### Humble Abode
 
