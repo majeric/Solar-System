@@ -1342,7 +1342,7 @@ namespace Layout
 							yield return FrameBudget.Wait;
 						}
 						part.Restart();
-						GeometryOutput lookOutput = job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result, realiseInstances: false) : null;
+						GeometryOutput lookOutput = job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result, realiseInstances: false, middleLevel: false) : null;
 						// (drawn from this look's Ada3D bake where there is one: Ada3DBaked)
 						Ada3DBaked.SwapVariant(lookOutput, $"World/Tiles/{tileGraphs[kind].name}", lookKey);
 						made = lookOutput != null ? tiles.AddKit(look, lookOutput, false, ford ? PathSlots : TownSlots, true) : tile.kind;
@@ -1522,7 +1522,7 @@ namespace Layout
 						yield return FrameBudget.Wait;
 					}
 					part.Restart();
-					GeometryOutput partOutput = partJob != null && partJob.Result != null && partJob.Failure == null ? GeometryOutput.From(partJob.Result) : null;
+					GeometryOutput partOutput = partJob != null && partJob.Result != null && partJob.Failure == null ? GeometryOutput.From(partJob.Result, middleLevel: false) : null;
 					// (a part modelled in Ada3D and baked is drawn in place of the graph's near model: Ada3DBaked)
 					Ada3DBaked.Swap(partOutput, PartGraph(piece.Part, village));
 					featureKits[kitGraph] = partOutput != null ? tiles.AddKit(kitGraph, partOutput, true, BuildingMaterials, true) : -1;
@@ -1630,7 +1630,7 @@ namespace Layout
 				part.Restart();
 				lastStep = $"cell {cell}, {key}'s kit";
 				bool made = job != null && job.Result != null && job.Failure == null;
-				GeometryOutput featureOutput = made ? GeometryOutput.From(job.Result) : null;
+				GeometryOutput featureOutput = made ? GeometryOutput.From(job.Result, middleLevel: false) : null;
 				// (a model converted to Ada3D and baked is drawn in place of its graph's near model: the bake of this very
 				// variant where there is one, a hero's fitted to its plot: Ada3DBaked)
 				bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;

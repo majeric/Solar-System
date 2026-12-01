@@ -131,7 +131,25 @@ namespace GeometryNodes
 		public int Vertices;
 		public int Triangles;
 
-		public static GeometryOutput From(GraphResult result, bool realiseInstances = true, float tileSize = DefaultTileSize)
+		/// middleLevel false: the middle level's faces make no mesh, for the game's tiles, which never draw that level
+		/// (LayoutTiles); the levels' distances stay as the graph gave them
+		public static GeometryOutput From(GraphResult result, bool realiseInstances = true, float tileSize = DefaultTileSize, bool middleLevel = true)
+		{
+			skipMiddle = !middleLevel;
+			try
+			{
+				return Make(result, realiseInstances, tileSize);
+			}
+			finally
+			{
+				skipMiddle = false;
+			}
+		}
+
+		/// Whether the output being made leaves the middle level out (From's middleLevel)
+		[System.ThreadStatic] private static bool skipMiddle;
+
+		private static GeometryOutput Make(GraphResult result, bool realiseInstances, float tileSize)
 		{
 			var o = new GeometryOutput { Milliseconds = result.Milliseconds, TileSize = tileSize };
 			foreach (var e in result.Errors)
@@ -599,6 +617,11 @@ namespace GeometryNodes
 				if (key == 0)
 				{
 					level = 0;
+				}
+
+				if (skipMiddle && level == 1)
+				{
+					continue;
 				}
 
 				if (!groups.TryGetValue((key, level), out var mask))

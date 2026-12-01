@@ -553,6 +553,20 @@ Majeric (2026-11-29): "Can we get a per model cost at each level? You can create
 The same cautions as above: one machine, the editor, and every level filling the same share of the screen (in the
 game a far level is further off and covers fewer pixels, so it is cheaper still than shown).
 
+### The middle levels, 2026-11-30
+
+Majeric: "Drop the middle levels." The tiles had not drawn a middle level since 2026-11-03 (`LayoutTiles.Range`),
+and the woods have none, so there was nothing to stop drawing; the meshes were still made for every kind and held.
+Now the game's kits don't make them: `GeometryOutput.From(..., middleLevel: false)` at every caller that feeds
+`LayoutTiles.AddKit`. The graphs and their distances are untouched, so a kind under 3 m still ends where its
+middle distance is, and the workshops, the Landscape scene and the cost bench keep their middle levels. Things
+built as objects with a LODGroup (`GeometryOutput.Build`) keep theirs too.
+
+Checked over wood cell 1279 (Planet Workshop, 111 s): the same 60 kinds, 1,531,425 triangles and 387 draws as
+before, every kind's near, far and whole triangles and distances the same; 37 kinds no longer hold a middle mesh.
+The saving is small: those 37 held 8,137 middle triangles between them. The graphs still work the middle level
+out when a kind is first made, which is the larger cost and is not removed.
+
 ## Decisions for Majeric
 
 1. **Is the reach set once a session, or moved in play?** Majeric: "The reach should be dictated by performance....

@@ -37,7 +37,7 @@ namespace Layout
 					// (made meanwhile for another tower or a town's building: that one stands)
 					if (!kits.ContainsKey(kit))
 					{
-						GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
+						GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result, middleLevel: false) : null;
 						Ada3DBaked.Swap(output, plain);
 						int made = output != null ? tiles.AddKit(kit, output, true, BuildingMaterials, true) : -1;
 						if (made >= 0 && kit != plain)

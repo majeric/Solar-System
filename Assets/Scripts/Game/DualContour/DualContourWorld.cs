@@ -1688,7 +1688,7 @@ namespace DualContour
 						if (!kits.ContainsKey(partKey))
 						{
 							GraphResult partResult = new GraphResult { Geometry = ViaductKit.Build(part, planned.stone, true) };
-							kits[partKey] = tiles.AddKit(partKey, GeometryOutput.From(partResult, realiseInstances: false), true, null, true);
+							kits[partKey] = tiles.AddKit(partKey, GeometryOutput.From(partResult, realiseInstances: false, middleLevel: false), true, null, true);
 							yield return null;
 						}
 						if (kits[partKey] >= 0 && carriedStanding.Contains(planned.cell))
@@ -1773,7 +1773,7 @@ namespace DualContour
 						{
 							yield return null;
 						}
-						GeometryOutput grown = growing != null && growing.Result != null && growing.Failure == null ? GeometryOutput.From(growing.Result) : null;
+						GeometryOutput grown = growing != null && growing.Result != null && growing.Failure == null ? GeometryOutput.From(growing.Result, middleLevel: false) : null;
 						if (planned.bake != null)
 						{
 							Ada3DBaked.SwapVariant(grown, planned.graph, planned.bake);
@@ -1827,7 +1827,7 @@ namespace DualContour
 						{
 							yield return null;
 						}
-						GeometryOutput output = making != null && making.Result != null && making.Failure == null ? GeometryOutput.From(making.Result, realiseInstances: false) : null;
+						GeometryOutput output = making != null && making.Result != null && making.Failure == null ? GeometryOutput.From(making.Result, realiseInstances: false, middleLevel: false) : null;
 						if (planned.bake != null)
 						{
 							Ada3DBaked.SwapVariant(output, planned.graph, planned.bake);
@@ -1966,7 +1966,7 @@ namespace DualContour
 					{
 						yield return null;
 					}
-					GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null;
+					GeometryOutput output = job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result, middleLevel: false) : null;
 					Ada3DBaked.Swap(output, plain);
 					kits[kit] = output != null ? tiles.AddKit(kit, output, true, LayoutEdges.BuildingMaterials, true) : -1;
 					yield return null;

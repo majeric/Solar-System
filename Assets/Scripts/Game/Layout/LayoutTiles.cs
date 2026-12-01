@@ -250,7 +250,7 @@ namespace Layout
 					Debug.LogWarning($"Layout tiles: {graphs[k].name} failed: {string.Join("; ", result.Errors)}");
 					continue;
 				}
-				GeometryOutput output = GeometryOutput.From(result, realiseInstances: false);
+				GeometryOutput output = GeometryOutput.From(result, realiseInstances: false, middleLevel: false);
 				// (drawn from its Ada3D bake where there is one: Ada3DBaked)
 				Ada3DBaked.Swap(output, $"World/Tiles/{graphs[k].name}");
 				Fill(kits[k], graphs[k].name, output, slots);

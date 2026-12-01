@@ -90,7 +90,7 @@ namespace Layout
 				return made;
 			}
 			GraphResult result = new GraphResult { Geometry = ViaductKit.Build(part, stone, true) };
-			made = tiles != null ? tiles.AddKit(key, GeometryOutput.From(result, realiseInstances: false), true, null, true) : -1;
+			made = tiles != null ? tiles.AddKit(key, GeometryOutput.From(result, realiseInstances: false, middleLevel: false), true, null, true) : -1;
 			viaductKits[key] = made;
 			return made;
 		}

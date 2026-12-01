@@ -3913,7 +3913,11 @@ The editor tools, the test suites, the to-do window, tidying.
   Assets/Scenes/ModelCostBench.unity, python tools/model-costs.py <filter>, table in docs/model-costs.md (427 models,
   1,142 levels). A middle level saves 11 to 20% GPU and 2 to 3% CPU: almost nothing. A far level saves about 60% GPU
   for a tree, 0.5 to 0.7 ms in 1,000 copies, so it pays only where thousands are in view. The village kit's levels
-  save least. Awaiting Majeric's look
+  save least. Awaiting Majeric's look 2026-11-30, Majeric: 'Drop the middle levels.' The tiles already never drew one
+  (LayoutTiles.Range, 2026-11-03); now the game's kits don't make the meshes either (GeometryOutput.From middleLevel:
+  false at the AddKit callers). Checked over wood cell 1279: same triangles, draws and distances, 37 kinds without a
+  middle mesh (8,137 triangles between them: a small saving). Not removed: the graphs still work the middle level out
+  when a kind is first made; objects built with a LODGroup keep theirs. Awaiting Majeric's look
 - **A kit of shared parts for trees and plants** (Majeric, 2026-11-29): Majeric (2026-11-29, looking at the Village
   Kit's sheet and the model cost table): "I feel like trees and plants. Could benefit from a kit." The visual targets
   already hold 'Modular models: tree variants on one trunk' (2026-10-28). What stands: the graph trees
@@ -4694,6 +4698,35 @@ The home planet: the wild, the towns, the space elevator.
   the hill: its foot goes to the lowest ground within 4 m of its middle (GroundShapes.Pier, FootReach), not the ground
   under its middle. Seen in the workshop, three runs of 38 to 53 s. Left: a small dark gap right of the portal's wall,
   faint scars above the mouth. Awaiting Majeric's look
+- **Settlements still stand on steep hillsides, their plots stepped with dark faces (snapshot LFJR, settlement 41)**
+  [bug] [high priority] (Majeric, 2026-11-30): Majeric, 2026-11-30, snapshot LFJR over cell 11136 (F7 11369 for the
+  core): 'I've repeatedly called this out at a failed design. Why hasn't it been fixed?' The picture: settlement 41 on
+  a mountainside among crag cells, buildings on levelled plots that step down the slope with dark faces between them.
+  Why it was not fixed: the 2026-11-22 fix (built-off-steep-and-water, GroundSay) only drops a house whose own
+  footprint is over 20 degrees, read on the coarse height grid. It does work as far as it goes (cell 11136: 17 plots
+  at 23 to 44 degrees, no house, but its street and paths stay). It never touched the two causes: (1) WorldSettlements
+  only prefers gentle ground when siting and grows a place over its 'gentlest free neighbours' with no limit, so a
+  whole settlement can sit on a hillside (11746 holds things across 75 m of height, the station cell 11513 across 31
+  m); (2) houses on 15 to 19 degree plots pass the rule and the dual contouring world levels each plot
+  (GroundShapes.Levelled), which makes the stepped dark faces noted as 'rough' on 2026-11-23 and left awaiting a look.
+  The item sat at 'look' and nobody took it further. Read from the plan and the running game: 11369 plots 2 to 19
+  degrees, 11458 8 of 13 plots over 20, 11602 6 of 17. The buildings stand upright (0 degrees of lean in the running
+  game); the lean in the picture is the camera's roll. To decide with Majeric: a hard slope limit on a settlement's
+  cells at siting and growth (changes the plan and Humble Abode's baseline), a lower limit for houses, and what
+  replaces levelled steps on what slope remains (the terraces rule: a smooth slope with a built stepped feature
+  first).
+- **Dual contouring world: no track on the ground where the railway is over 420 m up (snapshot HQAA, town 42's
+  station)** [bug] [high priority] (Majeric, 2026-11-30): Majeric, 2026-11-30, snapshot HQAA in cell 11657 (station in
+  cell 11513, F7 11513): 'train track just ends before the station.' Railway 290's viaduct deck ends and the bed runs
+  on as bare ballast to Town 42 Station: no sleepers, rails, masts or wire. Cause: DualContourWorld.Linings makes a
+  length of open track or bore lining when its middle is within LiningReach (420 m) of the round's centre, and the
+  centre is the point on the base sphere under the view (ViewPoint), not the view itself. This track lies 436 m above
+  the base sphere, so it is never within reach even standing on it. Read from the running game: 'Railway 290 Track 4
+  from 285' and 'from 291' are planned, never asked for and never made, 465 to 470 m from the centre with Majeric
+  about 210 m away; no failure in the log. Only these two of 731 track runs are over 420 m up, but every high run and
+  lining loses reach the same way (a bore 217 m up is made only within about 360 m along the ground), and portals and
+  crossings are measured the same. The decks and piers use CarriedReach (1,000 m), which is why they stand. Fix:
+  measure from the view's own place, or along the ground only. Needs a script saved, so it waits for play to stop.
 
 ### Fair Weather
 
