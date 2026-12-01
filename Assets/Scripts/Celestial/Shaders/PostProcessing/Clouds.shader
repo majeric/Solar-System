@@ -610,7 +610,8 @@ Shader "Hidden/PlanetClouds"
 
 				// Scene depth (terrain etc.) and the ocean sphere, which is not in the depth buffer
 				float sceneDepth = SceneEyeDepth(i.uv) * length(i.viewVector) * toCloudUnits;
-				float oceanDepth = oceanRadius01 > 0 ? raySphere(oceanRadius01 * UNITS, camPos, rayDir).x : 3.402823466e+38;
+				// (from under the sea the view leaves the water and never meets it again: the sea stops nothing there)
+				float oceanDepth = oceanRadius01 > 0 && length(camPos) >= oceanRadius01 * UNITS ? raySphere(oceanRadius01 * UNITS, camPos, rayDir).x : 3.402823466e+38;
 				float depth = min(sceneDepth, oceanDepth);
 
 				float2 shellHitInfo = rayShellInfo(camPos, rayDir);

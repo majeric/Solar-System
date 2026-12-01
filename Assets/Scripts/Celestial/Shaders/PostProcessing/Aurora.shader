@@ -204,6 +204,11 @@ Shader "Hidden/Aurora"
 				}
 
 				float dstToOcean = raySphere(planetCentre, oceanRadius, origin, dir).x;
+				// (from under the sea the view leaves the water and never meets it again)
+				if (length(origin - planetCentre) < oceanRadius)
+				{
+					dstToOcean = maxFloat;
+				}
 				tEnd = min(tEnd, min(sceneDepth, dstToOcean));
 				if (tEnd <= tStart)
 				{

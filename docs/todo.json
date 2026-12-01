@@ -8727,6 +8727,16 @@
       "title": "Done",
       "items": [
         {
+          "id": "bug-no-sky-clouds-or-aurora",
+          "title": "No sky, clouds or aurora when looking up from under the sea",
+          "status": "fixed",
+          "project": "humble-abode",
+          "date": "2026-11-30",
+          "updated": "2026-11-30",
+          "completed": "2026-11-30",
+          "body": "Majeric, 2026-11-30: 'The shader doesn't show the sky nor clouds when under water.' Cause: the atmosphere, cloud and aurora passes stop their view at the sea's sphere, which is at distance nought from inside it, so they drew nothing. Fixed: from under the sea the sea stops none of them (Atmosphere.shader, Clouds.shader, Aurora.shader). Both worlds. Compiled, shaders without errors, not seen in play. Under a lake or river the sea's sphere is below the camera, so this was not the cause there. Awaiting Majeric's look"
+        },
+        {
           "id": "perf-workshop-tools-cost",
           "title": "The Planet Workshop's own tools take about 10 ms a frame",
           "status": "fixed",

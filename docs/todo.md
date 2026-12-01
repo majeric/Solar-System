@@ -8995,6 +8995,12 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-11-30: [awaiting your look] **No sky, clouds or aurora when looking up from under the sea** (2026-11-30):
+  Majeric, 2026-11-30: 'The shader doesn't show the sky nor clouds when under water.' Cause: the atmosphere, cloud and
+  aurora passes stop their view at the sea's sphere, which is at distance nought from inside it, so they drew nothing.
+  Fixed: from under the sea the sea stops none of them (Atmosphere.shader, Clouds.shader, Aurora.shader). Both worlds.
+  Compiled, shaders without errors, not seen in play. Under a lake or river the sea's sphere is below the camera, so
+  this was not the cause there. Awaiting Majeric's look
 - 2026-11-29: [awaiting your look] **Dual contouring world: gaps in the ground that move along the landscape as you
   pass** (2026-11-29): Majeric, 2026-11-29, DualContourSolarSystem, on the train: "I've also seen seams migrate along
   the landscape as I passed by... It's these gaps in the geometry." The picture did not reach the agent and no F8

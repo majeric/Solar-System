@@ -173,6 +173,12 @@
 				float3 rayDir = normalize(i.viewVector);
 				
 				float dstToOcean = raySphere(planetCentre, oceanRadius, rayOrigin, rayDir);
+				// From under the sea the view leaves the water and never meets it again: the sea stops nothing, or
+				// there is no sky overhead (the underwater pass is drawn over this one)
+				if (length(rayOrigin - planetCentre) < oceanRadius)
+				{
+					dstToOcean = maxFloat;
+				}
 				float dstToSurface = min(sceneDepth, dstToOcean);
 				if (cloudDepthEnabled > 0) {
 					float cloudOpacity = 1 - tex2Dlod(_CloudTex, float4(i.uv, 0, 0)).a;
