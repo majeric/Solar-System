@@ -41,13 +41,16 @@ public static class SolarpunkShuttleBuilder
 		/// The shuttle Heliopause &gt; Start Places puts on its pad (ShuttleBerth.followsStartPlaces); otherwise it berths
 		/// beside the crew's ship with its iris open
 		public bool FollowsStartPlaces;
+		/// The door's opening (half its width) as a share of its frame's half width: the Small Shuttle's frame is a thin
+		/// ring round a 2.2 m opening
+		public float OpeningShare = 0.6f;
 		public string PrefabPath => $"Assets/Prefabs/{Name}.prefab";
 		public string GraphPath => $"Assets/Ada3D/{Name}.ada3dgraph";
 		public string MeshesPath => $"Assets/Prefabs/{Name}.Baked/{Name} Meshes.asset";
 	}
 
 	public static readonly Model Solarpunk = new Model { Name = "Solarpunk Shuttle", ModelPath = "Assets/Ada3D/Solarpunk Shuttle.ada3d", MassFromLength = true };
-	public static readonly Model Small = new Model { Name = "Small Shuttle", ModelPath = "Assets/Ada3D/Small Shuttle.ada3d", MassFromLength = false, DoorDepth = 0.5f, FollowsStartPlaces = true };
+	public static readonly Model Small = new Model { Name = "Small Shuttle", ModelPath = "Assets/Ada3D/Small Shuttle.ada3d", MassFromLength = false, DoorDepth = 0.5f, FollowsStartPlaces = true, OpeningShare = 0.8f };
 
 	public static string PrefabPath => Solarpunk.PrefabPath;
 	public static string ModelPath => Solarpunk.ModelPath;
@@ -205,7 +208,7 @@ public static class SolarpunkShuttleBuilder
 			// The door, from the hatch's frame (its still part, at the rear): its centre and the opening's half width
 			Bounds frame = hatch.BoundsWhere(p => p.z > hatch.Max.z - model.DoorDepth);
 			Vector3 door = frame.center;
-			float opening = frame.extents.x * 0.6f;
+			float opening = frame.extents.x * model.OpeningShare;
 			float floor = FloorAt(hatch, new Vector3(0, door.y, door.z - 2), door.y - frame.extents.y);
 			log.AppendLine($"door at {toShip(door):F2}, opening {opening * 2:F2} m wide, cabin floor {floor - feet:F2} m up");
 
@@ -220,6 +223,9 @@ public static class SolarpunkShuttleBuilder
 				boxes.Add((side < 0 ? "COL_Transom_Right" : "COL_Transom_Left", new Vector3(side * (opening + outer) / 2, (floor + transomTop) / 2, door.z), new Vector3(outer - opening, transomTop - floor, 0.25f)));
 			}
 			boxes.Add(("COL_Iris", new Vector3(0, (floor + transomTop) / 2, door.z), new Vector3(opening * 2, transomTop - floor, 0.1f)));
+			// The threshold: the cabin floor's slabs stop short of the door and the stair starts behind it, which left a gap
+			// under the open iris (the Small Shuttle, 2026-11-30: "I can't get in and out of it")
+			boxes.Add(("COL_Threshold", new Vector3(0, floor - 0.05f, door.z), new Vector3(opening * 1.2f, 0.1f, 0.34f)));
 			string[] outside = { "Wings", "Fins", "Engines", "Legs" };
 			int[] slices = { 3, 2, 1, 2 };
 			for (int i = 0; i < outside.Length; i++)
@@ -459,10 +465,20 @@ public static class SolarpunkShuttleBuilder
 		List<(string, Vector3, Vector3)> boxes = new List<(string, Vector3, Vector3)>();
 		const float step = 1f;
 		float axis = floor + 0.9f;
-		int n = 0;
-		for (float z0 = hull.Min.z; z0 < end - 0.01f; z0 += step, n++)
+		int n = -1;
+		float z1 = hull.Min.z;
+		while (z1 < end - 0.01f)
 		{
-			float z1 = Mathf.Min(z0 + step, end), zc = (z0 + z1) / 2, depth = z1 - z0;
+			// A slab of a metre, the last taking in what is left when that is under half a metre: a thin last slab sat
+			// in the door's frame, and its rays found the frame's ring as a floor 0.6 m up (the Small Shuttle, 2026-11-30)
+			float z0 = z1;
+			z1 = Mathf.Min(z0 + step, end);
+			if (end - z1 < step / 2)
+			{
+				z1 = end;
+			}
+			n++;
+			float zc = (z0 + z1) / 2, depth = z1 - z0;
 			Vector3 at = new Vector3(0, axis, zc);
 			if (!Skin(hull, at, Vector3.right, out float inX, out float outX) || !Skin(hull, at, Vector3.up, out float inUp, out float outUp) || !Skin(hull, at, Vector3.down, out float inDown, out float outDown))
 			{

@@ -227,7 +227,7 @@ public class PlayerController : GravityObject
 		}
 
 		HandleInput();
-		_spacePressed |= Input.GetKeyDown(KeyCode.Space);
+		_spacePressed |= GameInput.Jump.WasPressedThisFrame();
 
 		// Refuel jetpack
 		if (Time.time - _lastJetpackUseTime > jetpackRefuelDelay)
@@ -247,8 +247,8 @@ public class PlayerController : GravityObject
 		HandleEditorInput();
 
 		// Look input: on the ground the body yaws and the camera pitches (limited); floating free the body turns freely
-		float lookX = Input.GetAxisRaw("Mouse X") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
-		float lookY = Input.GetAxisRaw("Mouse Y") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
+		float lookX = GameInput.Look.x * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
+		float lookY = GameInput.Look.y * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
 		if (_floatingFree)
 		{
 			_floatLook += new Vector2(lookX, lookY);
@@ -267,7 +267,7 @@ public class PlayerController : GravityObject
 
 		// Movement input
 		_isGrounded = IsGrounded();
-		Vector3 input = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+		Vector3 input = new Vector3(GameInput.Axis(GameInput.Left, GameInput.Right), 0, GameInput.Axis(GameInput.Back, GameInput.Forward));
 		_climbInput = input.z;
 		if (scriptedWalk != Vector3.zero)
 		{
@@ -280,13 +280,13 @@ public class PlayerController : GravityObject
 		{
 			// Swim where you're looking (so you can dive by looking down), Space to rise and left Ctrl to sink.
 			// Floating and slowing down come from the water itself (LiquidBody).
-			int vertical = (Input.GetKey(KeyCode.Space) ? 1 : 0) - (Input.GetKey(KeyCode.LeftControl) ? 1 : 0);
+			int vertical = GameInput.Axis(GameInput.Sink, GameInput.Jump);
 			_targetVelocity = (_cam.transform.TransformDirection(input.normalized) + transform.up * vertical * 0.8f) * swimSpeed;
 			_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, vSmoothTime);
 			return;
 		}
 
-		bool running = Input.GetKey(KeyCode.LeftShift);
+		bool running = GameInput.Run.IsPressed();
 		_running = running;
 		_targetVelocity = transform.TransformDirection(input.normalized) * (running ? runSpeed : walkSpeed);
 		_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, _isGrounded ? vSmoothTime : airSmoothTime);
@@ -319,7 +319,7 @@ public class PlayerController : GravityObject
 			// Roll (Q/E) around the view direction while floating free
 			if (_floatingFree)
 			{
-				float roll = scriptedRoll != 0 ? scriptedRoll : (Input.GetKey(KeyCode.Q) ? 1 : 0) - (Input.GetKey(KeyCode.E) ? 1 : 0);
+				float roll = scriptedRoll != 0 ? scriptedRoll : GameInput.Axis(GameInput.FloatRollRight, GameInput.FloatRollLeft);
 				if (roll != 0)
 				{
 					Quaternion rotation = Quaternion.AngleAxis(roll * rollSpeed * Time.fixedDeltaTime, _cam.transform.forward);
@@ -367,7 +367,7 @@ public class PlayerController : GravityObject
 			}
 		}
 
-		if (_usingJetpack && Input.GetKey(KeyCode.Space) && _jetpackFuelPercent > 0)
+		if (_usingJetpack && GameInput.Jump.IsPressed() && _jetpackFuelPercent > 0)
 		{
 			_lastJetpackUseTime = Time.time;
 			_jetpackFuelPercent -= Time.deltaTime / jetpackDuration;
@@ -890,6 +890,10 @@ public class PlayerController : GravityObject
 		return body.GetPointVelocity(point);
 	}
 
+	/// Where IsStep looks for a ledge's face: heights over the feet (m), and across the body (shares of 0.7 of its radius)
+	private static readonly float[] StepProbeHeights = { 0.02f, 0.05f };
+	private static readonly float[] StepProbeSides = { 0, -1, 1 };
+
 	/// The bottom of the capsule, at the physics position (the feet marker isn't reliably placed on every prefab)
 	private Vector3 Bottom => _rb.position + transform.rotation * (_capsule.center - Vector3.up * (_capsule.height * 0.5f));
 
@@ -903,11 +907,30 @@ public class PlayerController : GravityObject
 	{
 		lift = 0;
 		float reach = _capsule.radius + 0.3f;
+		// The ledge's face, looked for low (a lip of a few centimetres) and across the body's width (an edge met at the
+		// side of the capsule), not only straight ahead from the middle 5 cm up: a seam lower than that, or a corner
+		// caught off the middle, was a wall and stopped the astronaut dead (Majeric, 2026-11-30: "Often gets caught on
+		// edge. can we be more forgiving with the player?"). The nearest face found is the ledge
+		Vector3 side = Vector3.Cross(up, across).normalized * (_capsule.radius * 0.7f);
+		bool found = false;
+		RaycastHit face = default;
 		Vector3 bottom = Bottom;
+		foreach (float height in StepProbeHeights)
+		{
+			foreach (float share in StepProbeSides)
+			{
+				Vector3 from = Bottom + side * share;
+				if (Physics.Raycast(from + up * height, -across, out RaycastHit hit, reach, ~0, QueryTriggerInteraction.Ignore) && (!found || hit.distance < face.distance))
+				{
+					face = hit;
+					found = true;
+					bottom = from;
+				}
+			}
+		}
 		// (Both rays ask for the hit: without it, on Humble Abode's cell ground on a slope, the second came back true at
 		// any reach with nothing there, so a stair walked up towards from below was a wall, Majeric, 2026-11-01)
-		if (!Physics.Raycast(bottom + up * 0.05f, -across, out RaycastHit face, reach, ~0, QueryTriggerInteraction.Ignore) ||
-		    Physics.Raycast(bottom + up * (stepHeight + 0.05f), -across, out _, reach, ~0, QueryTriggerInteraction.Ignore))
+		if (!found || Physics.Raycast(bottom + up * (stepHeight + 0.05f), -across, out _, reach, ~0, QueryTriggerInteraction.Ignore))
 		{
 			return false;
 		}
@@ -1027,7 +1050,7 @@ public class PlayerController : GravityObject
 	{
 		if (Application.isEditor && DebugTools.Enabled)
 		{
-			if (Input.GetKeyDown(KeyCode.O))
+			if (GameInput.FreezeAstronaut.WasPressedThisFrame())
 			{
 				Debug.Log("Debug mode: Toggle freeze player");
 				_debugPlayerFrozen = !_debugPlayerFrozen;

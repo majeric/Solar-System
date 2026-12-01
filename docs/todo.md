@@ -2231,6 +2231,20 @@ top. Order is by priority (the user can move anything up). Done items move to th
     canopy. In play: walk up the stair through the iris to the seat (F to fly), and that the colliders (measured off
     the model) don't snag at the door or floor. Its berth: like the Solarpunk Shuttle it berths beside the crew's
     ship, so don't place both in one scene yet.
+  - **test-small-shuttle-door. Small Shuttle: walk in and out through the iris** (2026-11-30): Fixed 2026-11-30
+    (Majeric: 'I can't get in and out of it'): a 0.6 m step of collider stood across the doorway (the cabin's last
+    floor box, 10 cm deep, measured off the iris's frame ring), the door's gap was 1.66 x 1.98 m for a 2 m astronaut
+    (now 2.21 x 2.26 m, the real opening), and there was a 30 cm gap in the floor under the open iris (now a threshold
+    box). Try: open the iris, walk down the stair and back up into the seat; parked and docked. Planet Workshop is
+    enough if the shuttle is there.
+  - **test-player-step-edges. Astronaut: steps over low lips and corners instead of catching** (2026-11-30): Changed
+    2026-11-30 (Majeric: 'the player can't get over edges that easily. Often gets caught on edge'):
+    PlayerController.IsStep looked for a ledge's face with one ray from the middle of the feet 5 cm up, so lips lower
+    than that and edges caught at the side of the body counted as walls. It now looks at 2 and 5 cm, from the middle
+    and both sides; the step height (0.6 m) and the headroom rule are as before. Try: walk over thresholds, kerbs and
+    seams between boxes, and into box corners at an angle; check walls still stop you and you don't hop along them. A
+    change to how the player moves: the physics tests would cover it, if you want one run (about 3 minutes, step and
+    wall tests only).
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [look] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
