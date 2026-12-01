@@ -38,13 +38,16 @@ public static class SolarpunkShuttleBuilder
 		/// How far forward of the tail's last point the hatch's frame reaches (m): its door is the middle of what lies
 		/// there. The Small Shuttle's cabin floor runs to its transom, so its window is the frame's own depth
 		public float DoorDepth = 1.2f;
+		/// The shuttle Heliopause &gt; Start Places puts on its pad (ShuttleBerth.followsStartPlaces); otherwise it berths
+		/// beside the crew's ship with its iris open
+		public bool FollowsStartPlaces;
 		public string PrefabPath => $"Assets/Prefabs/{Name}.prefab";
 		public string GraphPath => $"Assets/Ada3D/{Name}.ada3dgraph";
 		public string MeshesPath => $"Assets/Prefabs/{Name}.Baked/{Name} Meshes.asset";
 	}
 
 	public static readonly Model Solarpunk = new Model { Name = "Solarpunk Shuttle", ModelPath = "Assets/Ada3D/Solarpunk Shuttle.ada3d", MassFromLength = true };
-	public static readonly Model Small = new Model { Name = "Small Shuttle", ModelPath = "Assets/Ada3D/Small Shuttle.ada3d", MassFromLength = false, DoorDepth = 0.5f };
+	public static readonly Model Small = new Model { Name = "Small Shuttle", ModelPath = "Assets/Ada3D/Small Shuttle.ada3d", MassFromLength = false, DoorDepth = 0.5f, FollowsStartPlaces = true };
 
 	public static string PrefabPath => Solarpunk.PrefabPath;
 	public static string ModelPath => Solarpunk.ModelPath;
@@ -181,9 +184,10 @@ public static class SolarpunkShuttleBuilder
 				EditorUtility.CopySerialized(jalopy.GetComponent<OrbitTeleport>(), jump);
 			}
 			ShuttleBerth berth = root.AddComponent<ShuttleBerth>();
-			// Not the shuttle Start Places puts on a pad: this one always berths beside the crew's ship, iris open
-			berth.followsStartPlaces = false;
-			berth.openOnBerth = true;
+			// The Solarpunk Shuttle always berths beside the crew's ship, iris open; the Small Shuttle is the one Start
+			// Places puts on its pad, as the first shuttle was
+			berth.followsStartPlaces = model.FollowsStartPlaces;
+			berth.openOnBerth = !model.FollowsStartPlaces;
 
 			// The model, turned to face forward and stood on its feet
 			GameObject drawn = Child(root, model.Name + " Model", new Vector3(0, -feet, 0));
@@ -342,6 +346,108 @@ public static class SolarpunkShuttleBuilder
 		shuttle.transform.SetPositionAndRotation(jalopy.position + jalopy.right * offset, jalopy.rotation);
 		EditorSceneManager.MarkSceneDirty(shuttle.scene);
 		return $"{model.Name} placed {Mathf.Abs(offset)} m to the jalopy's {(offset < 0 ? "left" : "right")} in {shuttle.scene.name}";
+	}
+
+	/// Swaps every first shuttle (ShuttleBuilder's prefab) in the open scene for the Small Shuttle (Majeric, 2026-11-30:
+	/// "replace the smaller shuttle in the scenes with the new one"): same parent, place, turn and order, and anything in
+	/// the scene that pointed at the old one's Ship, Rigidbody, ShuttleBerth, GameObject or Transform points at the new
+	/// one's. The scene is marked changed, not saved. The old one's prefab overrides are listed, not carried over
+	[MenuItem("Tools/Small Shuttle/Replace the first shuttle in the open scene")]
+	public static void ReplaceFromMenu() => Debug.Log(ReplaceFirstShuttle());
+
+	public static string ReplaceFirstShuttle()
+	{
+		GameObject oldPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShuttleBuilder.PrefabPath);
+		GameObject newPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Small.PrefabPath);
+		UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+		StringBuilder log = new StringBuilder();
+		List<GameObject> olds = new List<GameObject>();
+		foreach (Ship ship in Object.FindObjectsByType<Ship>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		{
+			if (ship.gameObject.scene == scene && PrefabUtility.GetCorrespondingObjectFromSource(ship.gameObject) == oldPrefab && PrefabUtility.IsOutermostPrefabInstanceRoot(ship.gameObject))
+			{
+				olds.Add(ship.gameObject);
+			}
+		}
+		foreach (GameObject old in olds)
+		{
+			Transform from = old.transform;
+			GameObject made = (GameObject)PrefabUtility.InstantiatePrefab(newPrefab, scene);
+			Undo.RegisterCreatedObjectUndo(made, "Replace the first shuttle");
+			made.transform.SetParent(from.parent, false);
+			made.transform.SetLocalPositionAndRotation(from.localPosition, from.localRotation);
+			made.transform.SetSiblingIndex(from.GetSiblingIndex());
+			made.SetActive(old.activeSelf);
+			foreach (PropertyModification change in PrefabUtility.GetPropertyModifications(old) ?? new PropertyModification[0])
+			{
+				// The root's place and turn, its name and whether it's on are taken across above
+				bool rootPlace = change.target == oldPrefab.transform && change.propertyPath.StartsWith("m_Local");
+				if (rootPlace || change.propertyPath == "m_Name" || change.propertyPath == "m_IsActive")
+				{
+					continue;
+				}
+				log.AppendLine($"  not carried over: {(change.target ? change.target.name + "." + change.target.GetType().Name : "?")} {change.propertyPath} = {change.value}{(change.objectReference ? " " + change.objectReference.name : "")}");
+			}
+
+			// What pointed at the old shuttle now points at the new one, by kind
+			Dictionary<Object, Object> swap = new Dictionary<Object, Object> { { old, made }, { from, made.transform } };
+			foreach (System.Type kind in new[] { typeof(Ship), typeof(Rigidbody), typeof(ShuttleBerth) })
+			{
+				if (old.GetComponent(kind) && made.GetComponent(kind))
+				{
+					swap[old.GetComponent(kind)] = made.GetComponent(kind);
+				}
+			}
+			HashSet<Object> inside = new HashSet<Object>();
+			foreach (Component c in old.GetComponentsInChildren<Component>(true))
+			{
+				inside.Add(c);
+				inside.Add(c.gameObject);
+			}
+			foreach (GameObject root in scene.GetRootGameObjects())
+			{
+				foreach (Component c in root.GetComponentsInChildren<Component>(true))
+				{
+					if (!c || inside.Contains(c) || c.transform.IsChildOf(made.transform))
+					{
+						continue;
+					}
+					SerializedObject so = new SerializedObject(c);
+					SerializedProperty p = so.GetIterator();
+					bool changed = false;
+					while (p.Next(true))
+					{
+						if (p.propertyType != SerializedPropertyType.ObjectReference || !p.objectReferenceValue || !inside.Contains(p.objectReferenceValue))
+						{
+							continue;
+						}
+						if (swap.TryGetValue(p.objectReferenceValue, out Object to))
+						{
+							p.objectReferenceValue = to;
+							changed = true;
+							log.AppendLine($"  {c.name}.{c.GetType().Name}.{p.propertyPath} now points at the Small Shuttle");
+						}
+						else
+						{
+							log.AppendLine($"  {c.name}.{c.GetType().Name}.{p.propertyPath} pointed inside the old shuttle ({p.objectReferenceValue.name}): left empty");
+							p.objectReferenceValue = null;
+							changed = true;
+						}
+					}
+					if (changed)
+					{
+						so.ApplyModifiedProperties();
+					}
+				}
+			}
+			log.Insert(0, $"replaced {old.name} at {from.position:F1} with {made.name}" + System.Environment.NewLine);
+			Undo.DestroyObjectImmediate(old);
+		}
+		if (olds.Count > 0)
+		{
+			EditorSceneManager.MarkSceneDirty(scene);
+		}
+		return olds.Count == 0 ? $"no first shuttle in {scene.path}" : log.ToString();
 	}
 
 	/// The hull as a shell you walk inside: slab by slab along its length, rays out from the cabin's middle find the
