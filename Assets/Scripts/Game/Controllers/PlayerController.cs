@@ -111,6 +111,9 @@ public class PlayerController : GravityObject
 	// the one at the contact is a step old (a followed ship's hull changes speed by metres a second between steps)
 	private readonly Rigidbody[] _wallBodies = new Rigidbody[MaxWallContacts];
 	private readonly Vector3[] _wallPoints = new Vector3[MaxWallContacts];
+	// ... and, for logStepFailures, the collider touched and how high over the feet
+	private readonly Collider[] _wallColliders = new Collider[MaxWallContacts];
+	private readonly float[] _wallHeights = new float[MaxWallContacts];
 	// The vehicle last touched (the ship, a monorail car): floating in its cabin, speeds are measured against it, not
 	// against the planet below, which moves at hundreds of metres a second relative to a ship in orbit
 	private Rigidbody _vehicle;
@@ -127,6 +130,11 @@ public class PlayerController : GravityObject
 	/// Whether debugContacts is kept: the test suites turn it on (PhysicsTests.Run, NetworkTests.Run); a domain reload
 	/// turns it off again
 	public static bool TraceContacts;
+	/// Logs each wall the astronaut walks into and isn't stepped over, and why, at most once a second per collider
+	/// (Majeric, 2026-12-01: "add logging for the player for those types of step over collisions so we can check why
+	/// they are failing")
+	[Header("Debug")] public bool logStepFailures = true;
+	private readonly System.Collections.Generic.Dictionary<Collider, float> _stepLogged = new System.Collections.Generic.Dictionary<Collider, float>();
 	/// For the physics tests: a world-space direction to walk in, used instead of the keys while it is set
 	[System.NonSerialized] public Vector3 scriptedWalk;
 	/// For the physics tests: a roll to hold (1 as Q, -1 as E), used instead of the keys while it is set
@@ -823,6 +831,10 @@ public class PlayerController : GravityObject
 					lift = Mathf.Max(lift, needed);
 					continue;
 				}
+				if (!allowSteps)
+				{
+					LogStepFailure(i, up, _swimming ? "swimming: steps aren't tried" : "not grounded: steps aren't tried");
+				}
 
 				if (into < worst)
 				{
@@ -865,6 +877,10 @@ public class PlayerController : GravityObject
 			float into = Vector3.Dot(v - wall, across);
 			if (into < 0 && !(justLeft && StepOver(i, across, up, out _)))
 			{
+				if (!justLeft)
+				{
+					LogStepFailure(i, up, $"in the air {Time.time - _lastFootContactTime:F2} s: past the 0.25 s grace");
+				}
 				v -= across * into;
 			}
 		}
@@ -877,13 +893,35 @@ public class PlayerController : GravityObject
 	{
 		if (_stepLifts[i] == Untested)
 		{
-			_stepLifts[i] = IsStep(across, up, out float found) ? found : NotStep;
+			_stepLifts[i] = IsStep(across, up, out float found, out string why) ? found : NotStep;
+			if (_stepLifts[i] == NotStep)
+			{
+				LogStepFailure(i, up, why);
+			}
 		}
 		lift = Mathf.Max(0, _stepLifts[i]);
 		return _stepLifts[i] != NotStep;
 	}
 
 	private const float Untested = -2, NotStep = -1;
+
+	/// One line for a wall that stopped the astronaut: what it is, where it was touched, and why it wasn't stepped over
+	private void LogStepFailure(int i, Vector3 up, string why)
+	{
+		Collider c = _wallColliders[i];
+		if (!logStepFailures || !c)
+		{
+			return;
+		}
+		if (_stepLogged.TryGetValue(c, out float last) && Time.time - last < 1f)
+		{
+			return;
+		}
+		_stepLogged[c] = Time.time;
+		string path = c.transform.parent ? $"{c.transform.parent.name}/{c.name}" : c.name;
+		float tilt = Mathf.Acos(Mathf.Clamp(Vector3.Dot(_wallNormals[i], up), -1, 1)) * Mathf.Rad2Deg;
+		Debug.Log($"[Step] stopped by {path} ({c.GetType().Name}), touched {_wallHeights[i]:F3} m over the feet, its face {tilt:F0} deg from up: {why}", c);
+	}
 	private readonly float[] _stepLifts = new float[MaxWallContacts];
 
 	private const float VehicleReach = 30;
@@ -935,9 +973,10 @@ public class PlayerController : GravityObject
 	/// (Majeric, 2026-12-01: "The player still gets caught on a lot. You need to fix the player"; "Make the player more
 	/// forgiving"). The engine's contact point isn't used: on fast-moving ground it is reported where the ground was a
 	/// step ago
-	private bool IsStep(Vector3 across, Vector3 up, out float lift)
+	private bool IsStep(Vector3 across, Vector3 up, out float lift, out string why)
 	{
 		lift = 0;
+		why = "";
 		float radius = _capsule.radius * 0.95f;
 		float half = Mathf.Max(0, _capsule.height * 0.5f - _capsule.radius);
 		Vector3 centre = _rb.position + transform.rotation * _capsule.center;
@@ -953,14 +992,16 @@ public class PlayerController : GravityObject
 		}
 		if (room < StepClearance)
 		{
+			why = $"no headroom: {roof.collider.name} {room:F3} m overhead";
 			return false;
 		}
 
 		// Lifted, a little forward: a wall taller than the lift is still there
 		Vector3 raised = up * room;
 		Vector3 forward = -across;
-		if (Physics.CapsuleCast(low + raised, high + raised, radius, forward, out _, StepAhead, ~0, QueryTriggerInteraction.Ignore))
+		if (Physics.CapsuleCast(low + raised, high + raised, radius, forward, out RaycastHit ahead, StepAhead, ~0, QueryTriggerInteraction.Ignore))
 		{
+			why = $"a wall ahead when lifted {room:F2} m: {ahead.collider.name} at {ahead.distance:F3} m, {Vector3.Dot(ahead.point - Bottom, up):F2} m over the feet";
 			return false;
 		}
 
@@ -969,12 +1010,14 @@ public class PlayerController : GravityObject
 		Vector3 moved = raised + forward * StepAhead;
 		if (!Physics.CapsuleCast(low + moved, high + moved, radius, -up, out RaycastHit ground, room + 0.3f, ~0, QueryTriggerInteraction.Ignore))
 		{
+			why = $"no ground within {room + 0.3f:F2} m below, {StepAhead} m ahead";
 			return false;
 		}
 		float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
 		if (Vector3.Dot(ground.normal, up) < minUp &&
 		    !(Physics.Raycast(ground.point + up * 0.1f, -up, out RaycastHit face, 0.2f, ~0, QueryTriggerInteraction.Ignore) && Vector3.Dot(face.normal, up) >= minUp))
 		{
+			why = $"ground ahead too steep: {ground.collider.name} {Mathf.Acos(Mathf.Clamp(Vector3.Dot(ground.normal, up), -1, 1)) * Mathf.Rad2Deg:F0} deg";
 			return false;
 		}
 
@@ -1063,6 +1106,8 @@ public class PlayerController : GravityObject
 				_wallVelocities[_wallCount] = collision.rigidbody ? VelocityOf(collision.rigidbody, contact.point)
 					: _referenceBody ? _referenceBody.VelocityAt(contact.point) : Vector3.zero;
 				_wallBodies[_wallCount] = collision.rigidbody;
+				_wallColliders[_wallCount] = collision.collider;
+				_wallHeights[_wallCount] = Vector3.Dot(contact.point - Bottom, up);
 				_wallPoints[_wallCount] = collision.rigidbody ? Quaternion.Inverse(collision.rigidbody.rotation) * (contact.point - collision.rigidbody.position) : Vector3.zero;
 				_wallCount++;
 			}
