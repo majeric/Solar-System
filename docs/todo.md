@@ -3329,7 +3329,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   > Small Shuttle > Build the prefab (SolarpunkShuttleBuilder.Small: colliders measured off the model, the jalopy's
   mass); Tools > Small Shuttle > Place in the open scene puts it 30 m right of the crew's ship. The first shuttle
   (Shuttle.prefab) is untouched and still the one the game places. Manifold: every part closed but the glass's very
-  front (12 open edges, against the first shuttle's 954). Awaiting Majeric's look
+  front (12 open edges, against the first shuttle's 954). Awaiting Majeric's look 2026-11-30: swapped in for the first
+  shuttle in DualContourSolarSystem and LargeSolarSystem (Majeric: 'replace the smaller shuttle in the scenes with the
+  new one'); it is now the Start Places shuttle.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

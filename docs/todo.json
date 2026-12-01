@@ -5193,7 +5193,14 @@
           "project": "flight",
           "requestedBy": "Majeric",
           "date": "2026-11-30",
-          "body": "Majeric, 2026-11-30: 'create a version of the smaller shuttle that looks more like the larger shuttle by using some of the same geometry strategies ... I want it to remain the same size and scale as the smaller 1 man ship.' Built: Assets/Ada3D/Small Shuttle.ada3d, written by tools/small-shuttle-ada3d.py from the Solarpunk Shuttle's graph and drawn to ShuttleGraph's numbers (7.2 m hull, 3.1 m wide, axis 1.45 m up, 2.2 m iris on the transom, cabin floor 0.75 m up, one seat): a hull lofted through smoothed rings with the canopy bubble and the iris trimmed out of it, both thickened (no back faces, the glass meets the hull on one line), lofted wings and fins with light tubes, the large one's engines, three legs, iris and fold-out stair. Baked to Assets/Prefabs/Small Shuttle.prefab by Tools > Small Shuttle > Build the prefab (SolarpunkShuttleBuilder.Small: colliders measured off the model, the jalopy's mass); Tools > Small Shuttle > Place in the open scene puts it 30 m right of the crew's ship. The first shuttle (Shuttle.prefab) is untouched and still the one the game places. Manifold: every part closed but the glass's very front (12 open edges, against the first shuttle's 954). Awaiting Majeric's look"
+          "updated": "2026-11-30",
+          "body": "Majeric, 2026-11-30: 'create a version of the smaller shuttle that looks more like the larger shuttle by using some of the same geometry strategies ... I want it to remain the same size and scale as the smaller 1 man ship.' Built: Assets/Ada3D/Small Shuttle.ada3d, written by tools/small-shuttle-ada3d.py from the Solarpunk Shuttle's graph and drawn to ShuttleGraph's numbers (7.2 m hull, 3.1 m wide, axis 1.45 m up, 2.2 m iris on the transom, cabin floor 0.75 m up, one seat): a hull lofted through smoothed rings with the canopy bubble and the iris trimmed out of it, both thickened (no back faces, the glass meets the hull on one line), lofted wings and fins with light tubes, the large one's engines, three legs, iris and fold-out stair. Baked to Assets/Prefabs/Small Shuttle.prefab by Tools > Small Shuttle > Build the prefab (SolarpunkShuttleBuilder.Small: colliders measured off the model, the jalopy's mass); Tools > Small Shuttle > Place in the open scene puts it 30 m right of the crew's ship. The first shuttle (Shuttle.prefab) is untouched and still the one the game places. Manifold: every part closed but the glass's very front (12 open edges, against the first shuttle's 954). Awaiting Majeric's look",
+          "notes": [
+            {
+              "date": "2026-11-30",
+              "text": "2026-11-30: swapped in for the first shuttle in DualContourSolarSystem and LargeSolarSystem (Majeric: 'replace the smaller shuttle in the scenes with the new one'); it is now the Start Places shuttle."
+            }
+          ]
         }
       ]
     },
