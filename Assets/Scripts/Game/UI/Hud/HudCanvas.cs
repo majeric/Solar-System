@@ -338,12 +338,14 @@ public class HudCanvas : MonoBehaviour
 	}
 
 	// ---------------------------------------------------------------- painting (called by HudSurface)
-	internal void Paint(Painter2D painter)
+	internal void Paint(MeshGenerationContext context)
 	{
 		if (_primitives.Count == 0)
 		{
 			return;
 		}
+
+		Painter2D painter = context.painter2D;
 
 		painter.lineJoin = LineJoin.Round;
 		painter.lineCap = LineCap.Round;
@@ -351,18 +353,18 @@ public class HudCanvas : MonoBehaviour
 		// The glow: two faint, wide strokes under every line, the wider fainter
 		if (glowStrength > 0 && glowRadius > 0)
 		{
-			StrokePass(painter, glowRadius * 2, glowStrength * 0.16f, false);
-			StrokePass(painter, glowRadius, glowStrength * 0.3f, false);
+			StrokePass(context, painter, glowRadius * 2, glowStrength * 0.16f, false);
+			StrokePass(context, painter, glowRadius, glowStrength * 0.3f, false);
 		}
 
 		// Then the panels' fills and the crisp lines, in the order they were drawn
-		StrokePass(painter, 0, 1, true);
+		StrokePass(context, painter, 0, 1, true);
 	}
 
 	/// Strokes every line and arc, widened and faded for the glow. Consecutive primitives of one colour and width go in
 	/// one path, and a line starting where the last ended continues it (so a bracket's corner is joined, not capped).
 	/// The core pass also fills the panels, in order.
-	private void StrokePass(Painter2D painter, float extraWidth, float alphaScale, bool core)
+	private void StrokePass(MeshGenerationContext context, Painter2D painter, float extraWidth, float alphaScale, bool core)
 	{
 		bool open = false;
 		Color colour = Color.clear;
@@ -384,7 +386,7 @@ public class HudCanvas : MonoBehaviour
 					open = false;
 				}
 
-				FillRect(painter, p);
+				FillRect(context, p);
 				continue;
 			}
 
@@ -449,18 +451,27 @@ public class HudCanvas : MonoBehaviour
 		}
 	}
 
-	private void FillRect(Painter2D painter, Primitive p)
+	private static readonly ushort[] QuadIndices = { 0, 1, 2, 2, 3, 0 };
+
+	/// A panel's fill as two triangles of its own. Through the painter's Fill each rectangle went to the shape
+	/// tessellator, every frame: about 4.6 ms of a 22 ms frame in the shuttle's seat (profiled 2026-11-30)
+	private void FillRect(MeshGenerationContext context, Primitive p)
 	{
-		Vector2 min = Flip(p.a);
-		Vector2 max = Flip(p.b);
-		painter.fillColor = p.colour;
-		painter.BeginPath();
-		painter.MoveTo(min);
-		painter.LineTo(new Vector2(max.x, min.y));
-		painter.LineTo(max);
-		painter.LineTo(new Vector2(min.x, max.y));
-		painter.ClosePath();
-		painter.Fill();
+		Vector2 a = Flip(p.a);
+		Vector2 b = Flip(p.b);
+		float left = Mathf.Min(a.x, b.x), right = Mathf.Max(a.x, b.x);
+		float top = Mathf.Min(a.y, b.y), bottom = Mathf.Max(a.y, b.y);
+		if (right - left <= 0 || bottom - top <= 0)
+		{
+			return;
+		}
+		Color32 tint = p.colour;
+		MeshWriteData mesh = context.Allocate(4, 6);
+		mesh.SetNextVertex(new Vertex { position = new Vector3(left, top, Vertex.nearZ), tint = tint });
+		mesh.SetNextVertex(new Vertex { position = new Vector3(right, top, Vertex.nearZ), tint = tint });
+		mesh.SetNextVertex(new Vertex { position = new Vector3(right, bottom, Vertex.nearZ), tint = tint });
+		mesh.SetNextVertex(new Vertex { position = new Vector3(left, bottom, Vertex.nearZ), tint = tint });
+		mesh.SetAllIndices(QuadIndices);
 	}
 
 	/// Canvas (y up from the bottom) to panel (y down from the top)

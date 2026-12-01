@@ -22,7 +22,7 @@ public partial class HudSurface : VisualElement
 	{
 		if (source)
 		{
-			source.Paint(context.painter2D);
+			source.Paint(context);
 		}
 	}
 }

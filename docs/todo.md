@@ -5077,6 +5077,19 @@ The editor tools, the test suites, the to-do window, tidying.
   kept 724 cells where the other kept 1018, and 41 s after stopping was still building with 6 cells' edges waiting
   (the other run settled in 4 s). Not known whether FrameBudget.FromSpare off has a part in it or it is chance in the
   flight. Snapshots/workshop-measure-fixed.txt has the run.
+- **Frame rate in the dual contouring solar system scene: about 20 ms on foot at the pad, 22 ms in a shuttle's seat**
+  [bug] [high priority] (2026-11-30): Majeric, 2026-11-30: 'Somewhere in the last day's commits the framerate has
+  taken a nosedive'; 'when I'm in the small shuttle, the framerate drops significantly', even sitting still. Measured
+  2026-11-30 (two profiles, 300 frames each, at the start pad): on foot 20.1 ms, seated in the Solarpunk Shuttle 22.0
+  ms; the scene made 52 fps there on 2026-11-29, so no dive shown at the pad. Both workshops are fine (Planet Workshop
+  8.2 ms at cell 1279 against 7.6 that afternoon; the dual contouring workshop 6.4 ms), and the stars cost nothing
+  measurable. Where the pad's frame goes: drawing on the main thread about 10 ms (1,400 draws, 436 set-passes, 458
+  shadow casters, LayoutTiles.Draw 2 ms), physics 2 to 3 ms a step at two steps a frame, the helmet display. Fixed:
+  the display's panel fills went through the shape tessellator every frame (7.1 ms of the display's repaint in the
+  seat, 2.1 ms after; HudCanvas.FillRect as plain quads), though the whole frame did not get shorter by it in the one
+  run after. Also seen: EndlessManager.LateUpdate 1.7 ms with 400 raycasts a frame in the seat, ShipLights.Update 1
+  ms, 200 KB of garbage a frame on foot. Not found: a cause in the last day's commits; needs Majeric's snapshot in the
+  shuttle when it is slow. Profiles: Temp/frameprofile-dc-solar.txt, -dc-shuttle.txt, -dc-shuttle-after.txt
 
 ## Backlog: retired, won't do
 
