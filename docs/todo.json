@@ -7718,6 +7718,14 @@
           "project": "planets",
           "date": "2026-12-01",
           "body": "Majeric, 2026-12-01: stopped on the stair and at thresholds, jumped through the dome, glass too reflective, both Solarpunk shuttles leave a gap at the airlock to fall through. Found (edit-mode capsule scan of every floor, at the station's real distance from the planet) and fixed: the stair's ramp began 10 cm under the landing, whose edge stood 4 cm into the astronaut (ramp now flush through the nosings); the stair's rail collider was a 7.7 m upright wall beside and under the stair (now slopes with the rail); domes and vaults had only a box inside (their glass is now their collider, a box the cap); station glass gloss 0.95 to 0.6. Airlock: the collar met every ship 1.05 m aft of its door (the crew ship's porch) and with its floor at the crew ship's height; the shuttles end 0.17 m aft of the door with floors 0.12 and 0.34 m lower, so a gap was left. Ships now carry dockLatchOffset and doorFloorBelow (the shuttle builder sets them; both prefabs rebuilt, the Solarpunk Shuttle also gaining its threshold). Awaiting Majeric's look."
+        },
+        {
+          "id": "small-shuttle-seat-block",
+          "title": "Small Shuttle: an unseen knee-high block across the cabin",
+          "status": "fixed",
+          "project": "flight",
+          "date": "2026-12-01",
+          "body": "Majeric, 2026-12-01, caught in the docked Small Shuttle: the cabin's floor collider for the slice by the pilot's seat stood 1.64 m high (the floor is 0.75 m): the prefab builder took the seat, found by a ray from 0.9 m up, for floor across the cabin's width. Majeric: 'I think we should just remove the colliders for the chair.' The builder now takes a part's surface as floor only within 0.3 m of the cabin's floor at the door (or the hull's, if higher): the seat has no collider. Both shuttle prefabs rebuilt; the Small Shuttle's floor is 0.75 m all along, the Solarpunk Shuttle's as before. Awaiting Majeric's look."
         }
       ]
     },

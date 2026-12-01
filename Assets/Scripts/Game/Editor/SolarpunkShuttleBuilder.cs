@@ -496,7 +496,13 @@ public static class SolarpunkShuttleBuilder
 				continue;
 			}
 			float bottom = axis - outDown;
-			float top = Mathf.Max(axis - inDown, Mathf.Max(FloorAt(hatch, new Vector3(1, axis, zc), floor), FloorAt(cockpit, new Vector3(1, axis, zc), floor)));
+			// The hatch's and the cockpit's own floors raise the slab where they lie near the cabin's floor (at the door) or
+			// the hull's, whichever is higher, not what stands on them: from 0.9 m up a ray found the pilot's seat, and a
+			// slab 0.9 m high stood across the Small Shuttle's cabin, unseen, and caught the astronaut (Majeric,
+			// 2026-12-01: "tell me what I'm caught on"; "I think we should just remove the colliders for the chair")
+			float hullFloor = axis - inDown;
+			float level = Mathf.Max(hullFloor, floor);
+			float top = Mathf.Max(hullFloor, Mathf.Max(FloorNear(hatch, new Vector3(1, axis, zc), level), FloorNear(cockpit, new Vector3(1, axis, zc), level)));
 			float roof = axis + inUp;
 			boxes.Add(($"COL_Floor_{n}", new Vector3(0, (bottom + top) / 2, zc), new Vector3(inX * 2, top - bottom, depth)));
 			boxes.Add(($"COL_Roof_{n}", new Vector3(0, (roof + axis + outUp) / 2, zc), new Vector3(inX * 2, axis + outUp - roof, depth)));
@@ -516,6 +522,17 @@ public static class SolarpunkShuttleBuilder
 		outside = hits.Count > 1 ? hits[1] : inside + 0.15f;
 		return hits.Count > 0;
 	}
+
+	/// The first surface straight down from a point if it lies near the floor given (at most RaisedFloor over it), else
+	/// that floor: furniture standing higher isn't floor
+	private static float FloorNear(Piece piece, Vector3 from, float floor)
+	{
+		float found = FloorAt(piece, from, floor);
+		return found - floor <= RaisedFloor ? found : floor;
+	}
+
+	/// How far over the hull's floor a part's own floor may stand and still be floor (m): a step, not a seat
+	private const float RaisedFloor = 0.3f;
 
 	/// The first surface straight down from a point, or the fallback where there is none
 	private static float FloorAt(Piece piece, Vector3 from, float fallback)

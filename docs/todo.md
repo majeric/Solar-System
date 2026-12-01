@@ -4240,6 +4240,13 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   the Solarpunk Shuttle has 6 open, 33, 66 the same way. Sinking the bubble's tip into the nose made it worse (17
   open). Ada3D's Trim notes suggest cutting the glass from the hull with Keep Inside for an exact fit, but that makes
   the glass flush, not a bubble. Not seen as a hole in the pictures.
+- **Small Shuttle: an unseen knee-high block across the cabin** [fixed] (2026-12-01): Majeric, 2026-12-01, caught in
+  the docked Small Shuttle: the cabin's floor collider for the slice by the pilot's seat stood 1.64 m high (the floor
+  is 0.75 m): the prefab builder took the seat, found by a ray from 0.9 m up, for floor across the cabin's width.
+  Majeric: 'I think we should just remove the colliders for the chair.' The builder now takes a part's surface as
+  floor only within 0.3 m of the cabin's floor at the door (or the hull's, if higher): the seat has no collider. Both
+  shuttle prefabs rebuilt; the Small Shuttle's floor is 0.75 m all along, the Solarpunk Shuttle's as before. Awaiting
+  Majeric's look.
 
 ### Multiplayer
 
