@@ -197,7 +197,8 @@ public class Hud : MonoBehaviour
 				ShowEvent($"Rescued a cat from {CatRescue.LastRescue}  ({CatRescue.Rescued} of {CatRescue.Total})", 5);
 			}
 		}
-		if (GameInput.HideHud.WasPressedThisFrame())
+		// (not while a snapshot's note or a cell's number is being typed: the letter in a note hid the display for good)
+		if (GameInput.HideHud.WasPressedThisFrame() && !PlanetWorkshop.KeysHeld)
 		{
 			_visible = !_visible;
 		}

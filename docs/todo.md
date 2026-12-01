@@ -4833,6 +4833,11 @@ The frontend, the HUD, music and sound.
   in full daylight the box read 'sunrise in 2:22'; the night before, with the sun at -0.72, it read 'sunset in 1:22'.
   Either the two words are swapped or it is worked out for somewhere other than where the camera is held (the ship was
   1.5 Mm away). Not looked into
+- **Helmet display stays hidden after a snapshot** [fixed] (Majeric, 2026-12-01): Majeric, 2026-12-01: 'when you take
+  a snapshot. The hud is hidden but it never returns.' Cause: while a snapshot's note is typed, each letter h also
+  pressed the hide-display key (H), so a note with an odd number of them left the display hidden. Hud.Update now
+  ignores the key while a note or a cell's number is being typed (PlanetWorkshop.KeysHeld). Compiled, not played;
+  awaiting Majeric's look
 
 ### Tools, tests and housekeeping
 
@@ -5143,8 +5148,8 @@ The editor tools, the test suites, the to-do window, tidying.
   (the other run settled in 4 s). Not known whether FrameBudget.FromSpare off has a part in it or it is chance in the
   flight. Snapshots/workshop-measure-fixed.txt has the run.
 - **Frame rate in the dual contouring solar system scene: about 20 ms on foot at the pad, 22 ms in a shuttle's seat**
-  [bug] [high priority] (2026-11-30): Majeric, 2026-11-30: 'Somewhere in the last day's commits the framerate has
-  taken a nosedive'; 'when I'm in the small shuttle, the framerate drops significantly', even sitting still. Measured
+  [bug] [low priority] (2026-11-30): Majeric, 2026-11-30: 'Somewhere in the last day's commits the framerate has taken
+  a nosedive'; 'when I'm in the small shuttle, the framerate drops significantly', even sitting still. Measured
   2026-11-30 (two profiles, 300 frames each, at the start pad): on foot 20.1 ms, seated in the Solarpunk Shuttle 22.0
   ms; the scene made 52 fps there on 2026-11-29, so no dive shown at the pad. Both workshops are fine (Planet Workshop
   8.2 ms at cell 1279 against 7.6 that afternoon; the dual contouring workshop 6.4 ms), and the stars cost nothing
@@ -5154,7 +5159,8 @@ The editor tools, the test suites, the to-do window, tidying.
   seat, 2.1 ms after; HudCanvas.FillRect as plain quads), though the whole frame did not get shorter by it in the one
   run after. Also seen: EndlessManager.LateUpdate 1.7 ms with 400 raycasts a frame in the seat, ShipLights.Update 1
   ms, 200 KB of garbage a frame on foot. Not found: a cause in the last day's commits; needs Majeric's snapshot in the
-  shuttle when it is slow. Profiles: Temp/frameprofile-dc-solar.txt, -dc-shuttle.txt, -dc-shuttle-after.txt
+  shuttle when it is slow. Profiles: Temp/frameprofile-dc-solar.txt, -dc-shuttle.txt, -dc-shuttle-after.txt Majeric,
+  2026-11-30: 'I think it might have been a hiccup. Ignore it for now.' Set aside unless it comes back.
 
 ## Backlog: retired, won't do
 
