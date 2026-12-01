@@ -2636,6 +2636,19 @@ top. Order is by priority (the user can move anything up). Done items move to th
     km (month about 37 min) to clear it. Look that the elevator's top stays clear of the moon over a few months, the
     moon holds its orbit, the dock still holds the ship, and whether the longer ride feels right. Planet Workshop and
     NetworkTest scenes still have a 600 s day. Not played. Awaiting Majeric's look
+  - **test-dreamcatcher. Dreamcatcher: fly to it, dock, explore** (2026-12-01): LargeSolarSystem (needs Sleeping
+    Giant, the ship and the astronaut: the workshops can't show it). Lock 'Dreamcatcher' in navigation (or test site
+    dreamcatcher-dock), dock tail-first with V as at the elevator, walk every room on both decks: look for floors you
+    catch on at doorways and the stair, walls you pass through, cloud or haze drawn inside rooms. From the observatory
+    (east, glass floor) and the sounding room (works deck, glass floor): can you see the cloud layers, and is 0.96 R
+    the right height (Dreamcatcher.heightInRadii)? Stay for nightfall (8 min day): flood lights should light the cloud
+    round the station and the great envelope. Note: the station floor moves at ~380 m/s with the planet's turn, faster
+    than anything walked on before; watch for jitter. About 10 min.
+  - **test-docking-hold-general. Docking view holds the ship against any pull** (2026-12-01): Ship: in the docking
+    view by a port the thrusters now hold against the station's pull at full strength (was capped at the docking
+    thrust); settling stays gentle (Majeric: 'hold the pull if you apply it as a general solution'). At the elevator
+    dock it should feel as before; at Dreamcatcher (~6 m/s2 pull) the ship should hang still with the keys up. About 3
+    min.
 
 - *Humble Abode:* **A separate intersection generator that tells the line generators how to arrive** [now] [high
   priority] (Majeric, 2026-11-11): Majeric, 2026-11-11: 'I need to creat a seperat generator that is responsable for
@@ -3346,6 +3359,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
   front (12 open edges, against the first shuttle's 954). Awaiting Majeric's look 2026-11-30: swapped in for the first
   shuttle in DualContourSolarSystem and LargeSolarSystem (Majeric: 'replace the smaller shuttle in the scenes with the
   new one'); it is now the Start Places shuttle.
+
+- *Planets and the solar system:* **Dreamcatcher: an explorable station floating in Sleeping Giant's clouds** [look]
+  (Majeric, 2026-12-01): Majeric (2026-11-30): an enclosed station in Sleeping Giant's upper atmosphere, docked like
+  the space elevator, several rooms, balloon-like lift, an observatory with glass walls over the visible layers;
+  later: two levels (solarpunk housing above, industrial below), inside the upper deck, flood lights showing the
+  atmosphere at night, starting on the day side. Built in code at load (Game/Dreamcatcher, as SpaceElevator is) at
+  0.96 R on the equator, placed on the morning side; docks at the elevator's AirlockPort; a nav target (DockTarget
+  over IDockStation); flood lights scatter in the clouds and the rooms keep the cloud out (CloudLocals,
+  Clouds.shader). Edit-mode pictures: DreamcatcherPictures.Take(folder). Awaiting Majeric's look.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

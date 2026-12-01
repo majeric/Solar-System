@@ -138,6 +138,19 @@ Shader "Hidden/PlanetClouds"
 			float lightAbsorptionThroughCloud;
 			float darknessThreshold;
 
+			// Lamps shining into the clouds and rooms the clouds stay out of (CloudLocals), in the planet's space and cloud units
+			#define MAX_LAMPS 8
+			int numLamps;
+			float4 lampPos[MAX_LAMPS];    // position, reach
+			float4 lampDir[MAX_LAMPS];    // the way it shines, cosine of its cone's half angle (-1 for all round)
+			float4 lampColour[MAX_LAMPS]; // colour times strength (sunlight is 1)
+			#define MAX_ROOMS 16
+			int numRooms;
+			float4 roomCentre[MAX_ROOMS];
+			float4 roomX[MAX_ROOMS];      // the room's axes, each with its half size
+			float4 roomY[MAX_ROOMS];
+			float4 roomZ[MAX_ROOMS];
+
 			static float innerShellRadius;
 			static float outerShellRadius;
 			// Contribution-weighted distance of the cloud from the camera (cloud units), for the atmosphere pass
@@ -422,6 +435,83 @@ Shader "Hidden/PlanetClouds"
 				skyColour = sky * ambientStrength * (daylight + 0.06);
 			}
 
+			// Lamplight reaching a point in the cloud: each lamp's colour inside its cone, fading to nothing at its reach, and
+			// dimmed by the cloud on the way as the cloud at the point would dim it
+			float3 lampLight(float3 p, float cloud)
+			{
+				float3 light = 0;
+				[loop]
+				for (int k = 0; k < numLamps; k++)
+				{
+					float3 d = p - lampPos[k].xyz;
+					float dist = length(d);
+					float reach = lampPos[k].w;
+					if (dist >= reach)
+					{
+						continue;
+					}
+					float cosAngle = dot(d / max(dist, 1e-4), lampDir[k].xyz);
+					float outer = lampDir[k].w;
+					float cone = outer <= -1 ? 1 : smoothstep(outer, lerp(outer, 1, 0.35), cosAngle);
+					float fade = saturate(1 - (dist / reach) * (dist / reach));
+					light += lampColour[k].rgb * cone * fade * fade * exp(-cloud * dist * lightAbsorptionThroughCloud * 0.5);
+				}
+
+				return light;
+			}
+
+			// The longest step that still samples a lamp's light finely enough near it (lamps light a few hundred metres;
+			// the march's own steps there are about two hundred)
+			float lampStep(float3 p)
+			{
+				float step = 3.402823466e+38;
+				[loop]
+				for (int k = 0; k < numLamps; k++)
+				{
+					float reach = lampPos[k].w;
+					if (length(p - lampPos[k].xyz) < reach * 1.2)
+					{
+						step = min(step, reach / 12);
+					}
+				}
+
+				return step;
+			}
+
+			// How far along the ray it is to leave the rooms the point stands in (following on through rooms that open into
+			// each other), 0 outside them
+			float roomExit(float3 o, float3 d)
+			{
+				float t = 0;
+				[loop]
+				for (int hop = 0; hop < 3; hop++)
+				{
+					float3 p = o + d * t;
+					float exitT = 0;
+					[loop]
+					for (int k = 0; k < numRooms; k++)
+					{
+						float3 q = p - roomCentre[k].xyz;
+						float3 lq = float3(dot(q, roomX[k].xyz), dot(q, roomY[k].xyz), dot(q, roomZ[k].xyz));
+						float3 h = float3(roomX[k].w, roomY[k].w, roomZ[k].w);
+						if (all(abs(lq) < h))
+						{
+							float3 ld = float3(dot(d, roomX[k].xyz), dot(d, roomY[k].xyz), dot(d, roomZ[k].xyz));
+							ld += (ld >= 0 ? 1e-7 : -1e-7);
+							float3 far = max((-h - lq) / ld, (h - lq) / ld);
+							exitT = max(exitT, min(far.x, min(far.y, far.z)));
+						}
+					}
+					if (exitT <= 0)
+					{
+						break;
+					}
+					t += exitT + 1e-4;
+				}
+
+				return t;
+			}
+
 			// Distance along the ray to the next boundary of any cloud layer (or a large value if there is none ahead)
 			float distanceToNextBoundary(float3 pos, float3 dir)
 			{
@@ -516,6 +606,10 @@ Shader "Hidden/PlanetClouds"
 
 					float stepSize = max(0.05, thickness / stepsPerLayer * (1 + (dstFromCamera + t) / (UNITS * 1.5)));
 					stepSize = min(stepSize, distanceToNextBoundary(rayPos, rayDir) + 0.01);
+					if (numLamps > 0)
+					{
+						stepSize = min(stepSize, max(0.02, lampStep(rayPos)));
+					}
 					if (first)
 					{
 						// Offset the first sample in each layer by the pixel's jitter
@@ -523,6 +617,13 @@ Shader "Hidden/PlanetClouds"
 						rayPos = rayOrigin + rayDir * t;
 						first = false;
 					}
+					// No step reaches past the end of the ray (a wall a few metres off counted a whole step of cloud in front
+					// of it: fog inside a cabin or a room in a cloud layer)
+					if (t >= distance)
+					{
+						break;
+					}
+					stepSize = min(stepSize, distance - t);
 
 					float cloud;
 					float3 cloudColour, hazeScattering, hazeExtinction;
@@ -541,12 +642,13 @@ Shader "Hidden/PlanetClouds"
 					{
 						float3 sunColour, skyColour;
 						atmosphereLight(rayPos, sunColour, skyColour);
+						float3 lamp = numLamps > 0 ? lampLight(rayPos, cloud) : 0;
 						if (gasRadius01 > 0)
 						{
 							// Gas giants: the clouds are composited over the finished gas, so an unlit cloud would also hide
 							// the sunlit gas in front of it (black holes along the terminator). Unlit clouds fade instead;
-							// on the night side the gas behind them is dark anyway.
-							float lit = saturate(max(sunColour.r, max(sunColour.g, sunColour.b)) * 4);
+							// on the night side the gas behind them is dark anyway. Lamplight lights them as the sun does
+							float lit = saturate(max(max(sunColour.r, max(sunColour.g, sunColour.b)), max(lamp.r, max(lamp.g, lamp.b))) * 4);
 							cloud *= lit;
 							hazeScattering *= lit;
 							hazeExtinction *= lit;
@@ -561,7 +663,7 @@ Shader "Hidden/PlanetClouds"
 						float3 sun = sunColour * sunLight;
 						// Light scattered towards the camera per unit length: clouds (grey scattering, tinted by their
 						// colour) and haze (scattering its own colour, with the sky's phase function)
-						float3 source = cloud * cloudColour * (sun * phaseVal + skyColour) + hazeScattering * (sun * hazePhase + skyColour);
+						float3 source = cloud * cloudColour * (sun * phaseVal + skyColour + lamp) + hazeScattering * (sun * hazePhase + skyColour + lamp);
 						float3 extinction = cloud * lightAbsorptionThroughCloud + hazeExtinction;
 						float3 stepTransmittance = exp(-extinction * stepSize);
 						// Exact over the step for a constant medium; tends to source * stepSize for a thin one
@@ -617,6 +719,18 @@ Shader "Hidden/PlanetClouds"
 				float2 shellHitInfo = rayShellInfo(camPos, rayDir);
 				float dstToShell = shellHitInfo.x;
 				float dstThroughShell = min(shellHitInfo.y, depth - dstToShell);
+
+				// From inside a station's room, the cloud starts where the view leaves the room
+				if (numRooms > 0)
+				{
+					float clear = roomExit(camPos, rayDir);
+					if (clear > dstToShell && dstThroughShell > 0)
+					{
+						float cut = min(clear - dstToShell, dstThroughShell);
+						dstToShell += cut;
+						dstThroughShell -= cut;
+					}
+				}
 
 				if (dstThroughShell > 0)
 				{

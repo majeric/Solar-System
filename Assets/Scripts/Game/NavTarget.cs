@@ -89,49 +89,77 @@ public class BodyTarget : NavTarget
 	public override Vector3 VelocityAt(Vector3 point) => _body.VelocityAt(point);
 }
 
-/// The space elevator's dock: the station at the top of the ribbon, just below geostationary height, turning with the
-/// planet, with an airlock port sticking out of its side. The autopilot holds in line with the port, some way out
-/// along the collar's line and tail to it, matching the turning, and leaves the approach through the port's capture
-/// window to the pilot (in the docking view, V).
+/// A station ships dock at through an airlock port (see AirlockPort): the space elevator's top station, Dreamcatcher in
+/// Sleeping Giant's clouds. What the dock target and the HUD's approach panel read from it
+public interface IDockStation
+{
+	/// The station's name in the target list
+	string DockName { get; }
+
+	CelestialBody Body { get; }
+
+	/// Null until the station stands
+	AirlockPort Port { get; }
+
+	bool Built { get; }
+
+	/// How far the station reaches from its port's surroundings: for the brackets and the autopilot's clearance
+	float ReachRadius { get; }
+
+	/// The pull at the port, m/s^2 towards the planet (a craft's gravity less the turning): what a ship lining up holds against
+	float DockPull { get; }
+
+	/// The station's centre in the world, for the target before its port stands
+	Vector3 StationCentre { get; }
+}
+
+/// A station's dock: an airlock port on a station that turns with its planet (the space elevator's top station,
+/// Dreamcatcher). The autopilot holds in line with the port, some way out along the collar's line and tail to it,
+/// matching the turning, and leaves the approach through the port's capture window to the pilot (in the docking view, V).
 public class DockTarget : NavTarget
 {
 	/// How far out along the port's line the autopilot holds
 	public const float HoldOut = 60;
 
-	private readonly SpaceElevator _elevator;
+	private readonly IDockStation _station;
 
-	public DockTarget(SpaceElevator elevator)
+	public DockTarget(IDockStation station)
 	{
-		_elevator = elevator;
+		_station = station;
 	}
 
-	public SpaceElevator Elevator => _elevator;
-	public AirlockPort Port => _elevator ? _elevator.Port : null;
+	public IDockStation Station => _station;
+	/// The elevator, when this is its dock
+	public SpaceElevator Elevator => _station as SpaceElevator;
+	public AirlockPort Port => Alive ? _station.Port : null;
 	public override NavTargetKind Kind => NavTargetKind.Dock;
-	public override string Name => $"Elevator dock ({(_elevator && _elevator.Body ? _elevator.Body.bodyName : "")})";
-	public override bool Exists => _elevator && _elevator.Built && _elevator.Body;
-	public override float Radius => SpaceElevator.StationRadius;
-	public override CelestialBody Body => _elevator ? _elevator.Body : null;
+	public override string Name => Alive ? _station.DockName : "";
+	public override bool Exists => Alive && _station.Built && _station.Body;
+	public override float Radius => Alive ? _station.ReachRadius : 1;
+	public override CelestialBody Body => Alive ? _station.Body : null;
+
+	/// The station is still there (a destroyed MonoBehaviour compares as null only through UnityEngine.Object)
+	private bool Alive => _station is Object o ? o : _station != null;
 
 	/// Well round the station and its airlock, but inside the hold point
-	public override float ClearanceRadius => SpaceElevator.StationRadius * 2.5f;
+	public override float ClearanceRadius => Radius * 2.5f;
 
-	public override string HoldMessage => "Holding in line with the elevator airlock - dock by hand (V: docking view)";
+	public override string HoldMessage => $"Holding in line with the airlock of {Name} - dock by hand (V: docking view)";
 
-	/// The airlock's opening (the station's floor centre until the station stands)
-	public override Vector3 Position => Port ? Port.Position : _elevator.TryGetStation(out Vector3 centre, out _, out _) ? centre : _elevator.DockWorld;
+	/// The airlock's opening (the station's centre until the port stands)
+	public override Vector3 Position => Port ? Port.Position : _station.StationCentre;
 
 	/// The port as drawn, for its marker (its Position is the physics pose)
 	public override Vector3 MarkerPosition => Port ? Port.transform.position : Position;
 
-	public override Vector3 VelocityAt(Vector3 point) => _elevator.Body.VelocityAt(point);
+	public override Vector3 VelocityAt(Vector3 point) => _station.Body.VelocityAt(point);
 
 	/// The port is where you dock, so the distance to it is to the opening itself
 	public override float SurfaceDistance(Vector3 point) => (Position - point).magnitude;
 
 	public override bool TryGetHold(out Vector3 point, out Vector3 velocity, out Vector3 acceleration, out Vector3 up)
 	{
-		IRotatingFrame frame = Exists ? RotatingFrame.Of(_elevator.Body) : null;
+		IRotatingFrame frame = Exists ? RotatingFrame.Of(_station.Body) : null;
 		AirlockPort port = Port;
 		if (frame == null || !port)
 		{
@@ -139,7 +167,7 @@ public class DockTarget : NavTarget
 			return false;
 		}
 
-		CelestialBody body = _elevator.Body;
+		CelestialBody body = _station.Body;
 		Quaternion rotation = port.Rotation;
 		up = rotation * Vector3.up;
 		point = port.Position + rotation * Vector3.forward * HoldOut;

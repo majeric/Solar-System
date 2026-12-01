@@ -23,6 +23,8 @@ using UnityEngine;
 ///                          on the drum's top
 ///     humble-abode-forest  a clearing in the land-use map's forest nearest the elevator (for the wild's trees)
 ///     elevator-dock        the ship holding off the elevator's top station, in line with its airlock
+///     dreamcatcher-dock    the ship holding off Dreamcatcher, the station in Sleeping Giant's clouds, in line with its
+///                          airlock (in that pull a ship not held falls: take the controls, V holds it)
 ///     humble-abode-orbit   a low circular orbit round Humble Abode
 ///     deep-space           200 km above Humble Abode's orbital plane, moving with it, far from any surface
 ///     tile-yard            the join tiles' test yard, on its own table in the sea nearest the elevator (World.TileYard;
@@ -36,7 +38,7 @@ public static class TestSites
 
 	public static readonly string[] Names =
 		{
-			"fair-weather-pad", "elevator-base", "humble-abode-forest", "elevator-dock", "humble-abode-orbit", "deep-space",
+			"fair-weather-pad", "elevator-base", "humble-abode-forest", "elevator-dock", "dreamcatcher-dock", "humble-abode-orbit", "deep-space",
 			"pad-space-elevator", "terrain-seam", "ground-edits-plot", "tile-yard",
 			"wood-coppice", "wood-oak", "wood-beech", "wood-pine", "wood-birch", "wood-evergreen", "wood-rainforest", "wood-mangrove", "wood-bamboo",
 		};
@@ -80,7 +82,9 @@ public static class TestSites
 			case "humble-abode-forest":
 				return OnGround(s, p, ship, player, Forest, "the forest nearest the elevator");
 			case "elevator-dock":
-				return ElevatorDock(s, ship);
+				return DockSite(NavTargets.Dock, s, ship, "the elevator's dock", "the elevator's airlock");
+			case "dreamcatcher-dock":
+				return DockSite(Dreamcatcher.Instance && Dreamcatcher.Instance.Built ? NavTargets.Registered.Find(t => t is DockTarget d && d.Station == (IDockStation)Dreamcatcher.Instance) : null, s, ship, "Dreamcatcher", "Dreamcatcher's airlock");
 			case "terrain-seam":
 				return OnGround(s, p, ship, player, SeamSpot, "a seam between Humble Abode's collider tiles");
 			case "humble-abode-orbit":
@@ -796,12 +800,12 @@ public static class TestSites
 
 	// ---- in space
 
-	private static bool ElevatorDock(Ship ship, bool placeShip)
+	/// The ship holding off a station's airlock, in line with it and tail to it (the elevator's dock, Dreamcatcher)
+	private static bool DockSite(NavTarget dock, Ship ship, bool placeShip, string station, string airlock)
 	{
-		NavTarget dock = NavTargets.Dock;
 		if (dock == null || !dock.TryGetHold(out Vector3 hold, out Vector3 velocity, out _, out Vector3 up))
 		{
-			Report = "the elevator's dock isn't there yet";
+			Report = $"{station} isn't there yet";
 			return false;
 		}
 
@@ -814,7 +818,7 @@ public static class TestSites
 		}
 
 		Physics.SyncTransforms();
-		Report = $"holding {DockTarget.HoldOut:F0} m off the elevator's airlock";
+		Report = $"holding {DockTarget.HoldOut:F0} m off {airlock}";
 		return true;
 	}
 

@@ -196,6 +196,54 @@ public static class ModelBench
 		camera.fieldOfView = saved;
 	});
 
+	/// Something built in code (not a prefab: a station built by its own builder, Dreamcatcher.Preview) pictured from
+	/// eye looking at lookAt, in its own frame, on the bench. The caller keeps and takes away the model
+	public static string View(string file, GameObject model, Vector3 eye, Vector3 lookAt, float fieldOfView = 70) => OnBench(file, model, (camera, bounds) =>
+	{
+		float saved = camera.fieldOfView;
+		camera.fieldOfView = fieldOfView;
+		Render(camera, model.transform.TransformPoint(eye), model.transform.rotation * Quaternion.LookRotation(lookAt - eye), 0.05f, bounds.extents.magnitude * 8 + 50, file);
+		camera.fieldOfView = saved;
+	});
+
+	/// Something built in code pictured whole from the direction from (in its frame), framed to all it draws
+	public static string Overview(string file, GameObject model, Vector3 from) => OnBench(file, model, (camera, bounds) => Shoot(camera, bounds, file, model.transform.rotation * from.normalized));
+
+	private static string OnBench(string file, GameObject model, System.Action<Camera, Bounds> shoot)
+	{
+		if (SceneManager.GetActiveScene().path != ScenePath)
+		{
+			return $"not done: the open scene is {SceneManager.GetActiveScene().path}, not the bench. Open {ScenePath} first";
+		}
+		List<GameObject> hidden = HideOthers(model);
+		try
+		{
+			return ShootModel(file, model, model.name, shoot);
+		}
+		finally
+		{
+			foreach (GameObject other in hidden)
+			{
+				other.SetActive(true);
+			}
+		}
+	}
+
+	/// Whatever else stands on the bench (the Model Review window's model) is hidden for a picture, and shown again after
+	private static List<GameObject> HideOthers(GameObject keep)
+	{
+		List<GameObject> hidden = new List<GameObject>();
+		foreach (GameObject other in SceneManager.GetActiveScene().GetRootGameObjects())
+		{
+			if (other != keep && other.activeSelf && other.GetComponentInChildren<Renderer>() && other.name != "Ground")
+			{
+				other.SetActive(false);
+				hidden.Add(other);
+			}
+		}
+		return hidden;
+	}
+
 	private static string OnBench(string file, string prefabPath, System.Action<GameObject> setUp, System.Action<Camera, Bounds> shoot)
 	{
 		if (SceneManager.GetActiveScene().path != ScenePath)
@@ -207,42 +255,14 @@ public static class ModelBench
 		{
 			return $"no prefab at {prefabPath}";
 		}
-		Directory.CreateDirectory(Path.GetDirectoryName(file) ?? ".");
-		// Whatever else stands on the bench (the Model Review window's model) is hidden for the picture and shown again
-		List<GameObject> hidden = new List<GameObject>();
-		foreach (GameObject other in SceneManager.GetActiveScene().GetRootGameObjects())
-		{
-			if (other.activeSelf && other.GetComponentInChildren<Renderer>() && other.name != "Ground")
-			{
-				other.SetActive(false);
-				hidden.Add(other);
-			}
-		}
+		List<GameObject> hidden = HideOthers(null);
 		GameObject copy = Object.Instantiate(prefab);
 		copy.hideFlags = HideFlags.DontSave;
 		try
 		{
 			copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 			setUp?.Invoke(copy);
-			Bounds? all = null;
-			foreach (Renderer drawn in copy.GetComponentsInChildren<Renderer>())
-			{
-				if (all is Bounds b)
-				{
-					b.Encapsulate(drawn.bounds);
-					all = b;
-				}
-				else
-				{
-					all = drawn.bounds;
-				}
-			}
-			if (all == null)
-			{
-				return $"{prefabPath} draws nothing";
-			}
-			shoot(Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include), all.Value);
-			return file;
+			return ShootModel(file, copy, prefabPath, shoot);
 		}
 		finally
 		{
@@ -252,6 +272,31 @@ public static class ModelBench
 				other.SetActive(true);
 			}
 		}
+	}
+
+	/// Frames everything a model draws and takes its picture
+	private static string ShootModel(string file, GameObject copy, string what, System.Action<Camera, Bounds> shoot)
+	{
+		Directory.CreateDirectory(Path.GetDirectoryName(file) ?? ".");
+		Bounds? all = null;
+		foreach (Renderer drawn in copy.GetComponentsInChildren<Renderer>())
+		{
+			if (all is Bounds b)
+			{
+				b.Encapsulate(drawn.bounds);
+				all = b;
+			}
+			else
+			{
+				all = drawn.bounds;
+			}
+		}
+		if (all == null)
+		{
+			return $"{what} draws nothing";
+		}
+		shoot(Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include), all.Value);
+		return file;
 	}
 
 	private static void Shoot(Camera camera, Bounds bounds, string file) => Shoot(camera, bounds, file, new Vector3(-0.45f, 0.5f, 1f).normalized);

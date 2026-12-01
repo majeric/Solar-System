@@ -181,6 +181,9 @@ public class CloudEffect
 		bool gasGiant = generator.body.shading is GasGiantShading;
 		cloudMaterial.SetFloat(ShadowRadius01Id, ignoreLiquid ? innermost * 0.98f : gasGiant && liquid01 > 0 ? liquid01 : 1);
 
+		// Lamps shining into the clouds, and rooms the clouds stay out of (a station's), near this planet
+		CloudLocals.Apply(cloudMaterial, transform, 200f / generator.BodyScale);
+
 		// Follow the gas giant's baked flow, if it has one
 		bool flow = gas != null && gas.enabled && gas.FlowReady;
 		cloudMaterial.SetFloat(UseFlowId, flow ? 1 : 0);

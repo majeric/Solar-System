@@ -24,7 +24,7 @@ using UnityEngine;
 /// hold air; the collar's cap seals the chamber while no ship is on it.
 ///
 /// Geostationary radius: r = (GM / w^2)^(1/3), with GM = g R^2 (Humble Abode: g 12, R 6 km, a 600 s day: 15.8 km).
-public class SpaceElevator : MonoBehaviour
+public class SpaceElevator : MonoBehaviour, IDockStation
 {
 	private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 	private static readonly int PlanetCentreId = Shader.PropertyToID("_PlanetCentre");
@@ -104,6 +104,10 @@ public class SpaceElevator : MonoBehaviour
 
 	/// The top station's airlock port
 	public AirlockPort Port { get; private set; }
+
+	public string DockName => $"Elevator dock ({(_body ? _body.bodyName : "")})";
+	public float ReachRadius => StationRadius;
+	public Vector3 StationCentre => TryGetStation(out Vector3 centre, out _, out _) ? centre : DockWorld;
 
 	/// The landing pad on the base (Majeric, 2026-10-08: "a pad there so that we can spawn ships and player there if
 	/// need be. It should be on the elevator's base itself"): the settlements' Landing Pad kit on the drum's top, west of
@@ -759,7 +763,7 @@ public class SpaceElevator : MonoBehaviour
 	/// A slab of wall (half width halfE along e, from below under the centre to above over it, thick along n) with a
 	/// round hole of radius r at its centre, the hole lined. With flangeSides, the hole is instead the outline of a
 	/// flange of that many sides (corners at radius r, the first along e) and is left unlined, for the flange to line
-	private static void RoundHoledWall(Kit kit, Vector3 centre, Vector3 e, Vector3 u, Vector3 n, float halfE, float below, float above, float r, float thick, int flangeSides = 0)
+	internal static void RoundHoledWall(Kit kit, Vector3 centre, Vector3 e, Vector3 u, Vector3 n, float halfE, float below, float above, float r, float thick, int flangeSides = 0)
 	{
 		int sides = flangeSides > 0 ? flangeSides : 24;
 		List<float> angles = new List<float>();

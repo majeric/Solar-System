@@ -424,12 +424,17 @@ public class Ship : GravityObject
 			Vector3 centre = SteerFrame.Body.Position;
 			Vector3 w = SteerFrame.AngularVelocity;
 			Vector3 carried = NBodySimulation.CalculateAcceleration(centre, SteerFrame.Body) + Vector3.Cross(w, Vector3.Cross(w, _rb.position - centre));
-			Vector3 assist = carried - gravity;
+			// Holding against the pull may take the thrusters' full strength, wherever the station is: deep in a planet's
+			// pull (Dreamcatcher, in Sleeping Giant's clouds, about 6 m/s²) a hold capped at the docking thrust let the ship
+			// sink off the port (Majeric, 2026-11-30: "hold the pull if you apply it as a general solution"). Only the
+			// settling, which the pilot feels as the ship's handling, stays as gentle as the docking thrust
+			Vector3 hold = Vector3.ClampMagnitude(carried - gravity, thrustStrength);
+			Vector3 settle = Vector3.zero;
 			if (_thrusterInput == Vector3.zero)
 			{
-				assist -= (_rb.linearVelocity - SteerFrame.VelocityAt(_rb.position)) * dockingDamping;
+				settle = -(_rb.linearVelocity - SteerFrame.VelocityAt(_rb.position)) * dockingDamping;
 			}
-			_rb.AddForce(Vector3.ClampMagnitude(assist, thrustStrength * dockingThrust), ForceMode.Acceleration);
+			_rb.AddForce(hold + Vector3.ClampMagnitude(settle, thrustStrength * dockingThrust), ForceMode.Acceleration);
 		}
 
 		// Inside a spinning habitat the ship's steering is relative to the turning floor, so its target orientation

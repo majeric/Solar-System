@@ -414,6 +414,20 @@ The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of 
 
 **Detail:** the journal's sun, galaxy, clouds, aurora and gas-giant articles; the `solar-system-facts` skill.
 
+## Dreamcatcher (Sleeping Giant's station)
+
+**Target:** Majeric's request (2026-11-30): "an enclosed space station that I can explore that floats in the upper
+atmosphere of Sleeping Giant. I should be able to dock with it the same way that I dock with the space elevator ...
+multiple rooms with balloon like structures to keep it aloft and ... at least one observatory room with glass walls
+that you can look out over the atmosphere. I want to be able to see the visible layers. Make it look cool and
+interesting to explore." Built as Dreamcatcher (`Game/Dreamcatcher`, `dreamcatcher-station`); edit-mode pictures with
+`DreamcatcherPictures.Take`.
+
+- **Inside the upper cloud deck** (Majeric's answer, 2026-11-30), not above it: at 0.96 R. Live, awaiting the look.
+- **Two levels:** "an upper layer that's the solarpunk style housing and then a lower layer that's industrial." Live.
+- **Flood lights that show the atmosphere at night; it starts on the daylight side** (2026-11-30). Live.
+- **Docking hold made general:** "hold the pull if you apply it as a general solution for other situations." Live.
+
 ## Characters and cats
 
 **Target:** `Assets/Graphics/Models/Spacesuit (Humanoid).prefab` (Quaternius); `docs/journal/cats.html`.

@@ -1719,9 +1719,9 @@ public class Hud : MonoBehaviour
 			}
 			rows.Add((_mHold.Text, false));
 		}
-		if (dock.Elevator)
+		if (dock.Station != null)
 		{
-			rows.Add((Number(_mPull, "Pull at the station  ", dock.Elevator.DockPull / 9.81f, 100, "F2", " g"), false));
+			rows.Add((Number(_mPull, "Pull at the station  ", dock.Station.DockPull / 9.81f, 100, "F2", " g"), false));
 		}
 		DrawPanel(new Vector2(HudLayout.Right(size) - HudLayout.PanelWidth, HudLayout.SlotTopY(size)), "Approach", rows, true);
 	}

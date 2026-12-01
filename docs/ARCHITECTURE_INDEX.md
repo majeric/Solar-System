@@ -24,6 +24,7 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 | Celestial bodies | `Celestial/*` | skill `solar-system-facts` | Live |
 | Frames and floating origin | `Game` root (`EndlessManager`, `Gravity`) | skill `frames-and-origin` | Live |
 | Ship, player, controllers | `Game/Ship`, `Game/Controllers`, `Game/Interactions` | skills `ship-model`, `character-animation`; `docs/ship-stations-assessment.md` (historical) | Live |
+| Dreamcatcher (station in Sleeping Giant's clouds) | `Game/Dreamcatcher` (built in code at load, as `SpaceElevator`; docks at `AirlockPort`; a `DockTarget` over `IDockStation`, which the elevator also is); `Celestial/Effects/CloudLocals` (lamps lighting clouds, rooms the clouds stay out of, read by `Clouds.shader`); `Game/Editor/DreamcatcherPictures` | visual-targets "Dreamcatcher"; skill `code-built-geometry` | Built 2026-12-01, compiled and pictured in edit mode, not played (`test-dreamcatcher`). The ship's docking hold now holds any pull at full thrust (`test-docking-hold-general`) |
 | Navigation | `Game/Navigation` | skill `trajectory-predictor` | Live |
 | Multiplayer | `Game/Multiplayer` (FishNet) | `docs/multiplayer-physics-strategy.md`, `docs/architecture/hfsm-integration.md` | Live |
 | HUD and menus | `Game/UI` | skill `hud-ui`, `docs/hud-ux.html` (proposal, status unknown) | Live |
