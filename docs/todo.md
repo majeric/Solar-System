@@ -4336,12 +4336,6 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   porch) and with its floor at the crew ship's height; the shuttles end 0.17 m aft of the door with floors 0.12 and
   0.34 m lower, so a gap was left. Ships now carry dockLatchOffset and doorFloorBelow (the shuttle builder sets them;
   both prefabs rebuilt, the Solarpunk Shuttle also gaining its threshold). Awaiting Majeric's look.
-- **Dreamcatcher: stopped at doorways, cause not found** [bug] (2026-12-01): Majeric, 2026-12-01: 'Nearly every
-  threshold in dreamcatcher prevents me from walking into that space.' The edit-mode scan found the main doorways
-  clear: no lip, no sideways contact, even with the floor pieces 1 to 2 mm apart as they are 26 km from the planet's
-  centre. Found only: the stair (fixed) and the dock's end wall, whose round hole is 2.6 m wide at the floor (a real
-  frame). Needs Majeric: which doorways, or a short walk with the player's contact log on (about 3 min,
-  LargeSolarSystem).
 
 ### Humble Abode
 
@@ -8794,6 +8788,20 @@ Playing together: the crew, the shared ship, the shared world.
 
 The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacing.
 
+- 2026-12-01: [awaiting your look] **Dreamcatcher: stopped at doorways, cause not found** (2026-12-01): Majeric,
+  2026-12-01: 'Nearly every threshold in dreamcatcher prevents me from walking into that space.' The edit-mode scan
+  found the main doorways clear: no lip, no sideways contact, even with the floor pieces 1 to 2 mm apart as they are
+  26 km from the planet's centre. Found only: the stair (fixed) and the dock's end wall, whose round hole is 2.6 m
+  wide at the floor (a real frame). Needs Majeric: which doorways, or a short walk with the player's contact log on
+  (about 3 min, LargeSolarSystem). Found walking a test character through every room (Majeric's OK, 2026-12-01;
+  LargeSolarSystem not needed, DualContourSolarSystem has the station; about 4 min a run). Cause: the station is built
+  as the scene loads, millions of metres from the world's origin, where a float holds half a metre; each room's
+  colliders were attached to the planet's body with that error, up to a metre off where the room is drawn (the
+  bridge's floor 31 cm over the atrium's). Fix: the station attaches its colliders again once it is within 5 km of the
+  origin (Dreamcatcher.ReattachNearOrigin): floors then agree to a few mm. The stair's top also stopped it: the ramp's
+  contact came back pointing down and the player's check, from the capsule's centre only, missed the ramp both ways;
+  it now also asks which side of the collider the feet are (PlayerController.ComesFromAhead). After both, the
+  character walked every doorway, down the stair and through the works. Awaiting Majeric's look.
 - 2026-11-04: [checked] **Water colour by climate** (Majeric, 2026-11-01): Majeric chose option 1 of the water colour
   research, 2026-11-01. Sea: latitude colours in OceanEffect.shader, with the band edges from ClimateSettings: colA
   and colB stay as the middle latitudes', a strong blue and turquoise in the tropics, darker and greener past the

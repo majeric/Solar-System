@@ -47,6 +47,35 @@ public partial class Dreamcatcher : MonoBehaviour, IDockStation
 	private readonly List<(Vector3 centre, Vector3 half)> _airBoxes = new();
 	private readonly List<(Vector3 floor, float radius, float height)> _airRounds = new();
 
+	/// How far from the world's origin the station was when its colliders were attached to the planet's body (m)
+	private float _attachedFromOrigin;
+	/// Colliders attached further than this from the origin are attached again once the station comes near it
+	private const float PreciseAttach = 20000;
+
+	/// Attaches the colliders to the planet's body again once the station is near the world's origin, if they were
+	/// attached far from it. A collider keeps the place against its body worked out when it was attached, from world
+	/// positions, and the station is built as the scene loads, millions of metres from the origin, where a float holds
+	/// only half a metre: each room's colliders stood up to a metre off where the room is drawn, decimetre steps at the
+	/// doorways that stopped the astronaut (Majeric, 2026-12-01: "Nearly every threshold in dreamcatcher prevents me
+	/// from walking into that space"; found walking a test character through the rooms). Near the origin the places
+	/// come out true to a millimetre, and stay so as the origin moves on
+	private void ReattachNearOrigin()
+	{
+		if (_attachedFromOrigin <= PreciseAttach || transform.position.magnitude > PreciseAttach / 4)
+		{
+			return;
+		}
+		foreach (Collider c in GetComponentsInChildren<Collider>())
+		{
+			if (c.enabled)
+			{
+				c.enabled = false;
+				c.enabled = true;
+			}
+		}
+		_attachedFromOrigin = transform.position.magnitude;
+	}
+
 	public static Dreamcatcher Instance { get; private set; }
 
 	// ---- IDockStation
@@ -105,6 +134,7 @@ public partial class Dreamcatcher : MonoBehaviour, IDockStation
 		_m = new Materials();
 		Build();
 		Physics.SyncTransforms();
+		_attachedFromOrigin = transform.position.magnitude;
 		foreach (CloudLocals.Room room in _cloudRooms)
 		{
 			CloudLocals.Rooms.Add(room);
@@ -169,6 +199,7 @@ public partial class Dreamcatcher : MonoBehaviour, IDockStation
 		{
 			return;
 		}
+		ReattachNearOrigin();
 		Camera camera = Camera.main;
 		bool near = camera && (camera.transform.position - transform.position).sqrMagnitude < lampDistance * lampDistance;
 		foreach (Light lamp in _roomLamps)

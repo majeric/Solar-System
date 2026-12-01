@@ -7718,14 +7718,6 @@
           "project": "planets",
           "date": "2026-12-01",
           "body": "Majeric, 2026-12-01: stopped on the stair and at thresholds, jumped through the dome, glass too reflective, both Solarpunk shuttles leave a gap at the airlock to fall through. Found (edit-mode capsule scan of every floor, at the station's real distance from the planet) and fixed: the stair's ramp began 10 cm under the landing, whose edge stood 4 cm into the astronaut (ramp now flush through the nosings); the stair's rail collider was a 7.7 m upright wall beside and under the stair (now slopes with the rail); domes and vaults had only a box inside (their glass is now their collider, a box the cap); station glass gloss 0.95 to 0.6. Airlock: the collar met every ship 1.05 m aft of its door (the crew ship's porch) and with its floor at the crew ship's height; the shuttles end 0.17 m aft of the door with floors 0.12 and 0.34 m lower, so a gap was left. Ships now carry dockLatchOffset and doorFloorBelow (the shuttle builder sets them; both prefabs rebuilt, the Solarpunk Shuttle also gaining its threshold). Awaiting Majeric's look."
-        },
-        {
-          "id": "dreamcatcher-doorway-stops",
-          "title": "Dreamcatcher: stopped at doorways, cause not found",
-          "status": "bug",
-          "project": "planets",
-          "date": "2026-12-01",
-          "body": "Majeric, 2026-12-01: 'Nearly every threshold in dreamcatcher prevents me from walking into that space.' The edit-mode scan found the main doorways clear: no lip, no sideways contact, even with the floor pieces 1 to 2 mm apart as they are 26 km from the planet's centre. Found only: the stair (fixed) and the dock's end wall, whose round hole is 2.6 m wide at the floor (a real frame). Needs Majeric: which doorways, or a short walk with the player's contact log on (about 3 min, LargeSolarSystem)."
         }
       ]
     },
@@ -8858,6 +8850,22 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "dreamcatcher-doorway-stops",
+          "title": "Dreamcatcher: stopped at doorways, cause not found",
+          "status": "fixed",
+          "project": "planets",
+          "date": "2026-12-01",
+          "updated": "2026-12-01",
+          "completed": "2026-12-01",
+          "body": "Majeric, 2026-12-01: 'Nearly every threshold in dreamcatcher prevents me from walking into that space.' The edit-mode scan found the main doorways clear: no lip, no sideways contact, even with the floor pieces 1 to 2 mm apart as they are 26 km from the planet's centre. Found only: the stair (fixed) and the dock's end wall, whose round hole is 2.6 m wide at the floor (a real frame). Needs Majeric: which doorways, or a short walk with the player's contact log on (about 3 min, LargeSolarSystem).",
+          "notes": [
+            {
+              "date": "2026-12-01",
+              "text": "Found walking a test character through every room (Majeric's OK, 2026-12-01; LargeSolarSystem not needed, DualContourSolarSystem has the station; about 4 min a run). Cause: the station is built as the scene loads, millions of metres from the world's origin, where a float holds half a metre; each room's colliders were attached to the planet's body with that error, up to a metre off where the room is drawn (the bridge's floor 31 cm over the atrium's). Fix: the station attaches its colliders again once it is within 5 km of the origin (Dreamcatcher.ReattachNearOrigin): floors then agree to a few mm. The stair's top also stopped it: the ramp's contact came back pointing down and the player's check, from the capsule's centre only, missed the ramp both ways; it now also asks which side of the collider the feet are (PlayerController.ComesFromAhead). After both, the character walked every doorway, down the stair and through the works. Awaiting Majeric's look."
+            }
+          ]
+        },
         {
           "id": "bug-stars-and-galaxy-outlines-of",
           "title": "Stars and galaxy: outlines of buildings ghosting across the sky",

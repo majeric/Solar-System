@@ -997,7 +997,7 @@ public class PlayerController : GravityObject
 			// metres away at orbital speed.)
 			Vector3 normal = contact.normal;
 			Collider other = collision.collider;
-			if (other && !other.Raycast(new Ray(centre, -normal), out _, reach) && other.Raycast(new Ray(centre, normal), out _, reach))
+			if (other && ComesFromAhead(other, centre, normal, reach))
 			{
 				normal = -normal;
 			}
@@ -1044,6 +1044,34 @@ public class PlayerController : GravityObject
 				_wallCount++;
 			}
 		}
+	}
+
+	/// Whether a contact's normal points the wrong way, towards the collider rather than from it: the collider isn't
+	/// behind the normal but ahead of it, from the capsule's centre or, failing that, from its lower sphere. From
+	/// the centre alone a ramp under the feet at a stair's top edge was missed both ways (the ray along its normal ran
+	/// off past the ramp's top), its contact kept pointing down, and the ramp was a wall that stopped the astronaut on
+	/// the landing (Majeric, 2026-12-01: "walk down the stairs, I am stopped"; Dreamcatcher's stair, found walking a test
+	/// character down it)
+	private bool ComesFromAhead(Collider other, Vector3 centre, Vector3 normal, float reach)
+	{
+		if (other.Raycast(new Ray(centre, -normal), out _, reach))
+		{
+			return false;
+		}
+		if (other.Raycast(new Ray(centre, normal), out _, reach))
+		{
+			return true;
+		}
+		// Missed both ways from the centre: which side of the collider the lower sphere is on (a convex collider's
+		// nearest point to it; a ray from there can run off past the edge it stands by)
+		if (other is MeshCollider { convex: false })
+		{
+			return false;
+		}
+		Vector3 feet = Bottom + transform.up * _capsule.radius;
+		Vector3 away = feet - other.ClosestPoint(feet);
+		float near = _capsule.radius + 0.3f;
+		return away.sqrMagnitude > 1e-8f && away.sqrMagnitude < near * near && Vector3.Dot(away, normal) < 0;
 	}
 
 	private void HandleEditorInput()
