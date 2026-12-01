@@ -1075,6 +1075,13 @@ public class PlayerController : GravityObject
 			{
 				debugContacts += $"{collision.collider.name} {Vector3.Dot(normal, up):F2} {contact.separation:F3}; ";
 			}
+			// A ceiling's edge met by the head (its normal turned down) is not a wall to stop the walk: the slab's own
+			// collider still keeps the head out. The Small Shuttle's aft ceiling steps down 0.46 m, and brushing its edge
+			// stopped the astronaut dead (Majeric, 2026-12-01: "I'm caught on something"; logged as COL_Roof_5, 94 deg)
+			if (Vector3.Dot(normal, up) < -0.03f)
+			{
+				continue;
+			}
 
 			bool vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>() ||
 			                                       collision.rigidbody.GetComponent<ElevatorCar>());
