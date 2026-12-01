@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public class PlayerController : GravityObject
-{
+{
 	// Animator parameters: hashed with Animator.StringToHash (a Shader.PropertyToID id, which the code cleanup
 	// (6c9c16b) put here, is another number: the animators silently ignored it)
 	private static readonly int GroundedId = Animator.StringToHash("Grounded");
@@ -476,8 +476,12 @@ public class PlayerController : GravityObject
 
 			float dstToSurface = Mathf.Sqrt(sqrDst) - body.radius;
 
-			// Find body with strongest gravitational pull 
-			if (dstToSurface < nearestSurfaceDst)
+			// Down is the body with the strongest pull, not the nearest surface: at the space elevator's dock the moon
+			// passes within 16 km while Humble Abode's ground is 18 km down, and the astronaut leaving the docked shuttle's
+			// seat was turned to stand towards the moon, with the planet's pull 23 times its (Majeric, 2026-12-01: "my
+			// player's orientation is not correct. I should have gravity here docked"). On the moon's own ground its
+			// pull is 14 times the planet's, so it still wins there
+			if (acceleration.sqrMagnitude > gravityOfNearestBody.sqrMagnitude)
 			{
 				nearestSurfaceDst = dstToSurface;
 				gravityOfNearestBody = acceleration;
