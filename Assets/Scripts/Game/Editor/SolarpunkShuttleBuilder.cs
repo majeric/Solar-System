@@ -22,13 +22,33 @@ using Mesh = UnityEngine.Mesh;
 /// inside), the pilot's seat and flight controls, the iris (ShuttleIris) and stair (ShuttleStair) at the rear hatch,
 /// the afterburner's real lights in the exhausts, floodlights under the nose, and a berth beside the crew's ship.
 /// Tools > Solarpunk Shuttle. Change the model in Ada3D, save, then "Bring in a new model file..." builds again.
+/// The Small Shuttle (Majeric, 2026-11-30: the one-seat shuttle "using some of the same geometry strategies" as this
+/// one, "the same size and scale as the smaller 1 man ship") is the same graph drawn to the first shuttle's numbers by
+/// tools/small-shuttle-ada3d.py, and is built here the same way (Tools > Small Shuttle), keeping the jalopy's mass.
 public static class SolarpunkShuttleBuilder
 {
-	public const string PrefabPath = "Assets/Prefabs/Solarpunk Shuttle.prefab";
-	public const string ModelPath = "Assets/Ada3D/Solarpunk Shuttle.ada3d";
-	public const string GraphPath = "Assets/Ada3D/Solarpunk Shuttle.ada3dgraph";
-	private const string MeshesPath = "Assets/Prefabs/Solarpunk Shuttle.Baked/Solarpunk Shuttle Meshes.asset";
-	private const string ObjectName = "Solarpunk Shuttle";
+	/// One Ada3D shuttle: its model document (and the object in it, named as the shuttle), and where its graph asset,
+	/// baked meshes and prefab go
+	public sealed class Model
+	{
+		public string Name;
+		public string ModelPath;
+		/// Mass grows with the hull's length squared from the jalopy's (the large shuttle); false keeps the jalopy's
+		public bool MassFromLength;
+		/// How far forward of the tail's last point the hatch's frame reaches (m): its door is the middle of what lies
+		/// there. The Small Shuttle's cabin floor runs to its transom, so its window is the frame's own depth
+		public float DoorDepth = 1.2f;
+		public string PrefabPath => $"Assets/Prefabs/{Name}.prefab";
+		public string GraphPath => $"Assets/Ada3D/{Name}.ada3dgraph";
+		public string MeshesPath => $"Assets/Prefabs/{Name}.Baked/{Name} Meshes.asset";
+	}
+
+	public static readonly Model Solarpunk = new Model { Name = "Solarpunk Shuttle", ModelPath = "Assets/Ada3D/Solarpunk Shuttle.ada3d", MassFromLength = true };
+	public static readonly Model Small = new Model { Name = "Small Shuttle", ModelPath = "Assets/Ada3D/Small Shuttle.ada3d", MassFromLength = false, DoorDepth = 0.5f };
+
+	public static string PrefabPath => Solarpunk.PrefabPath;
+	public static string ModelPath => Solarpunk.ModelPath;
+	public static string GraphPath => Solarpunk.GraphPath;
 	private const string JalopyPath = "Assets/Prefabs/Space Ship (Geometry).prefab";
 	private const string GlassPath = "Assets/Graphics/Materials/Shuttle/Shuttle Glass.mat";
 	private const string GlowPath = "Assets/Graphics/Materials/Shuttle/Shuttle Glow.mat";
@@ -43,34 +63,44 @@ public static class SolarpunkShuttleBuilder
 	public static void BuildFromMenu() => Debug.Log(Build());
 
 	[MenuItem("Tools/Solarpunk Shuttle/Bring in a new model file...")]
-	public static void ImportFromMenu()
+	public static void ImportFromMenu() => Import(Solarpunk);
+
+	[MenuItem("Tools/Small Shuttle/Build the prefab")]
+	public static void BuildSmallFromMenu() => Debug.Log(Build(Small));
+
+	[MenuItem("Tools/Small Shuttle/Bring in a new model file...")]
+	public static void ImportSmallFromMenu() => Import(Small);
+
+	private static void Import(Model model)
 	{
-		string file = EditorUtility.OpenFilePanel("Majeric's Solarpunk Shuttle (.ada3d)", "", "ada3d");
+		string file = EditorUtility.OpenFilePanel($"Majeric's {model.Name} (.ada3d)", "", "ada3d");
 		if (string.IsNullOrEmpty(file))
 		{
 			return;
 		}
-		File.Copy(file, ModelPath, true);
-		AssetDatabase.ImportAsset(ModelPath);
-		Debug.Log(Build());
+		File.Copy(file, model.ModelPath, true);
+		AssetDatabase.ImportAsset(model.ModelPath);
+		Debug.Log(Build(model));
 	}
 
-	public static string Build()
+	public static string Build() => Build(Solarpunk);
+
+	public static string Build(Model model)
 	{
 		StringBuilder log = new StringBuilder();
-		string asset = Ada3DDocumentGraph.ToGraphAsset(File.ReadAllText(ModelPath), ObjectName, out string problem);
+		string asset = Ada3DDocumentGraph.ToGraphAsset(File.ReadAllText(model.ModelPath), model.Name, out string problem);
 		if (asset == null)
 		{
-			return "Solarpunk Shuttle: " + problem;
+			return model.Name + ": " + problem;
 		}
 		// The graph as an asset beside its model, for the Ada3D Graph component and the engine's own Inspector
-		File.WriteAllText(GraphPath, JsonNode.Parse(asset).ToJsonString());
-		AssetDatabase.ImportAsset(GraphPath);
+		File.WriteAllText(model.GraphPath, JsonNode.Parse(asset).ToJsonString());
+		AssetDatabase.ImportAsset(model.GraphPath);
 
 		string hatchPart = Ada3DDocumentGraph.PartTaking(asset, RampInput);
 		if (hatchPart == null)
 		{
-			return $"Solarpunk Shuttle: no part of the graph takes '{RampInput}'";
+			return $"{model.Name}: no part of the graph takes '{RampInput}'";
 		}
 		System.Func<HashSet<string>, bool> still = inputs => !inputs.Contains(RampInput) && !inputs.Contains(IrisInput);
 		Piece whole = Piece.Run(asset);
@@ -117,23 +147,26 @@ public static class SolarpunkShuttleBuilder
 		Material[] groupMaterials = { structure, glass, glow };
 
 		// The meshes, saved in one asset beside the prefab
-		Directory.CreateDirectory(Path.GetDirectoryName(MeshesPath));
-		AssetDatabase.DeleteAsset(MeshesPath);
-		Mesh bodyMesh = body.ToMesh("Solarpunk Shuttle Body", slots, out Material[] bodyMaterials, groupMaterials);
-		AssetDatabase.CreateAsset(bodyMesh, MeshesPath);
-		Mesh[] stair = Frames(stairGraph, RampInput, StairFrames, "Stair", slots, groupMaterials, out Material[] stairMaterials, out Piece stairOut);
-		Mesh[] iris = Frames(irisGraph, IrisInput, IrisFrames, "Iris", slots, groupMaterials, out Material[] irisMaterials, out _);
+		Directory.CreateDirectory(Path.GetDirectoryName(model.MeshesPath));
+		AssetDatabase.DeleteAsset(model.MeshesPath);
+		Mesh bodyMesh = body.ToMesh($"{model.Name} Body", slots, out Material[] bodyMaterials, groupMaterials);
+		AssetDatabase.CreateAsset(bodyMesh, model.MeshesPath);
+		Mesh[] stair = Frames(model, stairGraph, RampInput, StairFrames, "Stair", slots, groupMaterials, out Material[] stairMaterials, out Piece stairOut);
+		Mesh[] iris = Frames(model, irisGraph, IrisInput, IrisFrames, "Iris", slots, groupMaterials, out Material[] irisMaterials, out _);
 
 		GameObject jalopy = AssetDatabase.LoadAssetAtPath<GameObject>(JalopyPath);
 		Ship jalopyShip = jalopy.GetComponent<Ship>();
 		PhysicsMaterial physics = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(ShipStationsBuilder.PhysicsMaterialPath);
-		GameObject root = new GameObject(ObjectName) { layer = jalopy.layer };
+		GameObject root = new GameObject(model.Name) { layer = jalopy.layer };
 		try
 		{
 			Rigidbody rigidbody = root.AddComponent<Rigidbody>();
 			EditorUtility.CopySerialized(jalopy.GetComponent<Rigidbody>(), rigidbody);
 			float length = hull.Max.z - hull.Min.z;
-			rigidbody.mass = Mathf.Round(rigidbody.mass * (length / SmallShuttleLength) * (length / SmallShuttleLength) / 100) * 100;
+			if (model.MassFromLength)
+			{
+				rigidbody.mass = Mathf.Round(rigidbody.mass * (length / SmallShuttleLength) * (length / SmallShuttleLength) / 100) * 100;
+			}
 			log.AppendLine($"hull {length:F1} m long, mass {rigidbody.mass:F0} kg");
 			Ship ship = root.AddComponent<Ship>();
 			CopyHandling(jalopyShip, ship);
@@ -153,20 +186,20 @@ public static class SolarpunkShuttleBuilder
 			berth.openOnBerth = true;
 
 			// The model, turned to face forward and stood on its feet
-			GameObject model = Child(root, "Solarpunk Shuttle Model", new Vector3(0, -feet, 0));
-			model.transform.localRotation = Quaternion.Euler(0, 180, 0);
+			GameObject drawn = Child(root, model.Name + " Model", new Vector3(0, -feet, 0));
+			drawn.transform.localRotation = Quaternion.Euler(0, 180, 0);
 			// (the Structure material is made at run time and can't be saved in a prefab: its slots are filled as the model wakes)
-			model.AddComponent<StructureMaterialFill>();
-			Drawn(model, "Body", bodyMesh, bodyMaterials);
-			ModelFrames stairFrames = Drawn(model, "Boarding Stair", stair[0], stairMaterials).AddComponent<ModelFrames>();
+			drawn.AddComponent<StructureMaterialFill>();
+			Drawn(drawn, "Body", bodyMesh, bodyMaterials);
+			ModelFrames stairFrames = Drawn(drawn, "Boarding Stair", stair[0], stairMaterials).AddComponent<ModelFrames>();
 			stairFrames.input = RampInput;
 			stairFrames.frames = stair;
-			ModelFrames irisFrames = Drawn(model, "Iris", iris[0], irisMaterials).AddComponent<ModelFrames>();
+			ModelFrames irisFrames = Drawn(drawn, "Iris", iris[0], irisMaterials).AddComponent<ModelFrames>();
 			irisFrames.input = IrisInput;
 			irisFrames.frames = iris;
 
 			// The door, from the hatch's frame (its still part, at the rear): its centre and the opening's half width
-			Bounds frame = hatch.BoundsWhere(p => p.z > hatch.Max.z - 1.2f);
+			Bounds frame = hatch.BoundsWhere(p => p.z > hatch.Max.z - model.DoorDepth);
 			Vector3 door = frame.center;
 			float opening = frame.extents.x * 0.6f;
 			float floor = FloorAt(hatch, new Vector3(0, door.y, door.z - 2), door.y - frame.extents.y);
@@ -265,10 +298,10 @@ public static class SolarpunkShuttleBuilder
 
 			// Floodlights under the nose, a third of the hull's length back from its tip, as the smaller shuttle's
 			float noseZ = -(hull.Min.z + length / 3);
-			log.AppendLine(ShipFloodlights.Add(root.transform, model.transform, new[] { (-0.6f, noseZ), (0.6f, noseZ) }, 30, 45, 80));
+			log.AppendLine(ShipFloodlights.Add(root.transform, drawn.transform, new[] { (-0.6f, noseZ), (0.6f, noseZ) }, 30, 45, 80));
 
-			PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
-			log.AppendLine("saved " + PrefabPath);
+			PrefabUtility.SaveAsPrefabAsset(root, model.PrefabPath);
+			log.AppendLine("saved " + model.PrefabPath);
 		}
 		finally
 		{
@@ -278,19 +311,24 @@ public static class SolarpunkShuttleBuilder
 		return log.ToString();
 	}
 
-	/// Puts a Solarpunk Shuttle in the open scene (replacing one already there), beside the crew's ship to its left. In
-	/// play its ShuttleBerth sets it down beside the crew's ship wherever the game starts
+	/// Puts a shuttle in the open scene (replacing one already there), beside the crew's ship, to its left (offset
+	/// negative) or right. In play its ShuttleBerth sets it down beside the crew's ship wherever the game starts
 	[MenuItem("Tools/Solarpunk Shuttle/Place in the open scene")]
-	public static void PlaceFromMenu() => Debug.Log(Place(-30));
+	public static void PlaceFromMenu() => Debug.Log(Place(Solarpunk, -30));
 
-	public static string Place(float offset)
+	[MenuItem("Tools/Small Shuttle/Place in the open scene")]
+	public static void PlaceSmallFromMenu() => Debug.Log(Place(Small, 30));
+
+	public static string Place(float offset) => Place(Solarpunk, offset);
+
+	public static string Place(Model model, float offset)
 	{
 		Ship main = Ship.Main;
 		if (!main)
 		{
 			return "no crew's ship in the open scene";
 		}
-		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(model.PrefabPath);
 		foreach (Ship other in Object.FindObjectsByType<Ship>(FindObjectsSortMode.None))
 		{
 			if (PrefabUtility.GetCorrespondingObjectFromSource(other.gameObject) == prefab)
@@ -300,10 +338,10 @@ public static class SolarpunkShuttleBuilder
 		}
 		Transform jalopy = main.transform;
 		GameObject shuttle = (GameObject)PrefabUtility.InstantiatePrefab(prefab, jalopy.parent ? jalopy.parent : null);
-		Undo.RegisterCreatedObjectUndo(shuttle, "Place the Solarpunk Shuttle");
+		Undo.RegisterCreatedObjectUndo(shuttle, "Place the " + model.Name);
 		shuttle.transform.SetPositionAndRotation(jalopy.position + jalopy.right * offset, jalopy.rotation);
 		EditorSceneManager.MarkSceneDirty(shuttle.scene);
-		return $"Solarpunk Shuttle placed {Mathf.Abs(offset)} m to the jalopy's {(offset < 0 ? "left" : "right")} in {shuttle.scene.name}";
+		return $"{model.Name} placed {Mathf.Abs(offset)} m to the jalopy's {(offset < 0 ? "left" : "right")} in {shuttle.scene.name}";
 	}
 
 	/// The hull as a shell you walk inside: slab by slab along its length, rays out from the cabin's middle find the
@@ -366,7 +404,7 @@ public static class SolarpunkShuttleBuilder
 	}
 
 	/// A moving part baked at evenly spaced values of its input, saved into the meshes' asset
-	private static Mesh[] Frames(string graph, string input, int count, string name, List<(Color, int)> slots, Material[] groupMaterials, out Material[] materials, out Piece last)
+	private static Mesh[] Frames(Model model, string graph, string input, int count, string name, List<(Color, int)> slots, Material[] groupMaterials, out Material[] materials, out Piece last)
 	{
 		Mesh[] frames = new Mesh[count];
 		materials = null;
@@ -375,8 +413,8 @@ public static class SolarpunkShuttleBuilder
 		{
 			float value = i / (float)(count - 1);
 			last = Piece.Run(graph, (input, value));
-			frames[i] = last.ToMesh($"Solarpunk Shuttle {name} {value:F2}", slots, out materials, groupMaterials);
-			AssetDatabase.AddObjectToAsset(frames[i], MeshesPath);
+			frames[i] = last.ToMesh($"{model.Name} {name} {value:F2}", slots, out materials, groupMaterials);
+			AssetDatabase.AddObjectToAsset(frames[i], model.MeshesPath);
 		}
 		return frames;
 	}

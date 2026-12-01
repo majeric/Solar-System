@@ -182,16 +182,94 @@ public static class ModelBench
 	}
 
 	/// One picture of what stands in the bounds, from the front left and above, 1600 by 800
-	private static void Shoot(Camera camera, Bounds bounds, string file)
+	/// A prefab (a ship, a shuttle) set on the bench at the origin, facing +z, and pictured from the direction from (its
+	/// frame: +z ahead, +x right), framed to everything it draws. Written as JPEG to file. Only while the bench is the
+	/// open scene; the copy is taken away again. setUp, if given, poses the copy first (a door open: ModelFrames.Show)
+	public static string Prefab(string file, string prefabPath, Vector3 from, System.Action<GameObject> setUp = null) => OnBench(file, prefabPath, setUp, (camera, bounds) => Shoot(camera, bounds, file, from.normalized));
+
+	/// The prefab pictured from eye looking at lookAt (both in its frame, metres): inside a cabin, through a door
+	public static string PrefabView(string file, string prefabPath, Vector3 eye, Vector3 lookAt, float fieldOfView = 70, System.Action<GameObject> setUp = null) => OnBench(file, prefabPath, setUp, (camera, bounds) =>
 	{
-		const int Width = 1600, Height = 800;
-		Vector3 from = new Vector3(-0.45f, 0.5f, 1f).normalized;
+		float saved = camera.fieldOfView;
+		camera.fieldOfView = fieldOfView;
+		Render(camera, eye, Quaternion.LookRotation(lookAt - eye), 0.05f, bounds.extents.magnitude * 8 + 50, file);
+		camera.fieldOfView = saved;
+	});
+
+	private static string OnBench(string file, string prefabPath, System.Action<GameObject> setUp, System.Action<Camera, Bounds> shoot)
+	{
+		if (SceneManager.GetActiveScene().path != ScenePath)
+		{
+			return $"not done: the open scene is {SceneManager.GetActiveScene().path}, not the bench. Open {ScenePath} first";
+		}
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+		if (prefab == null)
+		{
+			return $"no prefab at {prefabPath}";
+		}
+		Directory.CreateDirectory(Path.GetDirectoryName(file) ?? ".");
+		// Whatever else stands on the bench (the Model Review window's model) is hidden for the picture and shown again
+		List<GameObject> hidden = new List<GameObject>();
+		foreach (GameObject other in SceneManager.GetActiveScene().GetRootGameObjects())
+		{
+			if (other.activeSelf && other.GetComponentInChildren<Renderer>() && other.name != "Ground")
+			{
+				other.SetActive(false);
+				hidden.Add(other);
+			}
+		}
+		GameObject copy = Object.Instantiate(prefab);
+		copy.hideFlags = HideFlags.DontSave;
+		try
+		{
+			copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+			setUp?.Invoke(copy);
+			Bounds? all = null;
+			foreach (Renderer drawn in copy.GetComponentsInChildren<Renderer>())
+			{
+				if (all is Bounds b)
+				{
+					b.Encapsulate(drawn.bounds);
+					all = b;
+				}
+				else
+				{
+					all = drawn.bounds;
+				}
+			}
+			if (all == null)
+			{
+				return $"{prefabPath} draws nothing";
+			}
+			shoot(Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include), all.Value);
+			return file;
+		}
+		finally
+		{
+			Object.DestroyImmediate(copy);
+			foreach (GameObject other in hidden)
+			{
+				other.SetActive(true);
+			}
+		}
+	}
+
+	private static void Shoot(Camera camera, Bounds bounds, string file) => Shoot(camera, bounds, file, new Vector3(-0.45f, 0.5f, 1f).normalized);
+
+	private static void Shoot(Camera camera, Bounds bounds, string file, Vector3 from)
+	{
 		float radius = Mathf.Max(0.1f, bounds.extents.magnitude);
 		float distance = radius / Mathf.Sin(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 0.8f;
-		camera.transform.position = bounds.center + from * distance;
-		camera.transform.rotation = Quaternion.LookRotation(-from);
-		camera.nearClipPlane = distance * 0.02f;
-		camera.farClipPlane = distance + radius * 6;
+		Render(camera, bounds.center + from * distance, Quaternion.LookRotation(-from), distance * 0.02f, distance + radius * 6, file);
+	}
+
+	private static void Render(Camera camera, Vector3 position, Quaternion rotation, float near, float far, string file)
+	{
+		const int Width = 1600, Height = 800;
+		camera.transform.position = position;
+		camera.transform.rotation = rotation;
+		camera.nearClipPlane = near;
+		camera.farClipPlane = far;
 		camera.scene = SceneManager.GetActiveScene();
 		RenderTexture target = new RenderTexture(Width, Height, 24);
 		camera.targetTexture = target;

@@ -374,6 +374,12 @@ The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of 
   ground" (2026-10-30). Live.
 - **Fix what looks wrong.** The shuttle's stairs "look awful" (2026-10-06, `shuttle-airstair`); "the canopy on the
   shuttle needs to be fixed" (2026-10-30, `bug-shuttle-canopy`). Live.
+- **The small shuttle built the large shuttle's way, at its own size.** "Create a version of the smaller shuttle that
+  looks more like the larger shuttle by using some of the same geometry strategies ... I want it to remain the same
+  size and scale as the smaller 1 man ship" (2026-11-30; its faults were back faces, a canopy through the cockpit and
+  gaps at the seams). Built in Ada3D as the large one is (Majeric chose Ada3D over new Unity nodes):
+  `Assets/Ada3D/Small Shuttle.ada3d` from `tools/small-shuttle-ada3d.py`, baked by Tools > Small Shuttle
+  (`small-shuttle-lofted`). Live, awaiting Majeric's look.
 
 **Detail:** the `ship-model` skill, `docs/journal/ship.html`, `docs/journal/shuttle.html`.
 

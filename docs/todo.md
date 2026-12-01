@@ -2225,6 +2225,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     longer poor for the first minute or two (F8 snapshot: Ship parking should say kinematic True). Then fly or ride to
     the ship: within 2 km it drops the last 7 m onto its pad, parks, its door opens and the ladder comes out. Also
     start beside the ship as before: nothing should differ.
+  - **test-small-shuttle-look. Small Shuttle: look round it, walk in, fly it** (2026-11-30): Model bench or Planet
+    Workshop is enough for the look (Tools > Small Shuttle > Place in the open scene, then look at
+    Assets/Prefabs/Small Shuttle.prefab). Look for: back faces, gaps where glass meets hull, anything through the
+    canopy. In play: walk up the stair through the iris to the seat (F to fly), and that the colliders (measured off
+    the model) don't snag at the door or floor. Its berth: like the Solarpunk Shuttle it berths beside the crew's
+    ship, so don't place both in one scene yet.
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [look] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
@@ -3312,6 +3318,19 @@ top. Order is by priority (the user can move anything up). Done items move to th
     which Majeric set aside. Small things left: a riverside walk's Passage through a culvert's face, the woodland
     paths' strip on the planet's heights, the face at 8418 in a lake. Awaiting Majeric's look
 
+- *Ship, crew and flight:* **Small Shuttle: the one-seat shuttle built the large shuttle's way** [look] (Majeric,
+  2026-11-30): Majeric, 2026-11-30: 'create a version of the smaller shuttle that looks more like the larger shuttle
+  by using some of the same geometry strategies ... I want it to remain the same size and scale as the smaller 1 man
+  ship.' Built: Assets/Ada3D/Small Shuttle.ada3d, written by tools/small-shuttle-ada3d.py from the Solarpunk Shuttle's
+  graph and drawn to ShuttleGraph's numbers (7.2 m hull, 3.1 m wide, axis 1.45 m up, 2.2 m iris on the transom, cabin
+  floor 0.75 m up, one seat): a hull lofted through smoothed rings with the canopy bubble and the iris trimmed out of
+  it, both thickened (no back faces, the glass meets the hull on one line), lofted wings and fins with light tubes,
+  the large one's engines, three legs, iris and fold-out stair. Baked to Assets/Prefabs/Small Shuttle.prefab by Tools
+  > Small Shuttle > Build the prefab (SolarpunkShuttleBuilder.Small: colliders measured off the model, the jalopy's
+  mass); Tools > Small Shuttle > Place in the open scene puts it 30 m right of the crew's ship. The first shuttle
+  (Shuttle.prefab) is untouched and still the one the game places. Manifold: every part closed but the glass's very
+  front (12 open edges, against the first shuttle's 954). Awaiting Majeric's look
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -4170,6 +4189,12 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   falling into free-fall mode (a held ship is exempt). The stand-up itself is sound: the capsule is placed from the
   physics pose. The report dates from 2026-10-08, before the flight states and the held ship of 2026-10-30, and only
   ever came from a test now deleted, so it may no longer happen. Next: Majeric's look, test-standup-docked.
+- **Ada3D shuttles: slivers where the canopy's glass grazes the hull** [bug] [low priority] (2026-11-30):
+  ManifoldCheck on the baked bodies: the Small Shuttle's glass has 12 open, 80 non-manifold edges and 136 zero-area
+  faces at its very front, where the bubble meets the nose at a shallow angle and Trim then Solidify leave slivers;
+  the Solarpunk Shuttle has 6 open, 33, 66 the same way. Sinking the bubble's tip into the nose made it worse (17
+  open). Ada3D's Trim notes suggest cutting the glass from the hull with Keep Inside for an exact fit, but that makes
+  the glass flush, not a bubble. Not seen as a hole in the pictures.
 
 ### Multiplayer
 
