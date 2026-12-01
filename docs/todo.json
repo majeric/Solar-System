@@ -5237,7 +5237,14 @@
           "project": "planets",
           "requestedBy": "Majeric",
           "date": "2026-12-01",
-          "body": "Majeric (2026-11-30): an enclosed station in Sleeping Giant's upper atmosphere, docked like the space elevator, several rooms, balloon-like lift, an observatory with glass walls over the visible layers; later: two levels (solarpunk housing above, industrial below), inside the upper deck, flood lights showing the atmosphere at night, starting on the day side. Built in code at load (Game/Dreamcatcher, as SpaceElevator is) at 0.96 R on the equator, placed on the morning side; docks at the elevator's AirlockPort; a nav target (DockTarget over IDockStation); flood lights scatter in the clouds and the rooms keep the cloud out (CloudLocals, Clouds.shader). Edit-mode pictures: DreamcatcherPictures.Take(folder). Awaiting Majeric's look."
+          "updated": "2026-12-01",
+          "body": "Majeric (2026-11-30): an enclosed station in Sleeping Giant's upper atmosphere, docked like the space elevator, several rooms, balloon-like lift, an observatory with glass walls over the visible layers; later: two levels (solarpunk housing above, industrial below), inside the upper deck, flood lights showing the atmosphere at night, starting on the day side. Built in code at load (Game/Dreamcatcher, as SpaceElevator is) at 0.96 R on the equator, placed on the morning side; docks at the elevator's AirlockPort; a nav target (DockTarget over IDockStation); flood lights scatter in the clouds and the rooms keep the cloud out (CloudLocals, Clouds.shader). Edit-mode pictures: DreamcatcherPictures.Take(folder). Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-12-01",
+              "text": "2026-12-01: moved into a 1.2 km gap between the cloud layers at Majeric's word: ocean and lower layer down 0.04 R, station at 0.88 R. LayeredGasGiantDesign would put the old heights back if rerun for Sleeping Giant."
+            }
+          ]
         }
       ]
     },

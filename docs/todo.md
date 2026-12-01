@@ -3367,7 +3367,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   atmosphere at night, starting on the day side. Built in code at load (Game/Dreamcatcher, as SpaceElevator is) at
   0.96 R on the equator, placed on the morning side; docks at the elevator's AirlockPort; a nav target (DockTarget
   over IDockStation); flood lights scatter in the clouds and the rooms keep the cloud out (CloudLocals,
-  Clouds.shader). Edit-mode pictures: DreamcatcherPictures.Take(folder). Awaiting Majeric's look.
+  Clouds.shader). Edit-mode pictures: DreamcatcherPictures.Take(folder). Awaiting Majeric's look. 2026-12-01: moved
+  into a 1.2 km gap between the cloud layers at Majeric's word: ocean and lower layer down 0.04 R, station at 0.88 R.
+  LayeredGasGiantDesign would put the old heights back if rerun for Sleeping Giant.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

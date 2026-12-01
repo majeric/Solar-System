@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sleeping Giant Lower Clouds
   m_EditorClassIdentifier: Assembly-CSharp::CloudSettings
   enabled: 1
-  shellRadius: {x: 0.8, y: 0.9}
+  shellRadius: {x: 0.76, y: 0.86}
   cloudScale: 2
   coverage: -0.8
   densityMultiplier: 11.1

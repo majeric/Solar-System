@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// Dreamcatcher: a station floating in Sleeping Giant's upper cloud deck, held up by a cluster of gas envelopes
+/// Dreamcatcher: a station floating in the clear gap between Sleeping Giant's two cloud layers, held up by a cluster of gas envelopes
 /// (Majeric, 2026-11-30: "an enclosed space station that I can explore that floats in the upper atmosphere of Sleeping
 /// Giant ... dock with it the same way that I dock with the space elevator ... multiple rooms with balloon like
 /// structures to keep it aloft ... at least one observatory room with glass walls"). Majeric's answers to the design
-/// questions: inside the upper deck; two levels, solarpunk housing above and an industrial works below; the ship's
+/// questions: in a clear gap under the upper cloud layer (2026-12-01: the ocean and lower layer moved down to open it); two levels, solarpunk housing above and an industrial works below; the ship's
 /// docking hold made general; flood lights that show the atmosphere on the night side; it starts on the daylight side.
 ///
 /// Like the space elevator it is built in code when a scene with Sleeping Giant loads, parented to the planet and
@@ -24,8 +24,8 @@ public partial class Dreamcatcher : MonoBehaviour, IDockStation
 	private static readonly int CullId = Shader.PropertyToID("_Cull");
 
 	public string bodyName = "Sleeping Giant";
-	[Tooltip("How far from the planet's centre it floats, in planet radii: inside the upper cloud deck (0.9 to 1.0)")]
-	public float heightInRadii = 0.96f;
+	[Tooltip("How far from the planet's centre it floats, in planet radii: in the clear gap between the lower cloud layer (0.76 to 0.86) and the upper (0.9 to 1.0)")]
+	public float heightInRadii = 0.88f;
 	[Tooltip("How far before noon it is placed when the scene starts (degrees of the planet's turn): in the morning, so it has the most daylight ahead")]
 	public float morningAngle = 60;
 	[Tooltip("Within this distance of the camera the rooms' lamps are on (m)")]

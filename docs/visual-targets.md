@@ -423,7 +423,7 @@ that you can look out over the atmosphere. I want to be able to see the visible 
 interesting to explore." Built as Dreamcatcher (`Game/Dreamcatcher`, `dreamcatcher-station`); edit-mode pictures with
 `DreamcatcherPictures.Take`.
 
-- **Inside the upper cloud deck** (Majeric's answer, 2026-11-30), not above it: at 0.96 R. Live, awaiting the look.
+- **In a clear gap between the cloud layers** (Majeric, 2026-12-01: "Change the radius of the ocean but leave the two gas decks the same thickness to provide the gap"): the ocean and the lower layer moved down 0.04 R (ocean 0.76 R, lower layer 0.76 to 0.86, upper unchanged at 0.9 to 1.0), and the station sits at 0.88 R, 600 m under the upper layer and 600 m over the lower. Live, awaiting the look.
 - **Two levels:** "an upper layer that's the solarpunk style housing and then a lower layer that's industrial." Live.
 - **Flood lights that show the atmosphere at night; it starts on the daylight side** (2026-11-30). Live.
 - **Docking hold made general:** "hold the pull if you apply it as a general solution for other situations." Live.
