@@ -21,6 +21,7 @@ Shader "Celestial/Star"
 			#pragma fragment frag
 
 			#include "UnityCG.cginc"
+			#include "SkyBehind.cginc"
 
 			struct appdata
 			{
@@ -64,15 +65,8 @@ Shader "Celestial/Star"
 			// while a lone star under one sample can no longer dim its neighbours.
 			float backgroundBrightness(float2 uv, float radius)
 			{
-				float2 o = radius / _ScreenParams.xy;
-				float m = 1e5;
-				[unroll] for (int k = 0; k < 8; k++)
-				{
-					float a = k * 0.785398;
-					float3 c = tex2Dlod(_MainTex, float4(uv + float2(cos(a), sin(a)) * o, 0, 0)).rgb;
-					m = min(m, dot(c, 1) / 3);
-				}
-				return m;
+				// (only where last frame's picture was sky, SkyBehind.cginc: a lit building's outline trailed across the stars)
+				return SkyBehind(_MainTex, uv, radius, 8);
 			}
 
 			v2f vert(appdata v)

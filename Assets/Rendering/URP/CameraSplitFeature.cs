@@ -182,6 +182,8 @@ public class CameraSplitFeature : ScriptableRendererFeature
 	{
 		public CustomPostProcessing Post;
 		private RenderTexture _screenCopy;
+		private Material _skyCopy;
+		private static readonly int SkyBeyondId = Shader.PropertyToID("_SkyBeyond");
 
 		private class Data
 		{
@@ -190,6 +192,7 @@ public class CameraSplitFeature : ScriptableRendererFeature
 			public List<CloudEffect> Clouds;
 			public Camera Camera;
 			public RenderTexture ScreenCopy;
+			public Material SkyCopy;
 			public CustomPostProcessing Post;
 		}
 
@@ -224,6 +227,12 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				_screenCopy = new RenderTexture(960, 540, 0, RenderTextureFormat.ARGB32) { name = "Screen Copy", hideFlags = HideFlags.DontSave };
 			}
 
+			if (!_skyCopy)
+			{
+				Shader skyCopy = Shader.Find("Hidden/SkyCopy");
+				_skyCopy = skyCopy ? new Material(skyCopy) { hideFlags = HideFlags.DontSave } : null;
+			}
+
 			TextureDesc desc = resources.activeColorTexture.GetDescriptor(renderGraph);
 			desc.name = "Planet Effects";
 			desc.msaaSamples = MSAASamples.None;
@@ -241,6 +250,7 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				data.Clouds = planets.PendingClouds;
 				data.Camera = camera.camera;
 				data.ScreenCopy = _screenCopy;
+				data.SkyCopy = _skyCopy;
 				data.Post = Post;
 				TextureHandle other = b;
 				builder.UseTexture(data.Colour, AccessFlags.ReadWrite);
@@ -264,7 +274,16 @@ public class CameraSplitFeature : ScriptableRendererFeature
 						(source, target) = (target, source);
 					}
 					cmd.Blit(source, d.Colour);
-					cmd.Blit(d.Colour, d.ScreenCopy);
+					// (with which pixels are sky in its alpha, so nothing solid in it dims the stars a frame later)
+					if (d.SkyCopy)
+					{
+						d.SkyCopy.SetFloat(SkyBeyondId, 0.9f * (CameraSplit.Active ? CameraSplit.FarDistance : d.Camera.farClipPlane));
+						cmd.Blit(d.Colour, d.ScreenCopy, d.SkyCopy);
+					}
+					else
+					{
+						cmd.Blit(d.Colour, d.ScreenCopy);
+					}
 					d.Post.RaiseComplete(d.ScreenCopy);
 				});
 			}

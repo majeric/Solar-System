@@ -23,6 +23,7 @@ Shader "Celestial/Galaxy"
 			#pragma fragment frag
 
 			#include "UnityCG.cginc"
+			#include "SkyBehind.cginc"
 
 			struct appdata
 			{
@@ -66,13 +67,8 @@ Shader "Celestial/Galaxy"
 				// Background brightness without the galaxy's own contribution from last frame. Minimum of a few samples, so the stars in last frame's image aren't mistaken for a bright sky (which
 				// dimmed the glow wherever a star had been drawn, and flickered)
 				float2 screenUV = i.screenPos.xy / i.screenPos.w;
-				float2 o = 5 / _ScreenParams.xy;
-				float previous = 1e5;
-				[unroll] for (int k = 0; k < 4; k++)
-				{
-					float2 offset = float2(k == 0 ? o.x : k == 1 ? -o.x : 0, k == 2 ? o.y : k == 3 ? -o.y : 0);
-					previous = min(previous, dot(tex2Dlod(_MainTex, float4(screenUV + offset, 0, 0)).rgb, 1) / 3);
-				}
+				// (only where last frame's picture was sky, SkyBehind.cginc: a lit building's outline trailed across the glow)
+				float previous = SkyBehind(_MainTex, screenUV, 5, 4);
 				float own = dot(galaxy, 1) / 3;
 				float background = max(0, previous - own);
 				// Last frame's picture holds last frame's faded galaxy, so the fade feeds back on itself with a gain of

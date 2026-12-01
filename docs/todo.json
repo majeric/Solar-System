@@ -7594,6 +7594,14 @@
           "requestedBy": "Majeric",
           "date": "2026-11-30",
           "body": "Majeric, 2026-11-30, snapshot HQAA in cell 11657 (station in cell 11513, F7 11513): 'train track just ends before the station.' Railway 290's viaduct deck ends and the bed runs on as bare ballast to Town 42 Station: no sleepers, rails, masts or wire. Cause: DualContourWorld.Linings makes a length of open track or bore lining when its middle is within LiningReach (420 m) of the round's centre, and the centre is the point on the base sphere under the view (ViewPoint), not the view itself. This track lies 436 m above the base sphere, so it is never within reach even standing on it. Read from the running game: 'Railway 290 Track 4 from 285' and 'from 291' are planned, never asked for and never made, 465 to 470 m from the centre with Majeric about 210 m away; no failure in the log. Only these two of 731 track runs are over 420 m up, but every high run and lining loses reach the same way (a bore 217 m up is made only within about 360 m along the ground), and portals and crossings are measured the same. The decks and piers use CarriedReach (1,000 m), which is why they stand. Fix: measure from the view's own place, or along the ground only. Needs a script saved, so it waits for play to stop."
+        },
+        {
+          "id": "bug-screen-copy-render-textures-left",
+          "title": "Screen Copy render textures left behind at every recompile",
+          "status": "bug",
+          "priority": "low",
+          "date": "2026-11-30",
+          "body": "CameraSplitFeature's planet effects pass makes a 960 by 540 'Screen Copy' texture (and now a Sky Copy material) and never frees it: 58 stood in the editor's memory on 2026-11-30, one per domain reload, about 2 MB each. Free them in the feature's Dispose. Editor only; a build makes one."
         }
       ]
     },
@@ -8726,6 +8734,15 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-stars-and-galaxy-outlines-of",
+          "title": "Stars and galaxy: outlines of buildings ghosting across the sky",
+          "status": "fixed",
+          "date": "2026-11-30",
+          "updated": "2026-11-30",
+          "completed": "2026-11-30",
+          "body": "Majeric, 2026-11-30: 'I still see ghosting sometimes with the galaxy sky star shader.' Fixed by marking sky pixels in last frame's copy (Hidden/SkyCopy, SkyBehind.cginc). Marking checked in one workshop play; the ghost itself not seen by an agent. Awaiting Majeric's look"
+        },
         {
           "id": "bug-no-sky-clouds-or-aurora",
           "title": "No sky, clouds or aurora when looking up from under the sea",

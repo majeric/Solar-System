@@ -3978,6 +3978,10 @@ The editor tools, the test suites, the to-do window, tidying.
   under a tall viaduct, a shop in a town's arch, a river girder bridge with abutments; find a place with each and
   look. The dry run counts the layout's river bridge points this world banks up instead (0 near 7884): check elsewhere
   for a bank across a river.
+- **Screen Copy render textures left behind at every recompile** [bug] [low priority] (2026-11-30):
+  CameraSplitFeature's planet effects pass makes a 960 by 540 'Screen Copy' texture (and now a Sky Copy material) and
+  never frees it: 58 stood in the editor's memory on 2026-11-30, one per domain reload, about 2 MB each. Free them in
+  the feature's Dispose. Editor only; a build makes one.
 
 ### Geometry Nodes
 
@@ -5659,6 +5663,10 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ## Done
 
+- 2026-11-30: [awaiting your look] **Stars and galaxy: outlines of buildings ghosting across the sky** (2026-11-30):
+  Majeric, 2026-11-30: 'I still see ghosting sometimes with the galaxy sky star shader.' Fixed by marking sky pixels
+  in last frame's copy (Hidden/SkyCopy, SkyBehind.cginc). Marking checked in one workshop play; the ghost itself not
+  seen by an agent. Awaiting Majeric's look
 - 2026-11-27: **Dual contouring world: ways stop short of join tiles' arms; plates whiter than ways** (2026-11-24):
   Seen close at cells 9992 and 10369 (python tools/workshop-photos.py Temp/tiles tile:9992:18:22): a way drawn in the
   ground ends a metre or two short of a plate's arm with a brown stub between, and the plate reads whiter than the
