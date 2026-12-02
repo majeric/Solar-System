@@ -172,6 +172,10 @@ public class PlayerController : GravityObject
 	private float _lastJetpackUseTime;
 
 	private CelestialBody _referenceBody;
+	// The Ark's frame the astronaut is in (its ring, or its spine), if aboard; and how strongly the ring's turning air
+	// draws a floating astronaut to its own speed (per second): settling down a spoke at about 4 m/s at most
+	private IRotatingFrame _arkFrame;
+	private const float ArkAirDrag = 2.5f;
 
 	private Camera _cam;
 	private bool _readyToFlyShip;
@@ -509,6 +513,30 @@ public class PlayerController : GravityObject
 			_referenceBody = habitat.Body;
 		}
 
+		// Aboard the Ark: falling with it (it falls at the bodies' own rate, a craft a quarter faster), so only its own
+		// frame acts. In its turning ring the floor carries the astronaut round, down is away from the spine, and the air
+		// turning with the ring draws a floating astronaut along with it (so they settle gently down a spoke); in its
+		// spine they float (Ark)
+		Ark ark = Ark.Containing(_rb.position, out IRotatingFrame arkFrame, out Vector3 arkUp, out bool arkSpinning, out float arkHeight);
+		_arkFrame = ark ? arkFrame : null;
+		bool arkWeightless = ark && !arkSpinning;
+		if (ark)
+		{
+			Vector3 fall = ark.Acceleration - pull;
+			_rb.AddForce(fall, ForceMode.Acceleration);
+			applied += fall;
+			_pull = ark.Acceleration;
+			_referenceBody = ark.Body;
+			gravityOfNearestBody = -arkUp;
+			nearestSurfaceDst = arkSpinning ? arkHeight : float.MaxValue;
+			if (arkSpinning && !_isGrounded)
+			{
+				Vector3 drag = (arkFrame.VelocityAt(_rb.position) - _rb.linearVelocity) * ArkAirDrag;
+				_rb.AddForce(drag, ForceMode.Acceleration);
+				applied += drag;
+			}
+		}
+
 		// The height over the real ground, not the body's base radius: a moon's hills and crater rims stand well above it,
 		// and standing among them read as floating free, never turned upright (Majeric, 2026-10-03: "I think I'm upside
 		// down", on Constant Companion)
@@ -524,7 +552,7 @@ public class PlayerController : GravityObject
 		// it touches. Rolled a quarter turn, a foot found the floor or a wall, it counted as standing and the astronaut was
 		// turned upright towards the planet, undoing the roll (Majeric, 2026-10-03: Q and E "reset after a quarter turn",
 		// in the cabin in orbit)
-		bool weightless = !_swimming && gravityOfNearestBody.sqrMagnitude > 1e-8f && InFreeFallingCabin(gravityOfNearestBody.normalized);
+		bool weightless = !_swimming && (arkWeightless || gravityOfNearestBody.sqrMagnitude > 1e-8f && InFreeFallingCabin(gravityOfNearestBody.normalized));
 		_weightless = weightless;
 		if (weightless)
 		{
@@ -545,7 +573,7 @@ public class PlayerController : GravityObject
 
 		if (!ClimbLadder(applied))
 		{
-			Move(habitat ? habitat : RotatingFrame.Of(_referenceBody));
+			Move(_arkFrame ?? (habitat ? habitat : RotatingFrame.Of(_referenceBody)));
 		}
 		_wallCount = 0;
 		debugContacts = "";
@@ -949,6 +977,10 @@ public class PlayerController : GravityObject
 		if (body.TryGetComponent(out ElevatorCar lift))
 		{
 			return lift.VelocityAt(point);
+		}
+		if (body.TryGetComponent(out ArkRing ring))
+		{
+			return ring.VelocityAt(point);
 		}
 		if (body.TryGetComponent(out Asteroids.AsteroidProxy rock))
 		{

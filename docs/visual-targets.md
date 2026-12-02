@@ -434,6 +434,20 @@ interesting to explore." Built as Dreamcatcher (`Game/Dreamcatcher`, `dreamcatch
 - **Flood lights that show the atmosphere at night; it starts on the daylight side** (2026-11-30). Live.
 - **Docking hold made general:** "hold the pull if you apply it as a general solution for other situations." Live.
 
+## The Ark (abandoned world-ship)
+
+**Target:** Majeric's request (2026-12-01): "Create an abandoned 'arc' ship that is in its own orbit past Humble abode ...
+It should be explorable." Majeric's answers: about 600 m long, a long spine of modules (not a drum), gravity from a ring
+of pods on spokes spinning round the spine (Interstellar's Endurance, scaled up), every pod explorable, orbit 2,400 km
+from the sun. Built as `Game/Ark`; edit-mode pictures with `ArkPictures.Take`.
+
+- **A body of its own on its orbit,** 25 degrees ahead of Humble Abode at the start, the spine along its way; docks at
+  the bow. Live, awaiting the look.
+- **Float in the spine, walk in the ring:** six pods 80 m out, 10 m/s² at 3.4 turns a minute; the turning air lets you
+  settle down a spoke. Live, awaiting the look.
+- **Pods:** the garden under glass (the hero, an old tree by the windows), sleepers' hall, commons, cabins, infirmary,
+  seed vault; tidy and empty. Live, awaiting the look.
+
 ## Characters and cats
 
 **Target:** `Assets/Graphics/Models/Spacesuit (Humanoid).prefab` (Quaternius); `docs/journal/cats.html`.
