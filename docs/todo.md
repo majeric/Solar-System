@@ -3996,7 +3996,12 @@ The editor tools, the test suites, the to-do window, tidying.
   (LayoutTiles.Range, 2026-11-03); now the game's kits don't make the meshes either (GeometryOutput.From middleLevel:
   false at the AddKit callers). Checked over wood cell 1279: same triangles, draws and distances, 37 kinds without a
   middle mesh (8,137 triangles between them: a small saving). Not removed: the graphs still work the middle level out
-  when a kind is first made; objects built with a LODGroup keep theirs. Awaiting Majeric's look
+  when a kind is first made; objects built with a LODGroup keep theirs. Awaiting Majeric's look 2026-12-01, Majeric:
+  'Stop the graphs working out the middle level too.' Level of Detail's Middle input is left unevaluated for the
+  game's kits (GeoNode.Skips, LevelOfDetailNode.WithoutMiddle as the graph jobs' context); distances kept. Edit mode,
+  best of three: Beech 15.4 to 3.1 ms, Birch 3.2 to 2.2, Oast Barn 18.0 to 12.5, Einhof 18.2 to 13.3 (worker time when
+  a kind is first made). Cell 1279 drew the same. Earth House, Town Kit Pier and Lavender (empty middle and far) now
+  carry a 120 m middle distance; all are large kinds, so nothing changes on screen. Awaiting Majeric's look
 - **A kit of shared parts for trees and plants** (Majeric, 2026-11-29): Majeric (2026-11-29, looking at the Village
   Kit's sheet and the model cost table): "I feel like trees and plants. Could benefit from a kit." The visual targets
   already hold 'Modular models: tree variants on one trunk' (2026-10-28). What stands: the graph trees

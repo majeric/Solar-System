@@ -5899,7 +5899,7 @@
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-11-29",
-          "updated": "2026-11-30",
+          "updated": "2026-12-01",
           "body": "Majeric (2026-11-29, reading the governor's plan): \"I would also like to evaluate and tune model LOD so we know if they provide performance cost savings.\" Planned, not built: docs/frame-rate-governor-plan.md, 'Also measured: do the models' levels of detail pay?'. A far level saves triangles but is one more distinct part to draw, so a light saving can cost more than it gives; no kind has been measured. Step A: a report from the baked meshes in edit mode (each level's triangles, the hand-over distance, pixels tall there), seconds, no play. Step B: in the Planet Workshop, three fixed views with levels as they are and then near models only, frame time, triangles and draws; about 4 minutes, needs Majeric's OK and a 'near models only' switch that does not exist yet. Step C: the hand-over distance swept for the kinds worth keeping, pictures for Majeric's eye. Dropping a far level is Majeric's call (the distance rules ask for far models to 1 km). Related: bug-tower-level-shell, perf-frame-rate-governor",
           "notes": [
             {
@@ -5917,6 +5917,10 @@
             {
               "date": "2026-11-30",
               "text": "2026-11-30, Majeric: 'Drop the middle levels.' The tiles already never drew one (LayoutTiles.Range, 2026-11-03); now the game's kits don't make the meshes either (GeometryOutput.From middleLevel: false at the AddKit callers). Checked over wood cell 1279: same triangles, draws and distances, 37 kinds without a middle mesh (8,137 triangles between them: a small saving). Not removed: the graphs still work the middle level out when a kind is first made; objects built with a LODGroup keep theirs. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-12-01",
+              "text": "2026-12-01, Majeric: 'Stop the graphs working out the middle level too.' Level of Detail's Middle input is left unevaluated for the game's kits (GeoNode.Skips, LevelOfDetailNode.WithoutMiddle as the graph jobs' context); distances kept. Edit mode, best of three: Beech 15.4 to 3.1 ms, Birch 3.2 to 2.2, Oast Barn 18.0 to 12.5, Einhof 18.2 to 13.3 (worker time when a kind is first made). Cell 1279 drew the same. Earth House, Town Kit Pier and Lavender (empty middle and far) now carry a 120 m middle distance; all are large kinds, so nothing changes on screen. Awaiting Majeric's look"
             }
           ]
         },

@@ -564,8 +564,18 @@ built as objects with a LODGroup (`GeometryOutput.Build`) keep theirs too.
 
 Checked over wood cell 1279 (Planet Workshop, 111 s): the same 60 kinds, 1,531,425 triangles and 387 draws as
 before, every kind's near, far and whole triangles and distances the same; 37 kinds no longer hold a middle mesh.
-The saving is small: those 37 held 8,137 middle triangles between them. The graphs still work the middle level
-out when a kind is first made, which is the larger cost and is not removed.
+The saving is small: those 37 held 8,137 middle triangles between them.
+
+2026-12-01, Majeric: "Stop the graphs working out the middle level too." A node may now leave a linked input
+unevaluated (`GeoNode.Skips`), and Level of Detail leaves its Middle input so in the context
+`LevelOfDetailNode.WithoutMiddle()`, which the kits' graph jobs start in (`LayoutEdges`' parts, features and
+towers, `DualContourWorld`'s kits): nothing upstream of Middle alone is worked out, and Middle Distance stays as
+it was. Timed in edit mode, the best of three: Beech 15.4 to 3.1 ms, Birch 3.2 to 2.2, Oast Barn 18.0 to 12.5,
+Einhof 18.2 to 13.3. This is worker time when a kind is first made, not frame time. Over cell 1279 the view
+drew the same (1,531,439 triangles, 387 draws). One difference, in 3 of the 328 levels graphs (Earth House, the
+Town Kit's Pier, the Village Kit's Lavender): their middle and far levels come out empty, so they had no levels,
+and now carry a middle distance of 120 m. All three are drawn as large kinds, which never end at it, so nothing
+changes on screen; a small kind like that would end at 120 m.
 
 ## Decisions for Majeric
 

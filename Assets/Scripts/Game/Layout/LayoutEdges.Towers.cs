@@ -29,7 +29,7 @@ namespace Layout
 					string plain = PartGraph(piece.Part, true);
 					// (a stretched part without its levels: the near model, then the far level; another part with its levels)
 					GeometryGraph graph = kit != plain ? FeatureGraph(plain) : PartGraphWithLevels(piece.Part, true);
-					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true, context: LevelOfDetailNode.WithoutMiddle()) : null;
 					while (job != null && !job.IsDone)
 					{
 						yield return FrameBudget.Wait;

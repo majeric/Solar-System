@@ -45,6 +45,11 @@ namespace GeometryNodes
 		public abstract void Define();
 		public abstract void Run(NodeContext ctx);
 
+		/// Whether a linked input is left unevaluated this run, so nothing upstream of it alone is worked out: the node
+		/// then reads the input's default, and the input still counts as connected (Level of Detail's Middle, where no
+		/// one will draw that level)
+		public virtual bool Skips(string input, NodeContext ctx) => false;
+
 		/// Nodes whose ports depend on their data (a group node's graph) override this instead of Define
 		public virtual void Configure() { }
 

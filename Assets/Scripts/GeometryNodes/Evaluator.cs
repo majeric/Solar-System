@@ -476,7 +476,11 @@ namespace GeometryNodes
 
 					var link = _graph.LinkTo(data.id, input.Name);
 					object value = null;
-					if (link != null)
+					if (link != null && node.Skips(input.Name, ctx))
+					{
+						ctx.Connected[input.Name] = true;
+					}
+					else if (link != null)
 					{
 						var from = _graph.Node(link.fromNode);
 						var real = readsReal && input.Kind == ValueKind.Geometry;

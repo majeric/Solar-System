@@ -12,6 +12,25 @@ namespace GeometryNodes
 	[GeoNode("Geometry/Level of Detail")]
 	public class LevelOfDetailNode : GeoNode
 	{
+		/// The context (GraphContext) in which the middle level is left out: its input isn't evaluated and it has no faces,
+		/// while Middle Distance stays as it would have been, for what ends its near level there. For the game's tiles,
+		/// which never draw a middle level (LayoutTiles)
+		public const string NoMiddle = "Levels: no middle";
+
+		/// scope (may be null) with the middle level left out, to start an evaluation in
+		public static GraphContext WithoutMiddle(GraphContext scope = null) => GraphContext.With(scope, NoMiddle, true);
+
+		public override bool Skips(string input, NodeContext ctx)
+		{
+			if (input != "Middle")
+			{
+				return false;
+			}
+
+			ctx.ReadContext(NoMiddle, out var without);
+			return without;
+		}
+
 		public override void Define()
 		{
 			InGeometry("Near");
@@ -33,22 +52,26 @@ namespace GeometryNodes
 			// A level not given never shows: its distance is 0, so the one before it carries on. With All Levels, a level
 			// linked to nothing but empty geometry is given: it is the shared part alone (a building's bare shell)
 			var shared = HasFaces(all);
-			var lod = new LodDistances(HasFaces(middle) || shared && ctx.IsConnected("Middle") ? System.Math.Max(0, ctx.Float("Middle Distance")) : 0,
+			// Left out (NoMiddle): a linked middle level keeps its distance, as one with faces does
+			ctx.ReadContext(NoMiddle, out var without);
+			without = without && ctx.IsConnected("Middle");
+			var lod = new LodDistances(HasFaces(middle) || without || shared && ctx.IsConnected("Middle") ? System.Math.Max(0, ctx.Float("Middle Distance")) : 0,
 				HasFaces(far) || shared && ctx.IsConnected("Far") ? System.Math.Max(0, ctx.Float("Far Distance")) : 0, System.Math.Max(0, ctx.Float("Cull Distance")));
-			ctx.Set("Geometry", Combine(near, middle, far, lod, all));
+			ctx.Set("Geometry", Combine(near, middle, far, lod, all, !without));
 		}
 
 		/// The three levels as one geometry, their faces tagged with their level and lod's key (near unchanged when
 		/// lod has nothing to do). Shared with code that builds levels without a graph (tests, LodGraphs).
-		/// all (may be null) is joined into Near and into each level lod uses.
-		public static Geometry Combine(Geometry near, Geometry middle, Geometry far, LodDistances lod, Geometry all = null)
+		/// all (may be null) is joined into Near and into each level lod uses. middleFaces false: the middle level keeps
+		/// its distance and gets no faces.
+		public static Geometry Combine(Geometry near, Geometry middle, Geometry far, LodDistances lod, Geometry all = null, bool middleFaces = true)
 		{
 			if (all != null && !all.IsEmpty)
 			{
 				// Near takes all of it (colliders, lights and anchors too); the other levels only its faces
 				near = Geometry.Join(new[] { near, all });
 				var shared = new Geometry { Mesh = all.Mesh };
-				if (lod.middle > 0)
+				if (lod.middle > 0 && middleFaces)
 				{
 					middle = Geometry.Join(new[] { new Geometry { Mesh = middle.Mesh }, shared });
 				}
@@ -66,7 +89,7 @@ namespace GeometryNodes
 
 			var key = lod.Key;
 			var parts = new List<Geometry> { Tagged(near.Clone(), 0, key) };
-			if (lod.middle > 0)
+			if (lod.middle > 0 && middleFaces)
 			{
 				parts.Add(Tagged(new Geometry { Mesh = Simplified(middle.Mesh) }, 1, key));
 			}
