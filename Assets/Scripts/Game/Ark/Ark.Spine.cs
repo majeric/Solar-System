@@ -234,6 +234,27 @@ public partial class Ark
 	}
 
 	/// Outside the spine: the corridor's skin and the truss round it, tanks, cargo modules, radiators and the engines
+	/// A collar where the corridor meets a hub (Majeric, 2026-12-02: "get rid of these gaps into space"): the hub's end
+	/// wall turns with its ring, so its hole is round and wider than the corridor and its skin, which left a ring of open
+	/// sky round the corridor's mouth. This octagonal slab stands on the spine just outside the end wall, from inside the
+	/// corridor's walls out past the hole's edge, and closes it. face is the side the hub is on (+1 fore, -1 aft); hubSide
+	/// is its face nearest the end wall
+	private static void Collar(Part p, Kit hull, float hubSide, float face)
+	{
+		float inner = (CorridorRadius + 0.05f) / Mathf.Cos(Mathf.PI / 8);
+		const float outer = 2.8f;
+		Vector3 e = new Vector3(Mathf.Cos(Mathf.PI / 8), Mathf.Sin(Mathf.PI / 8), 0);
+		Vector3 n = new Vector3(-e.y, e.x, 0);
+		Vector3 near = new Vector3(0, 0, hubSide);
+		Vector3 far = new Vector3(0, 0, hubSide - face * T);
+		Kit slab = new Kit();
+		slab.Ring(near, e, n, inner, outer, 8, Vector3.forward * face);
+		slab.Ring(far, e, n, inner, outer, 8, Vector3.back * face);
+		slab.Frustum(near, far, outer, outer, 8, e, false);
+		AppendKit(hull, slab);
+		p.MeshCollider("Hub Collar Collider", slab);
+	}
+
 	private void Hull(Transform spine)
 	{
 		Part p = new Part(this, "Hull", spine);
@@ -249,6 +270,14 @@ public partial class Ark
 			float z0 = r0 == EngineRoomFront ? r0 : r0 + T;
 			float z1 = r1 == BridgeSouth ? r1 : r1 - T;
 			hull.Frustum(new Vector3(0, 0, z0), new Vector3(0, 0, z1), 2.25f, 2.25f, 8, up, false);
+			if (r0 != EngineRoomFront)
+			{
+				Collar(p, hull, r0 + T + 0.02f, -1);
+			}
+			if (r1 != BridgeSouth)
+			{
+				Collar(p, hull, r1 - T - 0.02f, 1);
+			}
 			float t0 = z0 + 0.5f;
 			float t1 = z1 - 0.5f;
 			Vector3[] corners = { new(TrussHalf, TrussHalf, 0), new(-TrussHalf, TrussHalf, 0), new(-TrussHalf, -TrussHalf, 0), new(TrussHalf, -TrussHalf, 0) };
