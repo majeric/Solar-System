@@ -275,6 +275,10 @@ public static class NavTargets
 		Registered.Clear();
 	}
 
+	/// Whether a body is a target in its own right: not a station that is a body only to carry itself (the Ark), whose
+	/// target is its dock (Majeric, 2026-12-02: "make the target for the ark the actual docking port")
+	public static bool IsTargetBody(CelestialBody body) => body && !body.TryGetComponent(out IDockStation _);
+
 	/// The target for a body (the same object every time)
 	public static NavTarget Of(CelestialBody body)
 	{
@@ -370,7 +374,7 @@ public static class NavTargets
 			_all.Clear();
 			foreach (CelestialBody body in NBodySimulation.Bodies)
 			{
-				if (body)
+				if (IsTargetBody(body))
 				{
 					_all.Add(Of(body));
 				}

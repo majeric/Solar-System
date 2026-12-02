@@ -445,6 +445,12 @@ from the sun. Built as `Game/Ark`; edit-mode pictures with `ArkPictures.Take`.
   the bow. Live, awaiting the look.
 - **Float in the spine, walk in the ring:** six pods 80 m out, 10 m/s² at 3.4 turns a minute; the turning air lets you
   settle down a spoke. Live, awaiting the look.
+- **Four rings turning in turn** (Majeric, 2026-12-02: "create 3 more rings on the ark that alternate their spin"): at
+  180, 150, 120 and 90 m along the spine, each the other way from the one before; each has one pod of every kind. Live,
+  awaiting the look.
+- **Ladders up the spokes, into the pods** (Majeric, 2026-12-02: "make the ladders climable and they should extend into
+  the ring itself"): climbed like the ship's, from the pod's floor to the hub. Live, awaiting the look.
+- **The Ark's target is its dock** (Majeric, 2026-12-02): the body itself is no longer a target. Live, awaiting the look.
 - **Pods:** the garden under glass (the hero, an old tree by the windows), sleepers' hall, commons, cabins, infirmary,
   seed vault; tidy and empty. Live, awaiting the look.
 

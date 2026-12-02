@@ -7,7 +7,7 @@ using UnityEngine;
 /// unparks (thrust, a teleport, an airlock) it pulls back into the stack. P at a door button stows it or puts it out.
 /// The astronaut climbs it by script (PlayerController.ClimbLadder), so it has no colliders: nothing to snag on at
 /// the top lip. Art from code: rails and rungs built from boxes and cylinders in the ship's own materials.
-public class Ladder : MonoBehaviour
+public class Ladder : Climbable
 {
 	[Tooltip("Where the rails hang from: the porch's aft edge at threshold height (the model's LadderTop empty)")]
 	public Transform top;
@@ -32,9 +32,6 @@ public class Ladder : MonoBehaviour
 
 	private enum Phase { Stowed, Extend, Deployed, Retract }
 
-	/// The ladders in the scene, for the astronaut to find one to climb
-	public static readonly List<Ladder> All = new();
-
 	/// Room for every hit a fitting ray could meet, reused so fitting doesn't allocate
 	private static readonly RaycastHit[] Hits = new RaycastHit[256];
 
@@ -55,7 +52,7 @@ public class Ladder : MonoBehaviour
 	private float _nextFit;
 
 	/// Fully out, its foot a step above the ground
-	public bool Deployed => _phase == Phase.Deployed;
+	public override bool Deployed => _phase == Phase.Deployed;
 
 	/// Fully in
 	public bool Stowed => _phase == Phase.Stowed;
@@ -67,51 +64,21 @@ public class Ladder : MonoBehaviour
 	public void Toggle() => Wanted = !Wanted;
 
 	/// From the top of the rails to the foot, when out
-	public float Length => _length;
+	public override float Length => _length;
 
 	public float MaxLength => sectionLength + (sectionCount - 1) * (sectionLength - overlap);
 
 	// The ladder's frame, from the ship's physics pose (its rendered transform trails by a step, metres on a habitat
 	// moving at orbital speed): the ship's axes, with the origin at the top of the rails. Local x is across the
 	// rungs, y up the rails and "outward" is aft, away from the ship, where the climber hangs
-	public Quaternion Rotation => _rb.rotation;
-	public Vector3 Up => _rb.rotation * Vector3.up;
-	public Vector3 Outward => _rb.rotation * Vector3.back;
-	public Vector3 Top => _rb.position + _rb.rotation * _topLocal;
+	public override Quaternion Rotation => _rb.rotation;
+	public override Vector3 Top => _rb.position + _rb.rotation * _topLocal;
 	public Vector3 Foot => Top - Up * (_length * _extend);
 
-	public void Local(Vector3 world, out float across, out float along, out float outward)
-	{
-		Vector3 l = Quaternion.Inverse(_rb.rotation) * (world - Top);
-		across = l.x;
-		along = l.y;
-		outward = -l.z;
-	}
-
-	public Vector3 Offset(float across, float along, float outward) => _rb.rotation * new Vector3(across, along, -outward);
-
 	/// How the ladder moves through the world at a point on it (the parked ship's, carried by the ground)
-	public Vector3 VelocityAt(Vector3 point) => _ship.VelocityAt(point);
+	public override Vector3 VelocityAt(Vector3 point) => _ship.VelocityAt(point);
 
-	/// The deployed ladder the astronaut (feet at this point) is in front of: a hand's reach either side of the
-	/// rails, from just over the porch's edge to a stride out, and from the ground under the foot to a little over the top
-	public static Ladder Near(Vector3 feet)
-	{
-		foreach (Ladder ladder in All)
-		{
-			if (!ladder.Deployed)
-			{
-				continue;
-			}
-			ladder.Local(feet, out float across, out float along, out float outward);
-			if (Mathf.Abs(across) <= 0.7f && outward >= -0.35f && outward <= 1.3f && along >= -ladder._length - ladder.footClearance - 0.35f && along <= 0.35f)
-			{
-				return ladder;
-			}
-		}
-
-		return null;
-	}
+	public override float FootClearance => footClearance;
 
 	private void Awake()
 	{
@@ -139,10 +106,6 @@ public class Ladder : MonoBehaviour
 		}
 		Pose(0);
 	}
-
-	private void OnEnable() => All.Add(this);
-
-	private void OnDisable() => All.Remove(this);
 
 	private void Update()
 	{

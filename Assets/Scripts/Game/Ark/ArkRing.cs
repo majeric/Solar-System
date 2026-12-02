@@ -8,10 +8,13 @@ public class ArkRing : MonoBehaviour, IRotatingFrame
 {
 	private Ark _ark;
 	private Rigidbody _rb;
+	private float _sign = 1;
 
-	public void Setup(Ark ark)
+	/// Its ark, and which way it turns about the spine (1 or -1: the rings alternate)
+	public void Setup(Ark ark, float sign)
 	{
 		_ark = ark;
+		_sign = sign;
 		_rb = gameObject.AddComponent<Rigidbody>();
 		_rb.isKinematic = true;
 		_rb.useGravity = false;
@@ -23,7 +26,7 @@ public class ArkRing : MonoBehaviour, IRotatingFrame
 	public CelestialBody Body => _ark ? _ark.Body : null;
 
 	/// The spin about the spine (world space)
-	public Vector3 AngularVelocity => _ark ? _ark.PhysicsRotation * Vector3.forward * _ark.AngularSpeed : Vector3.zero;
+	public Vector3 AngularVelocity => _ark ? _ark.PhysicsRotation * Vector3.forward * (_ark.AngularSpeed * _sign) : Vector3.zero;
 
 	public Quaternion PhysicsRotation => _rb ? _rb.rotation : transform.rotation;
 
@@ -49,7 +52,7 @@ public class ArkRing : MonoBehaviour, IRotatingFrame
 		Rigidbody ark = _ark.Body.Rigidbody;
 		Vector3 position = _ark.Body.SimPosition.ToVector3();
 		double turns = _ark.AngularSpeed * GameClock.Now;
-		float angle = (float)(turns % (2 * System.Math.PI)) * Mathf.Rad2Deg;
+		float angle = (float)(turns % (2 * System.Math.PI)) * Mathf.Rad2Deg * _sign;
 		Quaternion rotation = ark.rotation * Quaternion.AngleAxis(angle, Vector3.forward);
 		if (jump)
 		{

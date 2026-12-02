@@ -29,24 +29,32 @@ public partial class Ark
 	/// How far from the pod's middle a tube's door is (x), and the tube's inside
 	private const float TubeHalfWidth = 1.2f, TubeHeight = 2.8f;
 
+	/// The rings, fore to aft, each turning the other way from the one before; each holds one pod of every kind, the
+	/// order turned on by one from ring to ring so the gardens don't line up
 	private void BuildRing()
 	{
-		GameObject go = new GameObject("Ring") { layer = gameObject.layer };
-		go.transform.SetParent(transform, false);
-		_ring = go.AddComponent<ArkRing>();
-		if (_body)
+		for (int r = 0; r < RingZs.Length; r++)
 		{
-			_ring.Setup(this);
-		}
-		Transform ring = go.transform;
-		Hub(ring);
-		for (int i = 0; i < Pods.Length; i++)
-		{
-			float angle = i * 2 * Mathf.PI / Pods.Length;
-			Transform pod = PodFrame(ring, $"Pod {i + 1}: {PodName(Pods[i])}", angle);
-			Spoke(pod, i + 1);
-			Pod(pod, Pods[i], i);
-			Tube(ring, i, angle, angle + 2 * Mathf.PI / Pods.Length);
+			GameObject go = new GameObject($"Ring {r + 1}") { layer = gameObject.layer };
+			go.transform.SetParent(transform, false);
+			ArkRing arkRing = go.AddComponent<ArkRing>();
+			if (_body)
+			{
+				arkRing.Setup(this, r % 2 == 0 ? 1 : -1);
+			}
+			_rings.Add(arkRing);
+			Transform ring = go.transform;
+			float z = RingZs[r];
+			Hub(ring, z);
+			for (int i = 0; i < Pods.Length; i++)
+			{
+				PodKind kind = Pods[(i + r) % Pods.Length];
+				float angle = i * 2 * Mathf.PI / Pods.Length;
+				Transform pod = PodFrame(ring, $"Pod {i + 1}: {PodName(kind)}", angle, z);
+				Spoke(arkRing, pod, i + 1);
+				Pod(pod, kind, r * Pods.Length + i);
+				Tube(ring, i, angle, angle + 2 * Mathf.PI / Pods.Length, z);
+			}
 		}
 	}
 
@@ -61,21 +69,23 @@ public partial class Ark
 	};
 
 	/// A pod's space: its floor's middle FloorRadius out at angle round the spine, y towards the spine, z along it
-	private Transform PodFrame(Transform ring, string name, float angle)
+	private Transform PodFrame(Transform ring, string name, float angle, float z)
 	{
 		Vector3 radial = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
 		Transform frame = new GameObject(name) { layer = gameObject.layer }.transform;
 		frame.SetParent(ring, false);
-		frame.localPosition = radial * FloorRadius + Vector3.forward * RingZ;
+		frame.localPosition = radial * FloorRadius + Vector3.forward * z;
 		frame.localRotation = Quaternion.LookRotation(Vector3.forward, -radial);
 		return frame;
 	}
 
 	/// The hub: a twelve-sided drum round the spine, open to the corridor's gap through holes in its end walls, with a
 	/// doorway out to each spoke
-	private void Hub(Transform ring)
+	private void Hub(Transform ring, float z0)
 	{
 		Part p = new Part(this, "Hub", ring);
+		float south = z0 - PodDepth / 2;
+		float north = z0 + PodDepth / 2;
 		float apothem = HubRadius * Mathf.Cos(Mathf.PI / HubSides);
 		float side = 2 * HubRadius * Mathf.Sin(Mathf.PI / HubSides);
 		for (int k = 0; k < HubSides; k++)
@@ -83,18 +93,18 @@ public partial class Ark
 			float a = k * 2 * Mathf.PI / HubSides;
 			Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
 			Vector3 t = new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0);
-			Vector3 o = d * apothem - t * (side / 2) + Vector3.forward * HubSouth;
+			Vector3 o = d * apothem - t * (side / 2) + Vector3.forward * south;
 			Hole[] holes = k % 2 == 0 ? new[] { Gap(side / 2 - SpokeHalf, side / 2 + SpokeHalf, PodDepth / 2 - SpokeHalf, PodDepth / 2 + SpokeHalf) } : new Hole[0];
 			Wall(p, o, t, Vector3.forward, d, side, PodDepth, _m.White, holes);
 			if (k % 2 == 1)
 			{
-				Lamp(p, d * (apothem - 0.4f) + Vector3.forward * RingZ, CoolLight, 10, 0.7f);
-				Bx(p.K("Lamps", _m.CoolLamp), d * (apothem - 0.03f) + Vector3.forward * RingZ, new Vector3(0.6f, 0.6f, 0.06f), Quaternion.LookRotation(d, Vector3.forward));
+				Lamp(p, d * (apothem - 0.4f) + Vector3.forward * z0, CoolLight, 10, 0.7f);
+				Bx(p.K("Lamps", _m.CoolLamp), d * (apothem - 0.03f) + Vector3.forward * z0, new Vector3(0.6f, 0.6f, 0.06f), Quaternion.LookRotation(d, Vector3.forward));
 			}
 		}
 
 		// The end walls: rings from just clear of the corridor's skin out to the drum, each a solid slab with a collider
-		foreach ((float z, float facing) in new[] { (HubSouth - T, -1f), (HubNorth, 1f) })
+		foreach ((float z, float facing) in new[] { (south - T, -1f), (north, 1f) })
 		{
 			Kit slab = new Kit();
 			float inner = 2.4f;
@@ -133,8 +143,9 @@ public partial class Ark
 		}
 	}
 
-	/// A spoke: a square shaft from the pod's ceiling up to the hub, windows fore and aft, rungs up one side, lamps
-	private void Spoke(Transform pod, int number)
+	/// A spoke: a square shaft from the pod's ceiling up to the hub, windows fore and aft, lamps, and a ladder up one side
+	/// from the pod's floor to the hub that can be climbed (ArkLadder)
+	private void Spoke(ArkRing ring, Transform pod, int number)
 	{
 		Part p = new Part(this, $"Spoke {number}", pod);
 		float hubFace = FloorRadius - HubRadius * Mathf.Cos(Mathf.PI / HubSides);
@@ -150,11 +161,28 @@ public partial class Ark
 		Wall(p, new Vector3(-SpokeHalf, y0, -SpokeHalf - T), Vector3.forward, Vector3.up, Vector3.left, w + 2 * T, h, _m.White);
 		Wall(p, new Vector3(-SpokeHalf, y0, SpokeHalf), Vector3.right, Vector3.up, Vector3.forward, w, h, _m.White, windows.ToArray());
 		Wall(p, new Vector3(-SpokeHalf, y0, -SpokeHalf), Vector3.right, Vector3.up, Vector3.back, w, h, _m.White, windows.ToArray());
+		// The ladder: rails from the floor to the hub on the spoke's forward wall, so in the pod it stands at the walk's
+		// edge between the doors (walking along the walk passes it; walking at it takes hold), cyan rungs between
+		const float rails = 0.3f;
+		float z = SpokeHalf - 0.14f;
+		Kit rail = p.K("Ladder Rails", _m.White);
 		Kit rungs = p.K("Rungs", _m.Railing);
-		for (float y = y0 + 0.4f; y < hubFace - 0.2f; y += 0.45f)
+		foreach (float s in new[] { -rails, rails })
 		{
-			Strut(rungs, new Vector3(-SpokeHalf + 0.14f, y, -0.35f), new Vector3(-SpokeHalf + 0.14f, y, 0.35f), 0.02f);
+			Strut(rail, new Vector3(s, 0, z), new Vector3(s, hubFace, z), 0.035f);
 		}
+		for (float y = 0.35f; y < hubFace - 0.2f; y += 0.35f)
+		{
+			Strut(rungs, new Vector3(-rails, y, z), new Vector3(rails, y, z), 0.02f);
+		}
+		// Its frame: across the rungs round the ring, up towards the hub, out away from the wall (aft)
+		GameObject go = new GameObject("Ladder") { layer = gameObject.layer };
+		go.transform.SetParent(p.Root, false);
+		go.transform.localPosition = new Vector3(0, hubFace, z);
+		go.transform.localRotation = Quaternion.identity;
+		ArkLadder ladder = go.AddComponent<ArkLadder>();
+		Transform frame = ring.transform;
+		ladder.Setup(ring, frame.InverseTransformPoint(go.transform.position), Quaternion.Inverse(frame.rotation) * go.transform.rotation, hubFace);
 		for (float y = y0 + 12; y < hubFace - 4; y += 20)
 		{
 			Lamp(p, new Vector3(SpokeHalf - 0.4f, y, 0), CoolLight, 12, 0.7f);
@@ -411,7 +439,7 @@ public partial class Ark
 
 	/// The tube from one pod's door round to the next pod's: straight lengths following the ring, windows both sides, a
 	/// rib at each bend, a lamp in every other length
-	private void Tube(Transform ring, int index, float from, float to)
+	private void Tube(Transform ring, int index, float from, float to, float z)
 	{
 		Part p = new Part(this, $"Tube {index + 1}", ring);
 		float corner = Mathf.Atan2(PodWidth / 2, FloorRadius);
@@ -424,8 +452,8 @@ public partial class Ark
 		{
 			float b0 = Mathf.Lerp(a0, a1, (float)j / lengths);
 			float b1 = Mathf.Lerp(a0, a1, (float)(j + 1) / lengths);
-			Vector3 p0 = new Vector3(Mathf.Cos(b0), Mathf.Sin(b0), 0) * radius + Vector3.forward * RingZ;
-			Vector3 p1 = new Vector3(Mathf.Cos(b1), Mathf.Sin(b1), 0) * radius + Vector3.forward * RingZ;
+			Vector3 p0 = new Vector3(Mathf.Cos(b0), Mathf.Sin(b0), 0) * radius + Vector3.forward * z;
+			Vector3 p1 = new Vector3(Mathf.Cos(b1), Mathf.Sin(b1), 0) * radius + Vector3.forward * z;
 			Vector3 mid = (p0 + p1) / 2;
 			Vector3 up = -new Vector3(mid.x, mid.y, 0).normalized;
 			Vector3 along = (p1 - p0).normalized;

@@ -1919,7 +1919,7 @@ public class Hud : MonoBehaviour
 		_aimBodies.Clear();
 		foreach (CelestialBody body in NBodySimulation.Bodies)
 		{
-			if (body)
+			if (NavTargets.IsTargetBody(body))
 			{
 				_aimBodies.Add(NavTargets.Of(body));
 			}

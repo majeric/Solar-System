@@ -160,7 +160,7 @@ public class PlayerController : GravityObject
 	private bool _swimming;
 
 	// On the ship's ladder: held in front of its rails and moved along them by W and S (see ClimbLadder)
-	private Ladder _ladder;
+	private Climbable _ladder;
 	private float _climbInput;
 	private bool _mantling;
 	private float _letGoTime = -1;
@@ -593,7 +593,7 @@ public class PlayerController : GravityObject
 			{
 				return false;
 			}
-			Ladder ladder = Ladder.Near(Bottom);
+			Climbable ladder = Climbable.Near(Bottom);
 			if (!ladder)
 			{
 				return false;
@@ -617,7 +617,7 @@ public class PlayerController : GravityObject
 		}
 
 		float dt = Time.fixedDeltaTime;
-		Ladder l = _ladder;
+		Climbable l = _ladder;
 		l.Local(_rb.position, out float across, out float along, out float outward);
 		float feetBelow = _capsule.height * 0.5f - _capsule.center.y;
 		float feet = along - feetBelow;

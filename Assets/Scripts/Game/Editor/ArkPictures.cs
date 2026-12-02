@@ -23,15 +23,15 @@ public static class ArkPictures
 		("bridge", "", new Vector3(0, 0.6f, 264), new Vector3(0, 0.2f, 282)),
 		("corridor", "", new Vector3(0, 0, 250), new Vector3(0, 0, 200)),
 		("hub", "", new Vector3(0, 0, 132), new Vector3(0, 4, 116)),
-		("spoke-down", "Ring/Pod 1: Garden", new Vector3(0, 60, 0.9f), new Vector3(0, 6, 0)),
-		("garden", "Ring/Pod 1: Garden", new Vector3(10.5f, 1.7f, 0), new Vector3(-8, 2.2f, -2)),
-		("garden-up", "Ring/Pod 1: Garden", new Vector3(4, 1.6f, -1), new Vector3(0, 6, 2)),
-		("sleepers", "Ring/Pod 2: Sleepers' Hall", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.0f, 3)),
-		("commons", "Ring/Pod 3: Commons", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.0f, 2)),
-		("cabins", "Ring/Pod 4: Cabins", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.2f, 1)),
-		("infirmary", "Ring/Pod 5: Infirmary", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.0f, 2)),
-		("seed-vault", "Ring/Pod 6: Seed Vault", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.2f, 4)),
-		("tube", "Ring/Pod 1: Garden", new Vector3(11.5f, 1.7f, 0), new Vector3(30, 0.6f, 0)),
+		("spoke-down", "Ring 1/Pod 1: Garden", new Vector3(0, 60, 0.9f), new Vector3(0, 6, 0)),
+		("garden", "Ring 1/Pod 1: Garden", new Vector3(10.5f, 1.7f, 0), new Vector3(-8, 2.2f, -2)),
+		("garden-up", "Ring 1/Pod 1: Garden", new Vector3(4, 1.6f, -1), new Vector3(0, 6, 2)),
+		("sleepers", "Ring 1/Pod 2: Sleepers' Hall", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.0f, 3)),
+		("commons", "Ring 1/Pod 3: Commons", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.0f, 2)),
+		("cabins", "Ring 1/Pod 4: Cabins", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.2f, 1)),
+		("infirmary", "Ring 1/Pod 5: Infirmary", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.0f, 2)),
+		("seed-vault", "Ring 1/Pod 6: Seed Vault", new Vector3(11, 1.7f, 0), new Vector3(-6, 1.2f, 4)),
+		("tube", "Ring 1/Pod 1: Garden", new Vector3(11.5f, 1.7f, 0), new Vector3(30, 0.6f, 0)),
 	};
 
 	/// Takes every view (or those whose names contain filter) into folder; returns what it wrote, or why it couldn't
@@ -77,7 +77,7 @@ public static class ArkPictures
 				// A pod pictured with the ring turned so the pod hangs under the spine, its up the ark's (the bench's camera
 				// takes its up from the model it is handed, which must be the whole ark: it hides everything else), and the
 				// ark lifted clear of the bench's ground
-				Transform ring = ark.transform.Find("Ring");
+				Transform ring = frame.parent ? frame.parent : ark.transform;
 				if (frame != ark.transform)
 				{
 					Vector3 podUp = ring.InverseTransformDirection(frame.up);

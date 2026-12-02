@@ -10,7 +10,24 @@ public partial class Ark
 {
 	private const float SpineFloor = -CorridorRadius;
 	/// The corridor's two runs: from the engine room to the hub, and from the hub to the bridge
-	private const float EngineRoomFront = -240, HubSouth = RingZ - PodDepth / 2, HubNorth = RingZ + PodDepth / 2, BridgeSouth = 262, BridgeNorth = 282;
+	private const float EngineRoomFront = -240, BridgeSouth = 262, BridgeNorth = 282;
+
+	/// The spine's lengths between the hubs, aft to fore: the engine room to the aftmost hub, between each pair of hubs,
+	/// the foremost hub to the bridge (each hub is where the corridor stops and you float out into a ring)
+	private static (float z0, float z1)[] SpineRuns()
+	{
+		float[] hubs = (float[])RingZs.Clone();
+		System.Array.Sort(hubs);
+		(float, float)[] runs = new (float, float)[hubs.Length + 1];
+		float from = EngineRoomFront;
+		for (int i = 0; i < hubs.Length; i++)
+		{
+			runs[i] = (from, hubs[i] - PodDepth / 2);
+			from = hubs[i] + PodDepth / 2;
+		}
+		runs[hubs.Length] = (from, BridgeSouth);
+		return runs;
+	}
 	/// Half the truss round the corridor, corner to corner across a face (m)
 	private const float TrussHalf = 6;
 	private const float BridgeHalf = 6, BridgeTop = 3.4f, DockHalf = 2.2f, DockTop = 1.6f;
@@ -21,8 +38,11 @@ public partial class Ark
 		spine.SetParent(transform, false);
 		Dock(spine);
 		Bridge(spine);
-		Corridor(spine, "Corridor Aft", EngineRoomFront, HubSouth);
-		Corridor(spine, "Corridor Fore", HubNorth, BridgeSouth);
+		(float z0, float z1)[] runs = SpineRuns();
+		for (int i = 0; i < runs.Length; i++)
+		{
+			Corridor(spine, $"Corridor {i + 1}", runs[i].z0, runs[i].z1);
+		}
 		EngineRoom(spine);
 		Hull(spine);
 	}
@@ -224,8 +244,10 @@ public partial class Ark
 		Vector3 up = Vector3.up;
 
 		// The corridor's skin, open at its ends, and the truss round it, both stopping short of the hub
-		foreach ((float z0, float z1) in new[] { (EngineRoomFront, HubSouth - T), (HubNorth + T, BridgeSouth) })
+		foreach ((float r0, float r1) in SpineRuns())
 		{
+			float z0 = r0 == EngineRoomFront ? r0 : r0 + T;
+			float z1 = r1 == BridgeSouth ? r1 : r1 - T;
 			hull.Frustum(new Vector3(0, 0, z0), new Vector3(0, 0, z1), 2.25f, 2.25f, 8, up, false);
 			float t0 = z0 + 0.5f;
 			float t1 = z1 - 0.5f;
@@ -252,7 +274,7 @@ public partial class Ark
 		{
 			float a = k * Mathf.PI / 3 + Mathf.PI / 6;
 			Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
-			foreach (float z in new[] { 52f, 82f })
+			foreach (float z in new[] { 38f, 64f })
 			{
 				Vector3 c = d * 15 + Vector3.forward * z;
 				Ball(hull, c, 6, Vector3.forward);
@@ -260,8 +282,8 @@ public partial class Ark
 				p.Collider(c, Vector3.one * 8.6f, Quaternion.LookRotation(Vector3.forward, d));
 			}
 			Vector3 l = d * 12.5f;
-			Pipe(hull, l + Vector3.forward * -70, l + Vector3.forward * 10, 4, 4, 12);
-			p.Collider(l + Vector3.forward * -30, new Vector3(7, 7, 80), Quaternion.LookRotation(Vector3.forward, d));
+			Pipe(hull, l + Vector3.forward * -90, l + Vector3.forward * 20, 4, 4, 12);
+			p.Collider(l + Vector3.forward * -35, new Vector3(7, 7, 110), Quaternion.LookRotation(Vector3.forward, d));
 		}
 		for (int k = 0; k < 8; k++)
 		{
@@ -274,7 +296,7 @@ public partial class Ark
 		{
 			float a = k * Mathf.PI / 2 + Mathf.PI / 4;
 			Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
-			Vector3 c = d * 13 + Vector3.forward * 215;
+			Vector3 c = d * 13 + Vector3.forward * 224;
 			Quaternion turn = Quaternion.LookRotation(Vector3.forward, d);
 			Solid(p, hull, c, new Vector3(9, 9, 60), turn);
 			Bx(p.K("Glass", _m.Glass), c + d * 4.52f, new Vector3(1.2f, 0.02f, 50), turn);

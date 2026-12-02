@@ -30,8 +30,10 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 	[Tooltip("Within this distance of the camera its lamps are on (m)")]
 	public float lampDistance = 1500;
 
-	/// The ring's centre along the spine, and its pods' floor radius (m)
-	public const float RingZ = 120;
+	/// The rings' centres along the spine, fore to aft (each turns the other way from the one before: Majeric, 2026-12-02:
+	/// "create 3 more rings on the ark that alternate their spin"; so their spins cancel and the spine doesn't turn), and
+	/// their pods' floor radius (m)
+	public static readonly float[] RingZs = { 180, 150, 120, 90 };
 	public const float FloorRadius = 80;
 	/// The bow's and the stern's ends along the spine (m)
 	public const float BowZ = 300, SternZ = -300;
@@ -42,7 +44,7 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 
 	private CelestialBody _body;
 	private Rigidbody _rb;
-	private ArkRing _ring;
+	private readonly List<ArkRing> _rings = new();
 	private DockTarget _target;
 	private Materials _m;
 	private readonly List<Light> _lamps = new();
@@ -50,7 +52,6 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 	private readonly List<(Vector3 floor, float radius, float height)> _airRounds = new();
 
 	public float AngularSpeed => Mathf.Sqrt(spinGravity / FloorRadius);
-	public ArkRing Ring => _ring;
 
 	// ---- IDockStation
 
@@ -72,9 +73,10 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 	/// the floor move at there
 	public Vector3 VelocityAt(Vector3 point)
 	{
-		if (_ring && InRing(ToLocal(point)))
+		int ring = InRing(ToLocal(point));
+		if (ring >= 0 && ring < _rings.Count)
 		{
-			return _ring.VelocityAt(point);
+			return _rings[ring].VelocityAt(point);
 		}
 		return _body ? _body.Velocity : Vector3.zero;
 	}
@@ -86,11 +88,22 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 	/// What the ark falls with: the bodies' pull at its centre, as the simulation has it
 	public Vector3 Acceleration => _body ? NBodySimulation.CalculateAcceleration(_body.Position, _body) : Vector3.zero;
 
-	/// Whether a point in the ark's own space is inside the turning ring (its hub, spokes, pods or tubes)
-	private static bool InRing(Vector3 local)
+	/// Which turning ring a point in the ark's own space is inside (its hub, spokes, pods or tubes), or -1
+	private static int InRing(Vector3 local)
 	{
 		float r = new Vector2(local.x, local.y).magnitude;
-		return Mathf.Abs(local.z - RingZ) < PodDepth / 2 + 1 && r > CorridorRadius + 0.3f && r < FloorRadius + 12;
+		if (r <= CorridorRadius + 0.3f || r >= FloorRadius + 12)
+		{
+			return -1;
+		}
+		for (int i = 0; i < RingZs.Length; i++)
+		{
+			if (Mathf.Abs(local.z - RingZs[i]) < PodDepth / 2 + 1)
+			{
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	/// The ark a point is aboard, if any: in the ring (turning: the ring's frame, down away from the spine, and the
@@ -104,9 +117,10 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 				continue;
 			}
 			Vector3 local = ark.ToLocal(point);
-			if (ark._ring && InRing(local))
+			int ring = InRing(local);
+			if (ring >= 0 && ring < ark._rings.Count)
 			{
-				frame = ark._ring;
+				frame = ark._rings[ring];
 				Vector3 radial = new Vector3(local.x, local.y, 0);
 				up = ark.PhysicsRotation * -radial.normalized;
 				spinning = true;
@@ -202,14 +216,20 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 		go.transform.rotation = facing;
 		rb.rotation = facing;
 		own.Launch(sun.Position + outward * ark.orbitRadius, sun.Velocity + along * speed);
-		ark._ring.Place(true);
+		foreach (ArkRing ring in ark._rings)
+		{
+			ring.Place(true);
+		}
 		Physics.SyncTransforms();
 		NBodySimulation.Add(own);
 		EndlessManager endless = FindFirstObjectByType<EndlessManager>();
 		if (endless)
 		{
 			endless.AddPhysicsObject(go.transform);
-			endless.AddPhysicsObject(ark._ring.transform);
+			foreach (ArkRing ring in ark._rings)
+			{
+				endless.AddPhysicsObject(ring.transform);
+			}
 		}
 
 		ark._target = new DockTarget(ark);
@@ -222,11 +242,15 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 	{
 		if (Built)
 		{
-			_ring.Place(TimeWarp.OnRails);
+			foreach (ArkRing ring in _rings)
+			{
+				ring.Place(TimeWarp.OnRails);
+			}
 		}
 	}
 
-	/// The lamps are on near the camera
+	/// A lamp is on within lampReach of the camera (with four rings there are some three hundred), and only while the
+	/// camera is near the ark at all
 	private void LateUpdate()
 	{
 		if (!Built)
@@ -234,12 +258,16 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 			return;
 		}
 		Camera camera = Camera.main;
-		bool near = camera && (camera.transform.position - transform.position).sqrMagnitude < lampDistance * lampDistance;
+		Vector3 eye = camera ? camera.transform.position : Vector3.zero;
+		bool near = camera && (eye - transform.position).sqrMagnitude < lampDistance * lampDistance;
 		foreach (Light lamp in _lamps)
 		{
-			LampFade.Switch(lamp, near);
+			LampFade.Switch(lamp, near && (lamp.transform.position - eye).sqrMagnitude < LampReach * LampReach);
 		}
 	}
+
+	/// How far from the camera a lamp aboard is lit (m)
+	private const float LampReach = 120;
 
 	private void OnDestroy()
 	{
