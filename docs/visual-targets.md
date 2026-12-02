@@ -412,6 +412,12 @@ The shuttle: `Assets/Prefabs/Shuttle.prefab`, built from a solarpunk picture of 
 - **Planets feel too close** without longer travel (2026-10-03, `solar-system-spacing`). Live, idle.
 - **Flares on the sun and Ember** (2026-10-07, `stars-solar-flares`). Live, idle.
 
+- **The wormhole: Interstellar's lensing sphere, orbiting Ember** (Majeric, 2026-12-01: "Create a wormhole portal that
+  orbits ember"; chose the lensing sphere, a look only first, and a close orbit, 200 km over Ember). The game plan's
+  way out ("the strange, spherical passage of *Interstellar*", not chartable with the telescope). Built as
+  `Game/Wormhole/Wormhole.cs` and `Resources/Wormhole`: the sky bent round a 1 km throat out to 4 km, another sky
+  through it, no light of its own; a 96 min orbit. Live, awaiting the look. Open: what flying in does, and where to.
+
 **Detail:** the journal's sun, galaxy, clouds, aurora and gas-giant articles; the `solar-system-facts` skill.
 
 ## Dreamcatcher (Sleeping Giant's station)

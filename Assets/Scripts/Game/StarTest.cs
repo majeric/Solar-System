@@ -54,6 +54,11 @@ public class StarTest : MonoBehaviour
 	/// A review render's camera copy (SceneCapture): it fades the sky against its own picture, as the game's camera does
 	public static Camera CaptureCamera;
 
+	/// The sky's galaxy as last applied, for whatever else draws the same sky (the wormhole's lens, Wormhole.cs)
+	public static RenderTexture GalaxyTexture { get; private set; }
+	public static Matrix4x4 WorldToGalactic { get; private set; } = Matrix4x4.identity;
+	public static float GalaxyIntensity { get; private set; }
+
 	[Header("Galactic plane")]
 	[Tooltip("Concentrate part of the stars into a band, and show the galaxy glow")]
 	public bool galacticPlane = true;
@@ -235,6 +240,9 @@ public class StarTest : MonoBehaviour
 		// Both layers need the galaxy: the sky draws it, the stars discount it when judging how bright the sky is
 		Matrix4x4 worldToGalactic = Matrix4x4.Rotate(Quaternion.Inverse(Quaternion.Euler(galacticPlaneEuler)));
 		float intensity = galacticPlane && galaxyTexture != null ? galaxyIntensity : 0;
+		GalaxyTexture = galaxyTexture;
+		WorldToGalactic = worldToGalactic;
+		GalaxyIntensity = intensity;
 		foreach (Material layer in new[] { material, ActiveGalaxyMaterial })
 		{
 			if (layer)
