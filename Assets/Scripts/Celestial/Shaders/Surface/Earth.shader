@@ -18,6 +18,8 @@ Shader "Celestial/Earth"
 		// The ground's dissolve (GroundFade): when this began to appear (x) and to go (y); 0 for never. The fine ground's
 		// pieces are given theirs by their renderers; a tile's cells have theirs in _HiddenCells
 		[HideInInspector] _GroundFade ("Ground fade times", Vector) = (0, 0, 0, 0)
+		// Where the dual contouring world's ground stands instead (ContourHole.hlsl), set from code; w is 0 for none
+		[HideInInspector] _ContourHole ("Contoured ground's place", Vector) = (0, 0, 0, 0)
 		// Rivers and lakes painted on the far ground (FarWater.hlsl), set from code (Layout.FarWater): off unless a body's are
 		// given. The colours are World Water's, which the real water draws with, and its bed's
 		[HideInInspector] _RiverPaint ("River paint", Float) = 0
@@ -126,6 +128,7 @@ Shader "Celestial/Earth"
 			float4 _IceColour;
 			float _CellHiding;
 			float4 _GroundFade;
+			float4 _ContourHole;
 			float4 _HiddenCells_TexelSize, _CoastMap_TexelSize;
 			float4 _ShoreLow, _ShoreHigh, _FlatLowA, _FlatHighA, _FlatLowB, _FlatHighB, _FlatLowC, _FlatHighC;
 			float _BiomeLatitude, _BiomeBlend, _BiomeNoise;
@@ -168,6 +171,7 @@ Shader "Celestial/Earth"
 		};
 
 		#include "Assets/Rendering/URP/GroundFade.hlsl"
+		#include "Assets/Rendering/URP/ContourHole.hlsl"
 
 		// A vertex's two times for the ground's dissolve. A tile's are its cell's (uv3.x is its cell plus one; 0 for none),
 		// which the fine ground takes over and gives back; anything else's are its material's or its renderer's own (the
@@ -265,6 +269,7 @@ Shader "Celestial/Earth"
 			{
 				UNITY_SETUP_INSTANCE_ID(i);
 				GroundFadeClip(i.fade, i.positionCS);
+				ContourHoleClipInside(_ContourHole, i.vertPos);
 				EarthInput input;
 				input.vertPos = i.vertPos;
 				input.normal = i.normal;
@@ -313,17 +318,28 @@ Shader "Celestial/Earth"
 			#define UNITY_PASS_SHADOWCASTER
 			#include "Assets/Rendering/URP/UrpShadow.hlsl"
 
-			float4 vert(Attributes v) : SV_POSITION
+			struct ShadowVaryings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionOS : TEXCOORD0;
+			};
+
+			ShadowVaryings vert(Attributes v)
 			{
 				UNITY_SETUP_INSTANCE_ID(v);
 				// (a shadow is cast by the old ground or the new, changing at the middle of the dissolve)
 				float4 p = GroundFadeCasts(FadeTimes(v)) ? v.positionOS : float4(0, 0, 0, 1);
 				FoldFarSunShadowCaster(p);
-				return ShadowClipPosition(p.xyz, v.normalOS);
+				ShadowVaryings o;
+				o.positionCS = ShadowClipPosition(p.xyz, v.normalOS);
+				o.positionOS = v.positionOS.xyz;
+				return o;
 			}
 
-			half4 frag() : SV_Target
+			// (no shadow from the ground the contoured ground stands in place of)
+			half4 frag(ShadowVaryings i) : SV_Target
 			{
+				ContourHoleClipInside(_ContourHole, i.positionOS);
 				return 0;
 			}
 			ENDHLSL
@@ -344,6 +360,7 @@ Shader "Celestial/Earth"
 			{
 				float4 positionCS : SV_POSITION;
 				nointerpolation float2 fade : TEXCOORD0;
+				float3 positionOS : TEXCOORD1;
 			};
 
 			DepthVaryings vert(Attributes v)
@@ -352,6 +369,7 @@ Shader "Celestial/Earth"
 				DepthVaryings o;
 				o.fade = FadeTimes(v);
 				o.positionCS = TransformObjectToHClip(FoldedPosition(v, o.fade).xyz);
+				o.positionOS = v.positionOS.xyz;
 				return o;
 			}
 
@@ -359,6 +377,7 @@ Shader "Celestial/Earth"
 			half frag(DepthVaryings i) : SV_Target
 			{
 				GroundFadeClip(i.fade, i.positionCS);
+				ContourHoleClipInside(_ContourHole, i.positionOS);
 				return i.positionCS.z;
 			}
 			ENDHLSL

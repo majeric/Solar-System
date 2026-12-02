@@ -17,6 +17,8 @@ Shader "Celestial/Earth Contoured"
 		[HideInInspector] _IceLatitude ("Ice latitude (sine)", Float) = 1
 		[HideInInspector] _SnowLine ("Snow line", Float) = 2
 		[HideInInspector] _IceColour ("Ice colour", Color) = (0.92, 0.95, 1, 1)
+		// Where this ground stands in place of the planet's own (ContourHole.hlsl), set from code; w is 0 for none
+		[HideInInspector] _ContourHole ("Contoured ground's place", Vector) = (0, 0, 0, 0)
 
 		[Header(Beds of rivers and lakes)]
 		_BedBrown ("Bed brown", Color) = (0.42, 0.34, 0.25, 1)
@@ -114,6 +116,7 @@ Shader "Celestial/Earth Contoured"
 			float _PolarIce, _IceLatitude, _SnowLine;
 			float4 _IceColour;
 			float4 _BedBrown, _BedGrey;
+			float4 _ContourHole;
 			float _BedRagged, _BedEdge, _BedGloss;
 			float4 _WayColour;
 			float _WayRagged;
@@ -152,6 +155,7 @@ Shader "Celestial/Earth Contoured"
 		#include "Assets/Scripts/Celestial/Shaders/Includes/FarSunShadow.cginc"
 		#include "Assets/Scripts/Celestial/Shaders/Includes/EarthSurface.hlsl"
 		#include "Assets/Rendering/URP/CropRows.hlsl"
+		#include "Assets/Rendering/URP/ContourHole.hlsl"
 
 		struct Attributes
 		{
@@ -231,6 +235,7 @@ Shader "Celestial/Earth Contoured"
 
 			half4 frag(Varyings i) : SV_Target
 			{
+				ContourHoleClipOutside(_ContourHole, i.vertPos);
 				EarthInput input;
 				input.vertPos = i.vertPos;
 				input.normal = i.normal;
@@ -302,15 +307,26 @@ Shader "Celestial/Earth Contoured"
 			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
 			#include "Assets/Rendering/URP/UrpShadow.hlsl"
 
-			float4 vert(Attributes v) : SV_POSITION
+			struct ShadowVaryings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionOS : TEXCOORD0;
+			};
+
+			ShadowVaryings vert(Attributes v)
 			{
 				float4 p = v.positionOS;
 				FoldFarSunShadowCaster(p);
-				return ShadowClipPosition(p.xyz, v.normalOS);
+				ShadowVaryings o;
+				o.positionCS = ShadowClipPosition(p.xyz, v.normalOS);
+				o.positionOS = v.positionOS.xyz;
+				return o;
 			}
 
-			half4 frag() : SV_Target
+			// (no shadow from past the circle, where the planet's own ground casts its own)
+			half4 frag(ShadowVaryings i) : SV_Target
 			{
+				ContourHoleClipOutside(_ContourHole, i.positionOS);
 				return 0;
 			}
 			ENDHLSL
@@ -327,14 +343,24 @@ Shader "Celestial/Earth Contoured"
 			#pragma vertex vert
 			#pragma fragment frag
 
-			float4 vert(Attributes v) : SV_POSITION
+			struct DepthVaryings
 			{
-				return TransformObjectToHClip(v.positionOS.xyz);
+				float4 positionCS : SV_POSITION;
+				float3 positionOS : TEXCOORD0;
+			};
+
+			DepthVaryings vert(Attributes v)
+			{
+				DepthVaryings o;
+				o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+				o.positionOS = v.positionOS.xyz;
+				return o;
 			}
 
-			half frag(float4 positionCS : SV_POSITION) : SV_Target
+			half frag(DepthVaryings i) : SV_Target
 			{
-				return positionCS.z;
+				ContourHoleClipOutside(_ContourHole, i.positionOS);
+				return i.positionCS.z;
 			}
 			ENDHLSL
 		}

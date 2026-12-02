@@ -2654,6 +2654,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Solarpunk Shuttle to the elevator's top (or Dreamcatcher), dock with V, open the iris and walk out and back: the
     floor should run from cabin to collar with no gap and at most a small step; the crew's ship should dock as before.
     Also look at the collar's ring against the Solarpunk Shuttle's wider tail (it may cut into the hull).
+  - **test-flight-solarpunk-shuttle-does. Solarpunk Shuttle: does it park after berthing in Fair Weather?** [look]
+    (Majeric, 2026-12-01): For solarpunk-shuttle-flung. Start DualContourSolarSystem and look at the Solarpunk Shuttle
+    beside the crew ship: is it level on its legs, and does it sit still or slide or rock? Fly far away (Dreamcatcher)
+    and come back: is it still there? Suspected: it never parks (stays a dynamic body, unlike the crew ship), then
+    gets shoved out when the ring is far from the world's origin. Awaiting Majeric's look
 
 - *Humble Abode:* **A separate intersection generator that tells the line generators how to arrive** [now] [high
   priority] (Majeric, 2026-11-11): Majeric, 2026-11-11: 'I need to creat a seperat generator that is responsable for
@@ -4247,6 +4252,16 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   floor only within 0.3 m of the cabin's floor at the door (or the hull's, if higher): the seat has no collider. Both
   shuttle prefabs rebuilt; the Small Shuttle's floor is 0.75 m all along, the Solarpunk Shuttle's as before. Awaiting
   Majeric's look.
+- **Solarpunk Shuttle flung out of Fair Weather after berthing** [bug] [high priority] (Majeric, 2026-12-01): Majeric,
+  2026-12-01: 'Where is the large solar punk shuttle. It was in Fairweather...' In DualContourSolarSystem, with the
+  crew ship and Small Shuttle parked inside Fair Weather, the Solarpunk Shuttle's ShuttleBerth reported Berthed and
+  Done, yet it was dynamic, unparked, 56 km from the ring's centre and moving 2663 m/s against it. Cause not found.
+  Suspects: berthing on the ring's floor before its colliders were there, a collider overlap at the berth spot, the
+  spin's push on a craft that fell through the floor, or the prefab rebuilt in 2c0a8162 and 1d8b2d6d (new threshold,
+  airlock fit, floor slabs). *2026-12-01:* Prefab compared before and after 2c0a8162 and 1d8b2d6d: the only collider
+  change is the new 1.2 x 0.1 x 0.34 m threshold at the door, 0.82 m up, so the rebuild is unlikely. Suspected: never
+  parked (the crew ship is held kinematic, this one stayed dynamic), then shoved out by contact jitter once the ring
+  was far from the origin. Majeric is checking whether it parks.
 
 ### Multiplayer
 
@@ -4818,6 +4833,16 @@ The home planet: the wild, the towns, the space elevator.
   lining loses reach the same way (a bore 217 m up is made only within about 360 m along the ground), and portals and
   crossings are measured the same. The decks and piers use CarriedReach (1,000 m), which is why they stand. Fix:
   measure from the view's own place, or along the ground only. Needs a script saved, so it waits for play to stop.
+- **Dual contouring: triangles on hillsides where two grounds are drawn at once** [fixed] [high priority] (Majeric,
+  2026-12-01): Majeric, 2026-12-01, snapshot Q4RH (cell 17956, looking at the mountain): 'In the mountain. you seem
+  geometric shapes where I think both land LODs are loaded at the same time. This needs to be fixed.' and 'It's
+  z-fighting of the land geometry.' Cause, read from the running game: the planet's own ground is holed to 404 m from
+  the point under the view, by whole triangles, while the contoured ground comes in whole boxes out to 600 m and more;
+  in between both were drawn and fought for the depth (rays to the mountain hit both at 499 to 621 m). Fix: one circle
+  in both ground shaders (Assets/Rendering/URP/ContourHole.hlsl, set in DualContourWorld.MoveHole): the planet's
+  ground is not drawn within 484 m, the contoured ground not past 492 m, in colour, depth and shadow passes alike.
+  Compiled, shaders without errors; not played. To look for: the hillsides clean; the join now a ring about 490 m out,
+  where a step between the two grounds could show as a thin line; awaiting Majeric's look
 
 ### Fair Weather
 

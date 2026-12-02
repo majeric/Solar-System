@@ -37,6 +37,14 @@ namespace DualContour
 		/// The planet's own ground is holed this much short of Reach (m), so the contoured ground overlaps the hole's rim
 		private const float HoleShort = 96;
 
+		/// The planet's own ground is not drawn within this much short of Reach (m), and the contoured ground not past
+		/// DrawnShort: one circle between them, to the pixel, with the few metres between the two drawn by both
+		/// (ContourHole.hlsl). The hole above is cut by whole triangles and the ground comes in whole boxes, so without
+		/// this both were drawn across 200 m and more, and fought for the depth
+		private const float PlanetShort = 16, DrawnShort = 8;
+
+		private static readonly int ContourHoleId = Shader.PropertyToID("_ContourHole");
+
 		/// Buildings and plots are read this far past Reach (m), so a plot's easing never arrives under ground already made
 		private const float PlanPast = 120;
 
@@ -989,6 +997,13 @@ namespace DualContour
 			}
 			hole = moved;
 			generator.WhenHolesCut(() => holeCut = true);
+			// (only with the ground's own material: drawn with the planet's, it would be cut away with it)
+			if (groundMaterial)
+			{
+				float metre = 1 / recipe.BaseRadius;
+				generator.TerrainMaterial.SetVector(ContourHoleId, new Vector4(up.x, up.y, up.z, (Reach - PlanetShort) * metre));
+				groundMaterial.SetVector(ContourHoleId, new Vector4(up.x, up.y, up.z, (Reach - DrawnShort) * metre));
+			}
 		}
 
 		/// The chunks the round no longer wants, let go now the planet's own ground is back under them
@@ -2024,6 +2039,10 @@ namespace DualContour
 				TerrainHoles.Remove(body, hole);
 			}
 			hole = null;
+			if (generator && generator.TerrainMaterial)
+			{
+				generator.TerrainMaterial.SetVector(ContourHoleId, Vector4.zero);
+			}
 			foreach (GroundChunk chunk in chunks.Values)
 			{
 				chunk.Release();
