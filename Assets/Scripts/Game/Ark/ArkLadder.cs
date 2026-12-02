@@ -21,6 +21,8 @@ public class ArkLadder : Climbable
 	}
 
 	public override bool Deployed => _ring && _ring.Body;
+	public override bool GrabWithKey => true;
+	public override bool MantleAtTop => false;
 	public override float Length => _length;
 	public override Quaternion Rotation => _ring.PhysicsRotation * _rotationLocal;
 	public override Vector3 Top => _ring.ToWorld(_topLocal);

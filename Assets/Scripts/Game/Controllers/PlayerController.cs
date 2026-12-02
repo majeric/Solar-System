@@ -168,6 +168,9 @@ public class PlayerController : GravityObject
 	// Jetpack
 	private bool _usingJetpack;
 	private bool _spacePressed;   // latched in Update: GetKeyDown in FixedUpdate misses presses when frames outpace physics
+	private bool _grabPressed;    // F, latched the same way: takes hold of and lets go of a ladder climbed by key
+	private float _grabTime = -1;
+	private string _ladderPrompt;
 	private float _jetpackFuelPercent = 1;
 	private float _lastJetpackUseTime;
 
@@ -240,6 +243,7 @@ public class PlayerController : GravityObject
 
 		HandleInput();
 		_spacePressed |= GameInput.Jump.WasPressedThisFrame();
+		_grabPressed |= GameInput.Interact.WasPressedThisFrame();
 
 		// Refuel jetpack
 		if (Time.time - _lastJetpackUseTime > jetpackRefuelDelay)
@@ -587,12 +591,31 @@ public class PlayerController : GravityObject
 	/// on turning ground, since every step is measured in the ladder's own frame.
 	private bool ClimbLadder(Vector3 applied)
 	{
+		bool grab = _grabPressed;
+		_grabPressed = false;
 		if (!_ladder)
 		{
-			if (_swimming || Time.time - _letGoTime < 0.5f)
+			if (_swimming || Time.time - _letGoTime < 0.3f)
 			{
+				LadderPrompt(null);
 				return false;
 			}
+			// A ladder taken with F (the Ark's): float or walk up to it, F takes hold, unless F is meant for something
+			// aimed at here
+			Climbable reach = Interactable.Aimed ? null : Climbable.InReach(_rb.position);
+			LadderPrompt(reach ? "Press F to climb" : null);
+			if (reach && grab)
+			{
+				_ladder = reach;
+				_mantling = false;
+				_anchored = false;
+				_grabTime = Time.time;
+				_floatingFree = false;
+				_wasFloating = false;
+			}
+		}
+		if (!_ladder)
+		{
 			Climbable ladder = Climbable.Near(Bottom);
 			if (!ladder)
 			{
@@ -618,6 +641,24 @@ public class PlayerController : GravityObject
 
 		float dt = Time.fixedDeltaTime;
 		Climbable l = _ladder;
+		if (l.GrabWithKey)
+		{
+			LadderPrompt("Press F to let go");
+			if (grab)
+			{
+				LetGo(l.VelocityAt(_rb.position));
+				LadderPrompt(null);
+				return false;
+			}
+			// Turned to it, feet to its foot: facing it at first, then only kept upright along it so the view is free
+			Quaternion upright = Quaternion.FromToRotation(transform.up, l.Up) * transform.rotation;
+			Quaternion facing = Quaternion.LookRotation(l.Inward, l.Up);
+			transform.rotation = Quaternion.Slerp(transform.rotation, Time.time - _grabTime < 0.6f ? facing : upright, dt * 8);
+		}
+		else
+		{
+			LadderPrompt(null);
+		}
 		l.Local(_rb.position, out float across, out float along, out float outward);
 		float feetBelow = _capsule.height * 0.5f - _capsule.center.y;
 		float feet = along - feetBelow;
@@ -646,8 +687,16 @@ public class PlayerController : GravityObject
 			float next = feet + climb * climbSpeed * dt;
 			if (climb > 0 && next >= 0.05f)
 			{
-				_mantling = true;
-				next = 0.1f;
+				if (l.MantleAtTop)
+				{
+					_mantling = true;
+					next = 0.1f;
+				}
+				else
+				{
+					// The top of a spoke's ladder: held there, head and shoulders up in the hub, until let go
+					next = Mathf.Min(next, 0);
+				}
 			}
 			else if (climb < 0 && (next <= -l.Length - 0.05f || _isGrounded && feet < -l.Length + 0.6f))
 			{
@@ -656,6 +705,10 @@ public class PlayerController : GravityObject
 				return true;
 			}
 
+			if (!l.MantleAtTop)
+			{
+				next = Mathf.Clamp(next, -l.Length, 0);
+			}
 			target = new Vector3(0, next + feetBelow, holdOut);
 		}
 
@@ -664,7 +717,9 @@ public class PlayerController : GravityObject
 		Vector3 up = l.Up;
 		Vector3 rise = up * Vector3.Dot(move, up);
 		Vector3 hold = Vector3.ClampMagnitude((move - rise) / dt, 4);
-		_rb.linearVelocity = l.VelocityAt(_rb.position) + rise / dt + hold;
+		// (one taken with F may be taken from a little above its top: drawn in to it, not snapped)
+		Vector3 riseRate = l.GrabWithKey ? Vector3.ClampMagnitude(rise / dt, Mathf.Max(4, climbSpeed * 1.5f)) : rise / dt;
+		_rb.linearVelocity = l.VelocityAt(_rb.position) + riseRate + hold;
 		_rb.AddForce(-applied, ForceMode.Acceleration);
 		_wasGrounded = false;
 		_anchored = false;
@@ -672,6 +727,25 @@ public class PlayerController : GravityObject
 		_debugGroundKind = "ladder ";
 		debugMode = "ladder";
 		return true;
+	}
+
+	/// The ladder's own prompt (Press F to climb, to let go), or none; only changed when it changes, so it doesn't
+	/// fight the other prompts
+	private void LadderPrompt(string text)
+	{
+		if (text == _ladderPrompt)
+		{
+			return;
+		}
+		_ladderPrompt = text;
+		if (text == null)
+		{
+			GameUI.CancelInteractionDisplay();
+		}
+		else
+		{
+			GameUI.DisplayInteractionInfo(text);
+		}
 	}
 
 	private void LetGo(Vector3 velocity)
