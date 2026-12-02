@@ -559,6 +559,7 @@ namespace Layout
 			{
 				tiles.Remove(standing.group);
 				flowers.Remove(standing.group);
+				windRotors.Remove(standing.group);
 				spareGroups.Push(standing.group);
 			}
 			toMerge.RemoveAll(m => m.piece == standing);
@@ -613,6 +614,7 @@ namespace Layout
 			}
 			tiles?.Remove(cell);
 			flowers.Remove(cell);
+			windRotors.Remove(cell);
 			towersStand.Remove(cell);
 			toMerge.RemoveAll(m => m.piece == state);
 		}

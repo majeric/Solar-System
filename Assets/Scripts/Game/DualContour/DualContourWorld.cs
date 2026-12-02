@@ -200,6 +200,7 @@ namespace DualContour
 
 		/// The solar gardens' heads, turned to the sun each frame
 		private SolarFlowers flowers = new SolarFlowers();
+		private WindRotors windRotors = new WindRotors();
 		private readonly Dictionary<string, int> kits = new Dictionary<string, int>();
 		private readonly Dictionary<int, List<PlannedBuilding>> buildingsByCell = new Dictionary<int, List<PlannedBuilding>>();
 		private readonly Dictionary<int, List<GameObject>> solidsByCell = new Dictionary<int, List<GameObject>>();
@@ -619,6 +620,7 @@ namespace DualContour
 			portalMaterials = new[] { null, null, null, null, lamp, cyan };
 			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
 			flowers = new SolarFlowers();
+			windRotors = new WindRotors();
 			LakeBounds();
 			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches, {railways.Count} railways as {recipe.RailCount} cuttings and bores; reach {Reach} m, {Voxel} m cells");
 		}
@@ -1045,6 +1047,7 @@ namespace DualContour
 				standingCells.Remove(cell);
 				tiles.Remove(cell);
 				flowers.Remove(cell);
+				windRotors.Remove(cell);
 				if (solidsByCell.TryGetValue(cell, out List<GameObject> stood))
 				{
 					foreach (GameObject solid in stood)
@@ -1783,7 +1786,7 @@ namespace DualContour
 					{
 						bool stonework = planned.graph.StartsWith("World/");
 						GeometryGraph wild = stonework ? LayoutEdges.FeatureGraph(planned.graph) : GameAssets.Load<GeometryGraph>($"Assets/GeometryNodes/{planned.graph}.asset");
-						GraphJob growing = wild ? GraphJob.Start(wild, planned.inputs ?? new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+						GraphJob growing = wild ? GraphJob.Start(wild, planned.inputs ?? new Dictionary<string, object>(), Matrix4x4.identity, realise: true, context: LevelOfDetailNode.WithoutMiddle()) : null;
 						while (growing != null && !growing.IsDone)
 						{
 							yield return null;
@@ -1837,7 +1840,7 @@ namespace DualContour
 					if (!kits.ContainsKey(planned.kit))
 					{
 						GeometryGraph made = LayoutEdges.FeatureGraph(planned.graph);
-						GraphJob making = made ? GraphJob.Start(made, planned.inputs ?? new Dictionary<string, object>(), Matrix4x4.identity) : null;
+						GraphJob making = made ? GraphJob.Start(made, planned.inputs ?? new Dictionary<string, object>(), Matrix4x4.identity, context: LevelOfDetailNode.WithoutMiddle()) : null;
 						while (making != null && !making.IsDone)
 						{
 							yield return null;
@@ -1904,14 +1907,23 @@ namespace DualContour
 						GeometryGraph whole = feature.kind == CellFeatureKind.FarmBuilding ? LayoutEdges.FarmBuildingGraph(feature.species)
 							: special ? GameAssets.Load<GeometryGraph>(graphName) : graphName.StartsWith("Trees/") ? LayoutEdges.TreeGraph(graphName) : LayoutEdges.FeatureGraph(graphName);
 						// (a hero's civic building stands on a flat ground of its own, its pad levelled under it: Heroes.Ground)
-						GraphJob wholeJob = whole ? GraphJob.Start(whole, LayoutEdges.FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null) : null;
+						GraphJob wholeJob = whole ? GraphJob.Start(whole, LayoutEdges.FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, LevelOfDetailNode.WithoutMiddle(feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null)) : null;
 						while (wholeJob != null && !wholeJob.IsDone)
 						{
 							yield return null;
 						}
-						GeometryOutput made = wholeJob != null && wholeJob.Result != null && wholeJob.Failure == null ? GeometryOutput.From(wholeJob.Result) : null;
+						GeometryOutput made = wholeJob != null && wholeJob.Result != null && wholeJob.Failure == null ? GeometryOutput.From(wholeJob.Result, middleLevel: false) : null;
 						bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;
 						Ada3DBaked.SwapVariant(made, graphName, key, onPlot ? feature.size.x : 0, onPlot ? feature.size.z : 0);
+						// (a turbine's blades are a kind of their own, about the hub, turned each frame: WindRotors)
+						if (made != null && WindRotors.Is(feature))
+						{
+							GeometryOutput turbineBlades = WindRotors.Take(made, out Vector3 turbineHub);
+							if (turbineBlades != null)
+							{
+								windRotors.Know(key, LayoutEdges.AddFeatureKit(tiles, feature, key, graphName, variant, turbineBlades, key + " Rotor"), turbineHub);
+							}
+						}
 						kits[key] = made != null ? LayoutEdges.AddFeatureKit(tiles, feature, key, graphName, variant, made) : -1;
 						yield return null;
 					}
@@ -1927,6 +1939,15 @@ namespace DualContour
 					else if (kits[key] >= 0 && standingCells.Contains(planned.cell))
 					{
 						tiles.Add(planned.cell, kits[key], Matrix4x4.TRS(stands, faces, Vector3.one * grown)).born = float.NegativeInfinity;
+						if (windRotors.Knows(key, out int rotorKit))
+						{
+							LayoutTiles.Placed rotor = tiles.Add(planned.cell, rotorKit, windRotors.Start(key, feature, stands, faces, grown));
+							if (rotor != null)
+							{
+								rotor.born = float.NegativeInfinity;
+							}
+							windRotors.Add(planned.cell, rotor, key, feature, stands, faces, grown);
+						}
 						GameObject template = tiles.Colliders(kits[key]);
 						if (template)
 						{
@@ -1976,7 +1997,7 @@ namespace DualContour
 					}
 					string plain = LayoutEdges.PartGraph(piece.Part, planned.village);
 					GeometryGraph graph = kit != plain ? LayoutEdges.FeatureGraph(plain) : LayoutEdges.PartGraphWithLevels(piece.Part, planned.village);
-					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true, context: LevelOfDetailNode.WithoutMiddle()) : null;
 					while (job != null && !job.IsDone)
 					{
 						yield return null;
@@ -2024,6 +2045,7 @@ namespace DualContour
 			if (tiles != null && body && Camera.main)
 			{
 				flowers.Follow(body.transform);
+				windRotors.Turn();
 				tiles.Draw(body.transform.localToWorldMatrix);
 				boreLamps.Tick(Camera.main, body.transform.position);
 			}

@@ -229,6 +229,7 @@ namespace Layout
 		/// The join tiles, drawn instanced (LayoutTiles)
 		private LayoutTiles tiles;
 		private readonly SolarFlowers flowers = new SolarFlowers();
+		private readonly WindRotors windRotors = new WindRotors();
 		private const float BridgeHump = 0.05f, MostHump = 1.5f, LaneBridgeDepth = 0.5f, PierFrom = 20;
 
 		/// A level crossing's panels along the lane (m), and how far their tops stand over the ballast (RailGraphs)
@@ -486,12 +487,13 @@ namespace Layout
 		/// A feature's kind into the tiles as BuildFeature tells them: whether it casts a shadow, its materials, how far it is
 		/// drawn and the height it is drawn by. For a world that stands the layout's features on a ground of its own
 		/// (DualContour.DualContourWorld), so both ask the tiles the same
-		internal static int AddFeatureKit(LayoutTiles tiles, CellFeature feature, string key, string graphName, int variant, GeometryOutput output)
+		internal static int AddFeatureKit(LayoutTiles tiles, CellFeature feature, string key, string graphName, int variant, GeometryOutput output, string name = null)
 		{
 			bool shadows = feature.kind != CellFeatureKind.Signpost && feature.kind != CellFeatureKind.WildPlant && (feature.kind != CellFeatureKind.CropPatch || feature.species >= (byte)FieldCrop.Greenhouse);
 			Material[] materials = feature.kind is CellFeatureKind.FarmBuilding or CellFeatureKind.AncientSite or CellFeatureKind.Hero ? BuildingMaterials
 				: feature.kind == CellFeatureKind.WildPlant ? PlantMaterials : feature.kind == CellFeatureKind.CropPatch ? FarmPlanner.Dappled((FieldCrop)feature.species) ? PlantMaterials : BuildingMaterials : null;
-			return tiles.AddKit(key, output, shadows, materials, KitPart(feature), KitMost(feature), KindHeight(feature, graphName, key, variant));
+			// (name: a kind drawn as the feature's is, under another name: a turbine's rotor)
+			return tiles.AddKit(name ?? key, output, shadows, materials, KitPart(feature), KitMost(feature), KindHeight(feature, graphName, key, variant));
 		}
 
 		/// A material of the rail kit, as the graphs are got
@@ -547,6 +549,7 @@ namespace Layout
 			if (tiles != null && cam)
 			{
 				flowers.Follow(group);
+				windRotors.Turn();
 				tiles.Draw(group.localToWorldMatrix);
 			}
 		}
@@ -1516,7 +1519,7 @@ namespace Layout
 						// (a sky tower's stretched part without its levels: the near model, drawn to the tiles' reach)
 						featureGraphs[kitGraph] = partGraph = kitGraph != PartGraph(piece.Part, village) ? FeatureGraph(PartGraph(piece.Part, village)) : PartGraphWithLevels(piece.Part, village);
 					}
-					GraphJob partJob = partGraph ? GraphJob.Start(partGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true) : null;
+					GraphJob partJob = partGraph ? GraphJob.Start(partGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true, context: LevelOfDetailNode.WithoutMiddle()) : null;
 					while (partJob != null && !partJob.IsDone)
 					{
 						yield return FrameBudget.Wait;
@@ -1622,7 +1625,7 @@ namespace Layout
 				}
 				lastStep = $"cell {cell}, starting {key}'s job";
 				// (a hero's civic building stands on a flat ground of its own, its pad levelled under it in the world)
-				GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null) : null;
+				GraphJob job = graph ? GraphJob.Start(graph, FeatureInputs(feature, variant), Matrix4x4.identity, null, true, null, LevelOfDetailNode.WithoutMiddle(feature.kind == CellFeatureKind.Hero ? Heroes.Ground : null)) : null;
 				while (job != null && !job.IsDone)
 				{
 					yield return FrameBudget.Wait;
@@ -1635,6 +1638,15 @@ namespace Layout
 				// variant where there is one, a hero's fitted to its plot: Ada3DBaked)
 				bool onPlot = feature.kind == CellFeatureKind.Hero && (HeroForm)feature.species <= HeroForm.Sculpture;
 				Ada3DBaked.SwapVariant(featureOutput, graphName, key, onPlot ? feature.size.x : 0, onPlot ? feature.size.z : 0);
+				// (a turbine's blades are a kind of their own, about the hub, turned each frame: WindRotors)
+				if (made && WindRotors.Is(feature))
+				{
+					GeometryOutput turbineBlades = WindRotors.Take(featureOutput, out Vector3 turbineHub);
+					if (turbineBlades != null)
+					{
+						windRotors.Know(key, tiles.AddKit(key + " Rotor", turbineBlades, kitShadows, kitMaterials, kitPart, kitMost, kitHeight), turbineHub);
+					}
+				}
 				featureKits[key] = made ? tiles.AddKit(key, featureOutput, kitShadows, kitMaterials, kitPart, kitMost, kitHeight) : -1;
 				if (made && HasGroundMarks(featureOutput))
 				{
@@ -2450,6 +2462,7 @@ namespace Layout
 		private void Feature(int cell, Transform holder, CellFeature feature, Vector3 at, Vector3 forward, Vector3 up, string label, string fittedKey = null)
 		{
 			string key = FeatureKey(feature, label, out string _, out int variant);
+			string plainKey = key;
 			// (this placing's own kind, its ground parts fitted to its ground, where its model marks any)
 			key = fittedKey ?? key;
 			if (!featureKits.TryGetValue(key, out int kit) || kit < 0)
@@ -2471,6 +2484,10 @@ namespace Layout
 				return;
 			}
 			Place(cell, kit, Matrix4x4.TRS(at, turned, Vector3.one * scale));
+			if (windRotors.Knows(plainKey, out int rotorKit))
+			{
+				windRotors.Add(cell, Place(cell, rotorKit, windRotors.Start(plainKey, feature, at, turned, scale)), plainKey, feature, at, turned, scale);
+			}
 			GameObject solid = tiles.Colliders(kit);
 			if (solid)
 			{

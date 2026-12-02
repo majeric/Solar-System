@@ -3381,6 +3381,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   into a 1.2 km gap between the cloud layers at Majeric's word: ocean and lower layer down 0.04 R, station at 0.88 R.
   LayeredGasGiantDesign would put the old heights back if rerun for Sleeping Giant.
 
+- *Humble Abode:* **Wind turbines' rotors turn** [look] (Majeric, 2026-12-01): Majeric, 2026-12-01: 'the windmills
+  should turn...'; near and far, both worlds, every size. Layout.WindRotors takes the blades out of the turbine's
+  model by shape (the long shells that are not the tower) as a mesh about the hub: near, a kind of its own in the
+  tiles whose turn is set each frame (LayoutEdges and DualContourWorld, as the solar flowers' heads are); far, a
+  stand-in of its own that is never merged (CitySkyline). The turn comes from the turbine's place in the plan and the
+  game's clock, so near and far agree: 10 turns a minute for the tall ones, faster for the small, up to 50. Checked in
+  edit mode only: the baked turbine splits into 3 blades about a hub 37 m up. Not played. To look at: cell 17501 (two
+  tall ones), 17323 (meadow's, smaller), 17524 (house yards'); from far off too; the rotor should sit on the hub, turn
+  about it and not jump when the far model hands over to the near one. Awaiting Majeric's look
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.

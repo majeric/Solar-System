@@ -185,6 +185,11 @@ namespace Layout
 			public bool rail, merged;
 			public int line, first, last;
 
+			/// A turbine's rotor, turned each frame about its own z from where it rests (WindRotors); never merged
+			public bool turns;
+			public Quaternion rest;
+			public float phase, rate;
+
 			/// When its real thing was first found built (NaN: it isn't)
 			public float realSince = float.NaN;
 		}
@@ -214,6 +219,9 @@ namespace Layout
 		private readonly Dictionary<Vector3Int, Area> areas = new Dictionary<Vector3Int, Area>();
 		private readonly List<Area> dirtyAreas = new List<Area>();
 		private readonly List<Site> band = new List<Site>();
+
+		/// The turbines' rotors among the stand-ins, each its own object so it can turn
+		private readonly List<Stand> turning = new List<Stand>();
 		private float leastJudged, furthest;
 		private bool anyLive, ownDue, destroyed;
 		private Vector3 ownAt;
@@ -475,7 +483,23 @@ namespace Layout
 					Mesh mesh = Model(thing, out Vector3 centre, out Vector3 size);
 					if (mesh)
 					{
-						Place(site, thing.kind, thing.name, mesh, null, Slots(mesh), at - turned * Vector3.Scale(centre, size), turned, size, thing.height);
+						Vector3 stands = at - turned * Vector3.Scale(centre, size);
+						Material[] slots = Slots(mesh);
+						// (a turbine's blades are a stand-in of their own, about the hub, turned each frame as the near rotor is)
+						if (WindRotors.Is(thing.feature) && WindRotors.Take(mesh, out Mesh still, out Mesh blades, out Vector3 hub))
+						{
+							Place(site, thing.kind, thing.name, still, null, slots, stands, turned, size, thing.height);
+							Stand rotor = Place(site, thing.kind, thing.name + " Rotor", blades, null, slots, stands + turned * Vector3.Scale(hub, size), turned, size, thing.height);
+							rotor.turns = true;
+							rotor.rest = turned;
+							rotor.phase = WindRotors.Phase(thing.feature);
+							rotor.rate = WindRotors.RateOf(thing.feature.scale);
+							turning.Add(rotor);
+						}
+						else
+						{
+							Place(site, thing.kind, thing.name, mesh, null, slots, stands, turned, size, thing.height);
+						}
 					}
 				}
 				yield return null;
@@ -606,6 +630,7 @@ namespace Layout
 			}
 			band.Remove(site);
 			site.inBand = false;
+			turning.RemoveAll(rotor => rotor.site == site);
 			foreach (Stand stand in site.stands)
 			{
 				if (stand.shown)
@@ -677,7 +702,7 @@ namespace Layout
 
 		/// Whether a stand-in's mesh can go into a merged one: its arrays can be read, and it has the colours and normals the
 		/// others have (a mesh without would be merged black)
-		private static bool Mergeable(Stand stand) => stand.mesh && stand.mesh.isReadable && stand.mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color) &&
+		private static bool Mergeable(Stand stand) => !stand.turns && stand.mesh && stand.mesh.isReadable && stand.mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color) &&
 		                                              stand.mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal);
 
 		/// An area's far stand-ins as one mesh a material, about the first of them, their own objects hidden: a draw a material
@@ -828,6 +853,13 @@ namespace Layout
 			if (loader == null || !holder || destroyed)
 			{
 				return;
+			}
+			foreach (Stand rotor in turning)
+			{
+				if (rotor.shown && rotor.shown.activeSelf)
+				{
+					rotor.shown.transform.localRotation = rotor.rest * Quaternion.AngleAxis(WindRotors.Angle(rotor.phase, rotor.rate), Vector3.forward);
+				}
 			}
 			if (cataloguing != null && cataloguing.IsCompleted)
 			{
