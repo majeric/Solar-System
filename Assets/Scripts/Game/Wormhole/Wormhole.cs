@@ -36,6 +36,16 @@ public class Wormhole : MonoBehaviour
 	private Vector3 _normal, _outward;
 	private double _rate, _phase;
 	private Material _material;
+	private WormholeTarget _target;
+
+	/// The throat's centre as the physics sees it (from Ember's physics pose), and its velocity
+	public Vector3 PhysicsPosition => _ember ? _ember.Position + Offset() : transform.position;
+	public Vector3 Velocity => _ember ? _ember.Velocity + Vector3.Cross(_normal * (float)_rate, Offset()) : Vector3.zero;
+	/// What it falls with: Ember's own fall, and the pull towards Ember that keeps it on its orbit
+	public Vector3 Acceleration => _ember ? NBodySimulation.CalculateAcceleration(_ember.Position, _ember) - Offset() * (float)(_rate * _rate) : Vector3.zero;
+	public float LensRadius => throatRadius * lensReach;
+	public CelestialBody Ember => _ember;
+	public bool Built => _material;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -115,6 +125,19 @@ public class Wormhole : MonoBehaviour
 		meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 		meshRenderer.receiveShadows = false;
 		Place();
+
+		// A target the cockpit can lock and the autopilot fly to (Majeric, 2026-12-02: "Can you make the wormhole
+		// targettable?")
+		_target = new WormholeTarget(this);
+		NavTargets.Registered.Add(_target);
+	}
+
+	private void OnDestroy()
+	{
+		if (_target != null)
+		{
+			NavTargets.Registered.Remove(_target);
+		}
 	}
 
 	private void LateUpdate()
@@ -145,10 +168,15 @@ public class Wormhole : MonoBehaviour
 	/// On its orbit round Ember now (Ember's drawn position, so the two move together on screen)
 	private void Place()
 	{
+		transform.position = _ember.transform.position + Offset();
+	}
+
+	/// From Ember's centre to the throat's, now
+	private Vector3 Offset()
+	{
 		double angle = _phase + _rate * GameClock.Now;
 		Vector3 along = Vector3.Cross(_normal, _outward);
-		Vector3 offset = (_outward * (float)System.Math.Cos(angle) + along * (float)System.Math.Sin(angle)) * (_ember.radius + altitude);
-		transform.position = _ember.transform.position + offset;
+		return (_outward * (float)System.Math.Cos(angle) + along * (float)System.Math.Sin(angle)) * (_ember.radius + altitude);
 	}
 
 	/// A star seen from the wormhole: its direction (xyz) and angular radius (w)
@@ -158,5 +186,46 @@ public class Wormhole : MonoBehaviour
 		float distance = to.magnitude;
 		Vector3 d = to / Mathf.Max(distance, 1);
 		return new Vector4(d.x, d.y, d.z, Mathf.Asin(Mathf.Clamp01(radius / Mathf.Max(distance, radius))));
+	}
+}
+
+/// The wormhole as a navigation target: locked, marked and flown to like the Ark. The autopilot holds a few kilometres
+/// off it on the side away from Ember, matching its orbit, and leaves the last approach to the pilot
+public class WormholeTarget : NavTarget
+{
+	/// How far past the lens's edge the autopilot holds (m)
+	public const float HoldClearance = 2000;
+
+	private readonly Wormhole _wormhole;
+
+	public WormholeTarget(Wormhole wormhole)
+	{
+		_wormhole = wormhole;
+	}
+
+	public override NavTargetKind Kind => NavTargetKind.Wormhole;
+	public override string Name => "Wormhole";
+	public override bool Exists => _wormhole && _wormhole.Built;
+	public override Vector3 Position => _wormhole.PhysicsPosition;
+	public override Vector3 MarkerPosition => _wormhole.transform.position;
+	public override float Radius => _wormhole.throatRadius;
+	public override CelestialBody Body => _wormhole.Ember;
+	public override Vector3 VelocityAt(Vector3 point) => _wormhole.Velocity;
+	public override float ClearanceRadius => _wormhole.LensRadius;
+	public override string HoldMessage => "Holding off the wormhole - fly in by hand";
+
+	public override bool TryGetHold(out Vector3 point, out Vector3 velocity, out Vector3 acceleration, out Vector3 up)
+	{
+		if (!Exists || !_wormhole.Ember)
+		{
+			point = velocity = acceleration = up = Vector3.zero;
+			return false;
+		}
+		Vector3 centre = _wormhole.PhysicsPosition;
+		up = (centre - _wormhole.Ember.Position).normalized;
+		point = centre + up * (_wormhole.LensRadius + HoldClearance);
+		velocity = _wormhole.Velocity;
+		acceleration = _wormhole.Acceleration;
+		return true;
 	}
 }

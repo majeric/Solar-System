@@ -11,7 +11,9 @@ public enum NavTargetKind
 	Rock,
 	Pad,
 	/// Another player (multiplayer)
-	Crewmate
+	Crewmate,
+	/// The wormhole orbiting Ember (Wormhole)
+	Wormhole
 }
 
 /// Something the ship can lock onto, mark, chart and fly to: a celestial body, or a place that isn't one (the space
