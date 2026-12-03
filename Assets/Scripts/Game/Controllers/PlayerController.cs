@@ -175,8 +175,9 @@ public class PlayerController : GravityObject
 	private float _lastJetpackUseTime;
 
 	private CelestialBody _referenceBody;
-	// The Ark's frame the astronaut is in (its ring, or its spine), if aboard; and how strongly the ring's turning air
-	// draws a floating astronaut to its own speed (per second): settling down a spoke at about 4 m/s at most
+	// The Ark's frame the astronaut is in (its ring, or its spine), if aboard, or Fair Weather's hub's (the habitat, or its
+	// dock); and how strongly the ring's turning air draws a floating astronaut to its own speed (per second): settling
+	// down a spoke at about 4 m/s at most
 	private IRotatingFrame _arkFrame;
 	private const float ArkAirDrag = 2.5f;
 
@@ -536,6 +537,37 @@ public class PlayerController : GravityObject
 			if (arkSpinning && !_isGrounded)
 			{
 				Vector3 drag = (arkFrame.VelocityAt(_rb.position) - _rb.linearVelocity) * ArkAirDrag;
+				_rb.AddForce(drag, ForceMode.Acceleration);
+				applied += drag;
+			}
+		}
+
+		// In Fair Weather's hub station, its despun dock or a spoke's lift, terminal or passage (FairWeather.FairWeatherHub):
+		// falling with the station as aboard the Ark, its frame the one to move in. Near the axis (the lobby, the tube) and
+		// in the dock they float, the hub's air turning with it drawing a floater along; down the spokes and at the ring's
+		// foot down is away from the axis, with the quarter more weight a craft has on the ring
+		FairWeather.FairWeatherHub hub = FairWeather.FairWeatherHub.Containing(_rb.position, out IRotatingFrame hubFrame, out Vector3 hubUp, out bool hubWeightless, out float hubHeight);
+		if (hub && !ark)
+		{
+			Vector3 fall = hub.Acceleration - pull;
+			_rb.AddForce(fall, ForceMode.Acceleration);
+			applied += fall;
+			_pull = hub.Acceleration;
+			_referenceBody = hub.Body;
+			_arkFrame = hubFrame;
+			arkWeightless = hubWeightless;
+			gravityOfNearestBody = -hubUp;
+			nearestSurfaceDst = hubWeightless ? float.MaxValue : hubHeight;
+			if (!hubWeightless)
+			{
+				Vector3 push = hub.Habitat.CraftPushAnywhere(_rb.position, _rb.linearVelocity);
+				_rb.AddForce(push, ForceMode.Acceleration);
+				applied += push;
+				_pull += push;
+			}
+			if (!_isGrounded && hubFrame is SpinHabitat)
+			{
+				Vector3 drag = (hubFrame.VelocityAt(_rb.position) - _rb.linearVelocity) * ArkAirDrag;
 				_rb.AddForce(drag, ForceMode.Acceleration);
 				applied += drag;
 			}

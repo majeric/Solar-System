@@ -13,6 +13,9 @@ using UnityEngine;
 /// is a frame they can hold their place in. It runs after the planet's turning and before the astronaut (execution
 /// order), so the astronaut's controller sees this step's motion of the car, not the last one's; and it is shifted
 /// with the floating origin (EndlessManager).
+///
+/// It rides any turning frame, not only a planet's: Fair Weather's spoke lifts run from the ring (stop 0) up to the hub
+/// (stop 1) on the habitat's spin (FairWeather.FairWeatherHub), set up with the general Setup and named stops.
 [DefaultExecutionOrder(-800)]
 public class ElevatorCar : MonoBehaviour, IRotatingFrame
 {
@@ -57,11 +60,11 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 	public Vector3 VelocityAt(Vector3 point) => _velocity + Vector3.Cross(AngularVelocity, point - _centre);
 
 	private CelestialBody _planet;
-	private PlanetRotation _frame;
-	private Vector3 _radial, _offset;
+	private IRotatingFrame _frame;
+	private Vector3 _foot, _up;
 	private Quaternion _localRotation;
-	private float _bottom;
 	private ElevatorProfile _profile;
+	private string _bottomName = "the base", _topName = "the station at the top";
 	private PlatformDoor[] _platformDoors;
 	private readonly List<ElevatorSeat> _seats = new();
 	private BoxCollider _doorCollider;
@@ -80,18 +83,33 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 
 	public void AddSeat(ElevatorSeat seat) => _seats.Add(seat);
 
+	/// What the panels call the two stops ("the base", "the station at the top" unless named)
+	public void NameStops(string bottom, string top)
+	{
+		_bottomName = bottom;
+		_topName = top;
+	}
+
 	/// Hangs the car on one face of the ribbon (up and east in the planet's own space), bottom being the radius of its
 	/// floor at the base's stop, waiting with its doors open at a stop
 	public void Setup(CelestialBody planet, PlanetRotation frame, int side, Vector3 up, Vector3 east, float bottom, ElevatorProfile profile,
 		int startStop, PlatformDoor[] platformDoors)
 	{
-		_planet = planet;
-		_frame = frame;
+		Setup(planet, frame, up * bottom + east * side * (Inner + Depth / 2), up, Quaternion.LookRotation(east * side, up), profile, startStop, platformDoors);
 		Side = side;
-		_radial = up;
-		_offset = east * side * (Inner + Depth / 2);
-		_localRotation = Quaternion.LookRotation(east * side, up);
-		_bottom = bottom;
+	}
+
+	/// Hangs the car in any turning frame: foot, its floor's centre at stop 0 in the frame's own space; up, the way it
+	/// rides to stop 1 (the car's own up); its turn in that space (its door on its +z face); waiting with its doors open
+	public void Setup(CelestialBody body, IRotatingFrame frame, Vector3 foot, Vector3 up, Quaternion localRotation, ElevatorProfile profile,
+		int startStop, PlatformDoor[] platformDoors)
+	{
+		_planet = body;
+		_frame = frame;
+		Side = 1;
+		_foot = foot;
+		_up = up.normalized;
+		_localRotation = localRotation;
 		_profile = profile;
 		_platformDoors = platformDoors;
 		Stop = startStop;
@@ -149,14 +167,14 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 	/// What a panel says (stop -1 for the ride panel inside the car)
 	public string PanelMessage(int stop, bool justPressed = false)
 	{
-		string where = Stop == 0 ? "the station at the top" : "the base";
+		string where = Stop == 0 ? _topName : _bottomName;
 		if (stop < 0)
 		{
 			return Now switch
 			{
 				Phase.Waiting => $"Press F to ride to {where}",
 				Phase.Closing => justPressed ? $"Setting off for {where} in {DepartDelay:F0} s: take a seat (F)" : "Setting off",
-				_ => $"On the way to {(Stop == 1 ? "the station at the top" : "the base")}"
+				_ => $"On the way to {(Stop == 1 ? _topName : _bottomName)}"
 			};
 		}
 
@@ -227,25 +245,36 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 
 	/// Moves the car to where it will be at the end of this physics step: its place on the ribbon, carried by the
 	/// planet's end-of-step pose. (The planet's physics pose here is its pose at the start of the step: its turning
-	/// and the n-body step move it after this runs; see Ship's parking, which aims the same way.)
+	/// and the n-body step move it after this runs; see Ship's parking, which aims the same way.) A spinning habitat
+	/// has already set its end-of-step pose by now (it runs first), and says what it is
 	private void Place(bool teleport)
 	{
 		float dt = Time.fixedDeltaTime;
 		Vector3 w = _frame.AngularVelocity;
-		Quaternion turn = w.sqrMagnitude > 0 ? Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w) : Quaternion.identity;
-		Quaternion planetRotation = turn * _frame.PhysicsRotation;
-		Vector3 planetPosition = _planet.Position + _planet.Velocity * dt;
-		Vector3 position = planetPosition + planetRotation * (_radial * (_bottom + _s) + _offset);
+		Quaternion planetRotation;
+		Vector3 planetPosition;
+		if (_frame is SpinHabitat habitat)
+		{
+			planetRotation = habitat.TargetRotation;
+			planetPosition = habitat.TargetPosition;
+		}
+		else
+		{
+			Quaternion turn = w.sqrMagnitude > 0 ? Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w) : Quaternion.identity;
+			planetRotation = turn * _frame.PhysicsRotation;
+			planetPosition = _planet.Position + _planet.Velocity * dt;
+		}
+		Vector3 position = planetPosition + planetRotation * (_foot + _up * _s);
 		Quaternion rotation = planetRotation * _localRotation;
 
 		// A jump much bigger than a step's travel is a teleport (a floating-origin shift moves the car with everything)
-		float reach = (_planet.Velocity.magnitude + w.magnitude * (_bottom + _profile.Length) + Mathf.Abs(_u)) * dt * 3 + 50;
+		float reach = (_planet.Velocity.magnitude + w.magnitude * (_foot.magnitude + _profile.Length) + Mathf.Abs(_u)) * dt * 3 + 50;
 		if (teleport || (Body.position - position).magnitude > reach)
 		{
 			Body.position = position;
 			Body.rotation = rotation;
 			transform.SetPositionAndRotation(position, rotation);
-			_velocity = _frame.VelocityAt(position) + planetRotation * _radial * _u;
+			_velocity = _frame.VelocityAt(position) + planetRotation * _up * _u;
 			_placed = true;
 		}
 		else

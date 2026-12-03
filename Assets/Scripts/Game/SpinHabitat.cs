@@ -196,6 +196,13 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	/// n-body step it is asked from; gravity's change to the velocity over one step moves it about a millimetre)
 	public Vector3 TargetPosition => _body ? _rb.position + _body.Velocity * Time.fixedDeltaTime : _rb.position;
 
+	/// The end-of-step orientation with the spin taken out: the steered frame only, which turns once an orbit to keep
+	/// the axis leaning sunwards. For what holds still while the station turns about it (the hub's despun dock)
+	public Quaternion TargetDespunRotation => Quaternion.AngleAxis(-(float)(_angle * Mathf.Rad2Deg % 360.0), _axis) * TargetRotation;
+
+	/// The steering alone: the angular velocity less the spin (rad/s, world)
+	public Vector3 SteeringVelocity => _angularVelocity - _axis * AngularSpeed;
+
 	/// Velocity of the station's material (floor, walls, air) at a point: its orbital velocity plus the spin
 	public Vector3 VelocityAt(Vector3 point)
 	{
@@ -227,6 +234,21 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 		Vector3 outward = radial / r;
 		float round = Vector3.Dot(velocity - _body.Velocity, Vector3.Cross(_axis, outward));
 		return outward * ((Gravity.CraftScale - 1) * round * round / r * fade);
+	}
+
+	/// The same quarter anywhere that goes round with the station, inside the ring or not (the spokes' lifts, the
+	/// lobbies outside the walls), unfaded
+	public Vector3 CraftPushAnywhere(Vector3 point, Vector3 velocity)
+	{
+		Cylindrical(point, out float _, out Vector3 radial);
+		float r = radial.magnitude;
+		if (r < 1e-3f || !_body)
+		{
+			return Vector3.zero;
+		}
+		Vector3 outward = radial / r;
+		float round = Vector3.Dot(velocity - _body.Velocity, Vector3.Cross(_axis, outward));
+		return outward * ((Gravity.CraftScale - 1) * round * round / r);
 	}
 
 	/// The same for whichever ring a point is in; nothing outside one
