@@ -1077,8 +1077,8 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		}
 	}
 
-	/// A station: a round glass house round the ribbon with doorways east and west (and north at the top, into the
-	/// airlock's chamber), and inside it a glass screen round the cars' shaft with a sliding door for each car, and
+	/// A station: a round glass house round the ribbon with doorways east and west at the base (glazed at the top, where
+	/// the only doorway is north, into the airlock's chamber), and inside it a glass screen round the cars' shaft with a sliding door for each car, and
 	/// beside each door a panel to call the car
 	/// The stations' and cars' lamps: a cool white like their lit strips, no shadows
 	private static readonly Color LampColour = new(0.86f, 0.95f, 1f);
@@ -1136,6 +1136,16 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 			if (k == 0 || k == panels / 2 || (northDoor && k == panels / 4))
 			{
 				Wall(white, d0, d1, doorHeight, h, 0.1f);
+				// At the top the east and west doorways led nowhere: the floor ends a step outside the wall, with open
+				// space beyond (Majeric, 2026-12-02: "The space dock of the space elevator has two holes in the wall.
+				// Please put glass in them"). Each is a pane of the house's glass from the floor to the door's head, solid
+				// as the wall's other panels are; the base's two stay doorways, onto the drum's roof
+				if (stop == 1 && k != panels / 4)
+				{
+					Wall(glass, d0, d1, 0, doorHeight, 0.05f);
+					solid.Box(mid + up * h / 2, along, up * h / 2, thick);
+					continue;
+				}
 				solid.Box(mid + up * (doorHeight + h) / 2, along, up * (h - doorHeight) / 2, thick);
 				continue;
 			}
@@ -1270,6 +1280,22 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 			panel.stop = stop;
 			_callPanels[stop, i] = panel;
 		}
+	}
+
+	/// The top station's floor and house built on their own in edit mode, for pictures (Heliopause &gt; Pictures): its
+	/// floor's centre at the object's origin, up along y, east along x. The airlock's chamber and the cars are left out.
+	/// The caller destroys it
+	public static GameObject PreviewTopStation()
+	{
+		GameObject go = new GameObject("Elevator Top Station (preview)") { hideFlags = HideFlags.DontSave };
+		SpaceElevator elevator = go.AddComponent<SpaceElevator>();
+		elevator.enabled = false;
+		elevator.Materials();
+		Kit floor = new Kit();
+		BuildFloor(floor, Vector3.zero, Vector3.down * 0.6f, Vector3.up, Vector3.right, Vector3.forward, HouseRadius + 0.3f);
+		elevator.Part("Dock Floor", floor, elevator._white, false);
+		elevator.BuildStation(1, "Top", Vector3.zero, Vector3.up, Vector3.right, Vector3.forward, 0.6f, elevator.ribbonWidth / 2 + 0.2f);
+		return go;
 	}
 
 	// ---- the cars
