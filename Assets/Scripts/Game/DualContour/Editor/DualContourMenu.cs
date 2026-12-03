@@ -178,6 +178,37 @@ namespace DualContour
 			GroundShapes.CarriedRuns = null;
 			reader.Dispose();
 			report.AppendLine($"densities {watch.ElapsedMilliseconds} ms: {round.wanted.Count} boxes with ground, {round.cells.Count} cells read, {round.buildings.Count} buildings, {recipe.PlotCount} plots, {recipe.Ways.Count} stretches of way; plans {round.plansMs:F0} ms, {round.worked} boxes' densities {round.fillsMs:F0} ms");
+			if (frame is StripFrame band)
+			{
+				// The ring's band: how far along and across its boxes reach, and which of the old floor's chunks it covers whole
+				float leastS = float.PositiveInfinity, mostS = float.NegativeInfinity, leastA = float.PositiveInfinity, mostA = float.NegativeInfinity;
+				float least = float.PositiveInfinity, most = float.NegativeInfinity;
+				foreach (Vector3Int box in round.wanted)
+				{
+					leastS = Mathf.Min(leastS, box.x * recipe.BoxSize - here.x);
+					mostS = Mathf.Max(mostS, (box.x + 1) * recipe.BoxSize - here.x);
+					leastA = Mathf.Min(leastA, box.z * recipe.BoxSize);
+					mostA = Mathf.Max(mostA, (box.z + 1) * recipe.BoxSize);
+					least = Mathf.Min(least, box.y * recipe.BoxSize);
+					most = Mathf.Max(most, (box.y + 1) * recipe.BoxSize);
+				}
+				HashSet<int> covered = DualContourWorld.FloorCovered(band.Space, here.x, reach);
+				List<int> coveredList = new List<int>(covered);
+				coveredList.Sort();
+				report.AppendLine($"ring: boxes from {leastS:F0} to {mostS:F0} m along the view, {leastA:F0} to {mostA:F0} m across (the floor's edges at -{band.Space.HalfWidth:F0} and {band.Space.HalfWidth:F0}; the ground stops {DualContourWorld.Voxel:F0} m into each wall and {GroundRecipe.RingFloorDepth:F0} m under the floor), heights {least:F0} to {most:F0} m; {covered.Count} of the old floor's {band.Space.Chunks} chunks stand down: {string.Join(", ", coveredList)}");
+				// The canal across the middle, at the view and half the reach either way along: the shaped ground's height
+				GroundRecipe.Scratch canalScratch = new GroundRecipe.Scratch();
+				foreach (float along in new[] { -reach / 2, 0, reach / 2 })
+				{
+					StringBuilder line = new StringBuilder($"canal at {along:F0} m along:");
+					foreach (float a in new[] { -40f, -30f, -22f, -16f, -8f, 0f, 8f, 16f, 22f, 30f, 40f })
+					{
+						Vector3 foot = new Vector3(here.x + along, 0, a);
+						line.Append($" {a:F0}: {recipe.RadiusAt(foot, canalScratch):F2}");
+					}
+					report.AppendLine(line.ToString());
+				}
+			}
 
 			// Meshed on the GPU, to the end
 			ComputeShader compute = Resources.Load<ComputeShader>("DualContour/DualContouring");
@@ -248,7 +279,8 @@ namespace DualContour
 			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
 			float cosine = Mathf.Cos(reach / Mathf.Max(recipe.BaseRadius, 1));
 			// (whether a foot is out of reach: by the angle on the sphere, across the chart on the ring)
-			bool Far(Vector3 foot) => frame.Flat ? frame.Apart(foot, here) > reach : Vector3.Dot(foot, at.normalized) < cosine;
+			// (on the ring a band the floor's whole width, as the world walks it)
+			bool Far(Vector3 foot) => frame.Flat ? Mathf.Abs(foot.x - here.x) > reach : Vector3.Dot(foot, at.normalized) < cosine;
 			int stations = 0, offBed = 0, dryBanks = 0, rises = 0, hollows = 0, lakeStations = 0, dryHollows = 0;
 			float worstHollow = 0;
 			StringBuilder hollowsSeen = new StringBuilder();
@@ -546,7 +578,8 @@ namespace DualContour
 			float worstWay = 0, fellBefore = 0, fellNow = 0, steepestNow = 0;
 			foreach (WayReach way in recipe.Ways)
 			{
-				if (frame.Apart(frame.Foot(way.middle), here) > reach)
+				// (on the sphere as it was, so Humble Abode's count is unchanged; on the ring the band)
+				if (frame.Flat ? Far(frame.Foot(way.middle)) : frame.Apart(frame.Foot(way.middle), here) > reach)
 				{
 					continue;
 				}

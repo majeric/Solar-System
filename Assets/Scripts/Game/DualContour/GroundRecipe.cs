@@ -628,9 +628,26 @@ namespace DualContour
 			return facet;
 		}
 
+		/// How far under the ring's floor its ground goes: a little below the deepest lake's bed (8 m under the water)
+		public const float RingFloorDepth = 12;
+
 		/// The shaped ground's density at a point, for a thread working through the box its scratch was begun for. How
-		/// far the point is inside a bed is left in scratch.bed.
+		/// far the point is inside a bed is left in scratch.bed. On the ring the ground is a slab that ends a voxel short
+		/// of each end wall and RingFloorDepth under the floor, so its edges stand inside the walls and no box past them holds any
 		public float Density(Vector3 point, Scratch scratch)
+		{
+			float density = Shaped(point, scratch);
+			if (Frame is StripFrame strip)
+			{
+				float edge = Mathf.Abs(point.z) - (strip.Space.HalfWidth + DualContourWorld.Voxel);
+				float floor = -RingFloorDepth - point.y;
+				density = Mathf.Max(density, Mathf.Max(edge, floor));
+			}
+			return density;
+		}
+
+		/// The shaped ground's density at a point before the ring's slab is cut from it
+		private float Shaped(Vector3 point, Scratch scratch)
 		{
 			float natural = Natural(point, scratch);
 			float density = natural;

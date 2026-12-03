@@ -140,11 +140,6 @@ Shader "Celestial/Earth Contoured"
 
 		sampler2D _CoastMap;
 
-		// Each kind of way's surface and each province's kerb stone (GroundShapes.SetWayLooks), the same for every ground
-		float4 _ContourWayColours[8];
-		float4 _ContourKerbColours[8];
-		float _ContourKerbWidth;
-
 		// (the dapple declares the noise texture, which the planet's colour reads too)
 		#define DAPPLE_PROPERTIES_DECLARED
 		#include "Assets/Graphics/Materials/Dapple.cginc"
@@ -156,6 +151,8 @@ Shader "Celestial/Earth Contoured"
 		#include "Assets/Scripts/Celestial/Shaders/Includes/EarthSurface.hlsl"
 		#include "Assets/Rendering/URP/CropRows.hlsl"
 		#include "Assets/Rendering/URP/ContourHole.hlsl"
+		// (the beds and the ways, the same on every body's contoured ground)
+		#include "Assets/Scripts/Game/DualContour/Resources/DualContour/ContouredGround.hlsl"
 
 		struct Attributes
 		{
@@ -166,22 +163,6 @@ Shader "Celestial/Earth Contoured"
 			float4 crop : TEXCOORD1;
 		};
 
-		// A bed's colour at p (metres from the planet's middle, which doesn't move under the ground) facing n: brown
-		// and grey in patches, lightened and deepened by the noise, with a scatter of pebbles over it
-		float3 BedColour(float3 p, float3 n)
-		{
-			float4 patches = DappleTriplanar(p, n, 0.07);
-			float4 grain = DappleTriplanar(p, n, 0.45);
-			float3 colour = lerp(_BedBrown.rgb, _BedGrey.rgb, smoothstep(0.4, 0.6, patches.r * 0.6 + grain.g * 0.4));
-			colour *= 1 + ((patches.b - 0.5) * 2 + (grain.r - 0.5)) * _Dapple;
-
-			float3 a = abs(n);
-			float2 plane = (a.y > a.x && a.y > a.z ? p.xz : a.x > a.z ? p.zy : p.xy) / max(_DotSize, 0.01);
-			float3 pebble = DappleCircle(plane);
-			pebble.z *= 1 - smoothstep(0.35, 0.9, length(fwidth(plane)));
-			float3 pebbled = DappleHue(colour * (1 + pebble.x * _DotShade), pebble.y * _DotHue * 6.2832);
-			return lerp(colour, saturate(pebbled), pebble.z);
-		}
 		ENDHLSL
 
 		Pass
@@ -246,48 +227,8 @@ Shader "Celestial/Earth Contoured"
 				float3 albedo = CropRows(s.albedo, i.crop, s.noise, s.noise2);
 				float smoothness = s.smoothness;
 
-				// The bed, where the vertices say the ground is inside one, its edge moved in and out by the noise
-				if (i.bed > -_BedRagged - _BedEdge)
-				{
-					float3 metres = i.vertPos * bodyScale;
-					float3 n = normalize(i.normal);
-					float ragged = (DappleTriplanar(metres, n, 0.9).g * 0.6 + DappleTriplanar(metres, n, 3.1).b * 0.4 - 0.5) * 2 * _BedRagged;
-					float edge = max(_BedEdge, 0.001);
-					float bed = smoothstep(-edge, edge, i.bed + ragged);
-					if (bed > 0)
-					{
-						albedo = lerp(albedo, BedColour(metres, n), bed);
-						smoothness = lerp(smoothness, _BedGloss, bed);
-					}
-				}
-				// A way, where the same number says so: clear of any bed it runs under nought, 8 m under at a way's edge and
-				// further under the further inside (GroundRecipe.Look). Its edge is neater than a bed's
-				if (i.bed < -8 + _WayRagged + _BedEdge)
-				{
-					float3 metres = i.vertPos * bodyScale;
-					float3 n = normalize(i.normal);
-					float ragged = (DappleTriplanar(metres, n, 1.3).g - 0.5) * 2 * _WayRagged;
-					float edge = max(_BedEdge, 0.001);
-					float inside = -8 - i.bed;
-					float way = smoothstep(-edge, edge, inside + ragged);
-					if (way > 0)
-					{
-						float4 grain = DappleTriplanar(metres, n, 0.45);
-						// The way's own look (GroundShapes.WayLook, in the field's third number): its kind's surface, and a street's
-						// kerb, the outermost of it, in its province's stone. A kerb's edges are neat, so the noise leaves them alone
-						int look = (int)(i.wayLook + 0.5);
-						float3 colour = look > 0 ? _ContourWayColours[look & 7].rgb : _WayColour.rgb;
-						// (64: a junction's paving, a street's surface without its kerb, GroundShapes.NoKerb)
-						if ((look & 7) == 7 && look < 64)
-						{
-							float kerbEdge = max(fwidth(inside), 0.02);
-							way = smoothstep(-kerbEdge, kerbEdge, inside);
-							colour = lerp(_ContourKerbColours[(look >> 3) & 7].rgb, colour, smoothstep(-kerbEdge, kerbEdge, inside - _ContourKerbWidth));
-						}
-						albedo = lerp(albedo, colour * (1 + (grain.r - 0.5) * _Dapple), way);
-						smoothness = lerp(smoothness, _BedGloss, way);
-					}
-				}
+				// The bed and the way, where the vertices say the ground is inside one (ContouredGround.hlsl)
+				ContouredBedAndWay(albedo, smoothness, i.vertPos * bodyScale, normalize(i.normal), i.bed, i.wayLook);
 				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), albedo, s.metallic, smoothness, 0, 1, false);
 			}
 			ENDHLSL

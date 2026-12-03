@@ -48,6 +48,10 @@ namespace DualContour
 		private const float PlanetShort = 16, DrawnShort = 8;
 
 		private static readonly int ContourHoleId = Shader.PropertyToID("_ContourHole");
+		private static readonly int RingChartId = Shader.PropertyToID("_RingChart");
+		private static readonly int CellTintsId = Shader.PropertyToID("_CellTints");
+		private static readonly int CellTintGridId = Shader.PropertyToID("_CellTintGrid");
+		private static readonly int RingShownId = Shader.PropertyToID("_RingShown");
 
 		/// Buildings and plots are read this far past Reach (m), so a plot's easing never arrives under ground already made
 		private const float PlanPast = 120;
@@ -192,6 +196,10 @@ namespace DualContour
 		private float[] lakeReaches;
 		private readonly Dictionary<int, GameObject[]> lakesDrawn = new Dictionary<int, GameObject[]>();
 		private Material waterMaterial, groundMaterial;
+
+		/// The ring's cells' ground tints (RingGroundTints), worked out as the world loads, and their texture
+		private RingGroundTints tints;
+		private Texture2D tintTexture;
 		private GroundMesher mesher;
 		private Transform ground, waters, solids;
 		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new Dictionary<Vector3Int, GroundChunk>();
@@ -517,6 +525,13 @@ namespace DualContour
 		{
 			Read(files, name, anchor, out cells, out reader, out recipe, out rivers, out lakes, out railways);
 			recipe.Rules = rules;
+			// (the tints don't hang on the chart's anchor, so a rebuild keeps them)
+			if (recipe.Frame is StripFrame strip && tints == null)
+			{
+				string landUsePath = GameAssets.Data($"{Folder}/{name} Land Use.bytes");
+				WorldLandUse landUse = File.Exists(landUsePath) ? WorldLandUse.FromBytes(File.ReadAllBytes(landUsePath)) : null;
+				tints = new RingGroundTints(strip.Space, cells, landUse);
+			}
 		}
 
 		/// Where along the ring the view is (m), for the ring's chart's anchor
@@ -632,19 +647,37 @@ namespace DualContour
 				mesher.RingStep = 2 * Mathf.PI / strip.Space.Chunks;
 			}
 
-			// The ground's own material: the planet's, with its numbers, in the shader that reads a vertex's bed
-			Shader contoured = Resources.Load<Shader>("DualContour/EarthContoured");
+			// The ground's own material: the planet's, with its numbers, in the shader that reads a vertex's bed; on the ring the
+			// ring's own rules, with the old floor's numbers (its palette, Humble Abode's, and its noise)
+			Shader contoured = Resources.Load<Shader>(onRing ? "DualContour/RingContoured" : "DualContour/EarthContoured");
 			if (contoured)
 			{
-				groundMaterial = new Material(contoured) { name = "Contoured Ground", hideFlags = HideFlags.DontSave };
+				groundMaterial = new Material(contoured) { name = onRing ? "Contoured Ring Ground" : "Contoured Ground", hideFlags = HideFlags.DontSave };
 				// (the copy puts nought in everything the planet's material hasn't got, the bed's colours and sizes among
 				// them, which drew the beds black: those are put back as the shader has them)
 				Material fresh = new Material(contoured) { hideFlags = HideFlags.DontSave };
-				// (the ring's ground has no shader of its own yet: it borrows the planet's numbers where the planet stands)
-				Material planet = PlanetMaterial();
+				Material planet = onRing ? terrain.GroundMaterial : PlanetMaterial();
 				if (planet)
 				{
 					groundMaterial.CopyPropertiesFromMaterial(planet);
+				}
+				if (onRing)
+				{
+					// (what the old floor's material hasn't got: the chart, the dapple, and each cell's tint)
+					foreach (string number in new[] { "_GroundDapple", "_GroundDappleScale", "_CellTintStrength" })
+					{
+						groundMaterial.SetFloat(number, fresh.GetFloat(number));
+					}
+					FairWeather.RingStrip space = ((StripFrame)recipe.Frame).Space;
+					groundMaterial.SetVector(RingChartId, new Vector4(space.Radius, 2 * Mathf.PI / space.Chunks, 0, 0));
+					// (none of it drawn until the old floor under it stands down, HideFloor)
+					groundMaterial.SetVector(RingShownId, new Vector4(0, 0, space.Length, 1));
+					if (tints != null)
+					{
+						tintTexture = tints.Texture();
+						groundMaterial.SetTexture(CellTintsId, tintTexture);
+						groundMaterial.SetVector(CellTintGridId, new Vector4(tints.Length, tints.HalfWidth, tints.Along, tints.Across));
+					}
 				}
 				foreach (string colour in new[] { "_BedBrown", "_BedGrey" })
 				{
@@ -902,7 +935,8 @@ namespace DualContour
 				for (float x = -planReach; x <= planReach; x += 24)
 				{
 					Vector3 point = at + east * x + north * y;
-					if (x * x + y * y <= planReach * planReach && !frame.Beyond(point, 24))
+					// (on the ring, a band along it the floor's whole width)
+					if ((frame.Flat ? Mathf.Abs(x) <= planReach : x * x + y * y <= planReach * planReach) && !frame.Beyond(point, 24))
 					{
 						result.cells.Add(cells.CellAt(frame.ToSurface(point)));
 					}
@@ -950,7 +984,7 @@ namespace DualContour
 				for (float x = -carriedPlan; x <= carriedPlan; x += 48)
 				{
 					Vector3 point = at + east * x + north * y;
-					if (x * x + y * y <= carriedPlan * carriedPlan && !frame.Beyond(point, 48))
+					if ((frame.Flat ? Mathf.Abs(x) <= carriedPlan : x * x + y * y <= carriedPlan * carriedPlan) && !frame.Beyond(point, 48))
 					{
 						result.carried.Add(cells.CellAt(frame.ToSurface(point)));
 					}
@@ -1063,9 +1097,10 @@ namespace DualContour
 						// (how far across the ground, not how far off: over a deep sea or by a cliff the ground under the view
 						// is hundreds of metres below what stands round it, and measured straight the reach came short of
 						// the planet's hole, leaving a ring cut away with nothing in it)
-						// (on the ring, across its chart, and no box past its walls but those the floor's edge passes into)
+						// (on the ring, a band along its chart the floor's whole width, and no box past its walls but those the
+						// ground's edge, a voxel into each wall, passes into)
 						bool within = frame.Flat
-							? new Vector2(middle.x - at.x, middle.z - at.z).magnitude <= limit && !frame.Beyond(middle, box2)
+							? Mathf.Abs(middle.x - at.x) <= limit && !frame.Beyond(middle, box2 + Voxel)
 							: (middle - up * Vector3.Dot(middle, up)).magnitude <= limit;
 						if (within)
 						{
@@ -1204,22 +1239,43 @@ namespace DualContour
 			}
 		}
 
-		/// The ring's old floor stood down under this world's ground: every chunk of it (a slice of the ring's whole width)
-		/// lying wholly within the reach short of its rim, as the planet's hole lies; the rest shown again
-		private void HideFloor()
+		/// The old floor's chunks this world's ground covers whole with the view at s (m along the ring) and a reach: those lying
+		/// wholly within the reach less one chunk, along the ring
+		public static HashSet<int> FloorCovered(FairWeather.RingStrip space, float s, float reach)
 		{
-			FairWeather.RingStrip space = ((StripFrame)recipe.Frame).Space;
-			float s = space.Wrap(applied.centre.x), across = space.HalfWidth + Mathf.Abs(applied.centre.z);
-			float inner = Reach - HoleShort;
+			s = space.Wrap(s);
+			float inner = reach - space.ChunkLength;
 			HashSet<int> covered = new HashSet<int>();
 			for (int c = 0; c < space.Chunks; c++)
 			{
 				float from = space.Delta(s, space.ChunkStart(c)), to = from + space.ChunkLength;
-				float along = Mathf.Max(Mathf.Abs(from), Mathf.Abs(to));
-				if (along * along + across * across <= inner * inner)
+				if (Mathf.Max(Mathf.Abs(from), Mathf.Abs(to)) <= inner)
 				{
 					covered.Add(c);
 				}
+			}
+			return covered;
+		}
+
+		/// The ring's old floor stood down under this world's ground: every chunk of it (a slice of the ring's whole width,
+		/// which this ground covers wall to wall) lying wholly within the reach less one chunk along the ring; the rest
+		/// shown again, so the two never overlap and the old floor carries on past the band
+		private void HideFloor()
+		{
+			FairWeather.RingStrip space = ((StripFrame)recipe.Frame).Space;
+			HashSet<int> covered = FloorCovered(space, applied.centre.x, Reach);
+			// (and this ground drawn only over the chunks stood down: a run of them, from the first's start to the last's end)
+			if (groundMaterial)
+			{
+				int first = -1;
+				foreach (int c in covered)
+				{
+					if (!covered.Contains((c + space.Chunks - 1) % space.Chunks))
+					{
+						first = c;
+					}
+				}
+				groundMaterial.SetVector(RingShownId, first < 0 ? new Vector4(0, 0, space.Length, 1) : new Vector4(space.ChunkStart(first), covered.Count * space.ChunkLength, space.Length, 1));
 			}
 			foreach (int c in hiddenTerrain)
 			{
@@ -2367,6 +2423,11 @@ namespace DualContour
 			{
 				Destroy(groundMaterial);
 				groundMaterial = null;
+			}
+			if (tintTexture)
+			{
+				Destroy(tintTexture);
+				tintTexture = null;
 			}
 			tiles = null;
 			lakesDrawn.Clear();
