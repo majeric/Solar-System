@@ -330,6 +330,9 @@ cyan railings were set aside on 2026-11-03.
   the massifs' crags planted as alpine gardens; a city's towers half the planet's height.
 - **Varied land.** "Cities should be separated by forests and lakes and maybe even a mountain or two" (2026-09-27). Live.
 - **No roads**, paths only; keep the lamp posts' layout (2026-09-27). Live.
+- **Land made by dual contouring, its texturing renewed.** "The texturing of the land was legacy and doesn't make sense. It needs
+  updating. We can use dual contouring to create and shape the land contained within fair weather" (2026-12-03). In the dual
+  contouring scenes only; the ground and its look from the plan as one piece (`docs/dual-contouring-plan.md`). Live.
 
 **Detail:** `docs/shared-builder-plan.md`, `docs/fair-weather/procedural-plan.md`, the `fair-weather-generator` skill.
 

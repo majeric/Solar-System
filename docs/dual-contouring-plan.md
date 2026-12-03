@@ -183,7 +183,7 @@ heights).
 | Cave and the sky's light | `SkyLight` | Under the house rule a cave is dark but for real lamps and its mouth. The atmosphere's ambient must not reach inside: the cave's renderers need to be left out of it |
 | Cave and the far view | The mouth | From beyond the fine cells the near mesh is 16 to 30 m an edge, too coarse for a hole. The mouth piece is what is seen from afar; the hole exists only in fine cells |
 | Cave and the baseline | The bake | Cave mouths add claims, so Humble Abode's planning changes on purpose: its own commit and a fresh checksum baseline, by the existing rule |
-| Fair Weather | Out | The ring's floor is a built structure. Volumes are a per-world option and the ring doesn't turn it on |
+| Fair Weather | The dual contouring world | Majeric, 2026-12-03: "We can use dual contouring to create and shape the land contained within fair weather", in the dual contouring scenes only, as the planet; see "Fair Weather on this ground" |
 
 ## Performance risks and what answers each
 
@@ -579,3 +579,14 @@ beside a channel or a cutting stands on the cut ground, and none is planted wher
 under `GroundRecipe.Gate`, which a round's work holds while it adds shapes. Past the ground's reach the planet's own
 ground is drawn uncut, so a far tree by a cut stands a little low until the ground under it is made. The woodland
 paths' strip still lies on the planet's heights.
+
+## Fair Weather on this ground (decided 2026-12-03)
+
+Majeric: "The texturing of the land was legacy and doesn't make sense. It needs updating. We can use dual contouring to
+create and shape the land contained within fair weather." Asked where and what first, he chose: **the dual contouring
+scenes only** (the ring's old ground stands down only where the planet's does; `LargeSolarSystem` keeps today's ring), and
+**the ground and its new texturing as one first piece**: the recipe and shapes made surface-generic (the ring's up is
+toward the axis, its chart wraps along s), chunks found and meshed round the view on the ring, the old floor stood down
+under them, and the ground drawn by a ring version of the contoured shader (its colour from the plan: biome, each cell's
+tint, ways, beds and crop rows), with the canal, lakes, ways and the tram's pads cut as on the planet. The legacy painted
+grids (`colour.bytes`, `ground.bytes`, `paving.bytes`) are not read there.
