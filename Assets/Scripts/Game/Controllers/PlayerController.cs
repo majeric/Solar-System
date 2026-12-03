@@ -1337,13 +1337,21 @@ public class PlayerController : GravityObject
 	/// step ago
 	private bool IsStep(Vector3 across, Vector3 up, out float lift, out string why)
 	{
-		lift = 0;
-		why = "";
-		float radius = _capsule.radius * 0.95f;
 		float half = Mathf.Max(0, _capsule.height * 0.5f - _capsule.radius);
 		Vector3 centre = _rb.position + transform.rotation * _capsule.center;
+		return IsStep(centre, half, _capsule.radius, across, up, stepHeight, maxSlopeAngle, out lift, out why);
+	}
+
+	/// IsStep for any capsule (its centre, half the distance between its spheres' centres, its radius): the astronaut's
+	/// own, and the Door Check's, which walks one through the ships' doors in edit mode with this same test
+	public static bool IsStep(Vector3 centre, float half, float capsuleRadius, Vector3 across, Vector3 up, float stepHeight, float maxSlopeAngle, out float lift, out string why)
+	{
+		lift = 0;
+		why = "";
+		float radius = capsuleRadius * 0.95f;
 		Vector3 low = centre - up * half;
 		Vector3 high = centre + up * half;
+		Vector3 bottom = low - up * capsuleRadius;
 		const float skin = 0.01f;
 
 		// Room overhead (a cabin's roof, a doorway's transom)
@@ -1365,6 +1373,7 @@ public class PlayerController : GravityObject
 		Vector3 forward = -across;
 		float clear = -1;
 		RaycastHit ahead = default;
+		string first = null;
 		for (float tried = Mathf.Min(StepClearance, room); clear < 0; tried = Mathf.Min(tried + StepTry, room))
 		{
 			Vector3 lifted = up * tried;
@@ -1372,14 +1381,18 @@ public class PlayerController : GravityObject
 			{
 				clear = tried;
 			}
-			else if (tried >= room)
+			else
 			{
-				break;
+				first ??= $"{ahead.collider.name} {Vector3.Dot(ahead.point - bottom, up):F2} m over the feet";
+				if (tried >= room)
+				{
+					break;
+				}
 			}
 		}
 		if (clear < 0)
 		{
-			why = $"a wall ahead at every lift up to {room:F2} m: {ahead.collider.name} at {ahead.distance:F3} m, {Vector3.Dot(ahead.point - Bottom, up):F2} m over the feet";
+			why = $"a wall ahead at every lift up to {room:F2} m: lowest {first}, highest {ahead.collider.name} at {ahead.distance:F3} m, {Vector3.Dot(ahead.point - bottom, up):F2} m over the feet";
 			return false;
 		}
 		Vector3 raised = up * clear;

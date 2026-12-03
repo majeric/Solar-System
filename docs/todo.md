@@ -2312,6 +2312,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     To try: on the ground, walk up the stair of the Small Shuttle and the Solarpunk Shuttle and in through the door,
     straight and at an angle, and out again; also a Dreamcatcher doorway. If stopped, the [Step] line in the log says
     by what. Compiled, not played: awaiting Majeric's look
+  - **test-ships-jalopy-floodlights. The jalopy's floodlights at half brightness by night** [look] (Majeric,
+    2026-12-03): Majeric (2026-12-03): "tone down the flood lights on the jalopy by half. they are just blowing out
+    the light everywhere it goes". ShipLights.nightIntensity on the jalopy's prefab is 4.5 (the shuttles keep 9);
+    GeometryShipBuilder sets it on a rebuild. The headlight and the share near the ground (12% within 150 m) are as
+    they were. To try: fly the jalopy by night over ground and past a station. Compiled, not played: awaiting
+    Majeric's look
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [look] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
@@ -4356,6 +4362,16 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   change is the new 1.2 x 0.1 x 0.34 m threshold at the door, 0.82 m up, so the rebuild is unlikely. Suspected: never
   parked (the crew ship is held kinematic, this one stayed dynamic), then shoved out by contact jitter once the ring
   was far from the origin. Majeric is checking whether it parks.
+- **Jalopy docked at Dreamcatcher: stuck on a lip leaving through the door** [bug] [high priority] (Majeric,
+  2026-12-03): Majeric (2026-12-03): "now I can't leave the jalopy because I'm stuck on a lip". The step log:
+  COL_Threshold and the door's frame refused, 'a wall ahead at every lift up to 0.38 m: COL_DoorFrame_1 ... 2.2 m over
+  the feet', once COL_Threshold 0.5 m over the feet; the ship was held at Dreamcatcher (parked on Sleeping Giant's
+  frame). Not found: Heliopause > Checks > Ship Doors (DoorCheck) walks the astronaut's capsule through all three
+  ships' doors with the game's own step test, and on a still ship with a flat floor outside every walk passes (the
+  jalopy 9 of 9 out). So it is not the door alone: what is left is the meeting of the ship's sill and the airlock's
+  collar, or the astronaut standing sunk in the floor of a held ship (a live reading had the feet 8 cm under the cabin
+  floor's top; see bug-shuttle-standup-sink). The [Step] line now names the lowest thing that blocked as well as the
+  highest. Next: the door check with a real airlock port outside the door.
 
 ### Multiplayer
 
@@ -8237,6 +8253,16 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
+- 2026-12-03: [awaiting your look] **Small Shuttle: no collider across the cabin's front, the astronaut can leave
+  through the nose** (Majeric, 2026-12-03): Majeric (2026-12-02): "after docking at fairweather, you can be flung out
+  of the small shuttle through it's nose"; (2026-12-03) "I did call out the lack of nose collider before". The first
+  fix (fa595a7b) dealt with what pushed the astronaut forward and left the hole: SolarpunkShuttleBuilder.HullBoxes
+  makes a floor, roof and two walls per metre of hull, and the Small Shuttle's foremost slab is hollow with nothing
+  across its front, an opening 1.4 m wide and 1.7 m high at the nose's tip. Fix written (a COL_Nose plate across a
+  hollow first slab, for every shuttle the builder makes); it needs the editor out of play to apply, then both prefabs
+  rebuilt. Fixed 2026-12-03: SolarpunkShuttleBuilder.HullBoxes puts a COL_Nose plate across a hollow first slab; both
+  prefabs rebuilt and read back (Small Shuttle: 1.56 x 2.09 m plate 2.53 m ahead of centre; the Solarpunk Shuttle had
+  the same hole and has its plate too). Compiled, not played: awaiting Majeric's look
 - 2026-11-11: **The astronaut and ship feel a quarter more gravity; the jetpack's thrust is 18** (Majeric,
   2026-11-11): Majeric, 2026-11-11, choosing "Astronaut and ship" for a 25 per cent increase, and 18 for the jetpack:
   "we could change the gravity for the player without having to change the physics of the n-body gravity system". One

@@ -3491,6 +3491,14 @@
               "requestedBy": "Majeric",
               "date": "2026-12-03",
               "body": "Majeric (2026-12-03): \"I can caught on something that I can't enter the shuttle.\" The step log showed COL_Threshold refused as a step every time: 'a wall ahead when lifted 0.60 m: COL_Transom_Top'. The step test (c009a3a8, 2026-12-01) lifted the 2 m astronaut by the whole 0.6 m step height before trying to go forward, and the head met the transom of the doors (2.26 m clear on the Small Shuttle, 2.37 m on the Solarpunk Shuttle), so a lip met as an edge, as from the stair, counted as a wall. PlayerController.IsStep now tries the least lift first and goes up 5 cm at a time, taking the first that goes forward: for every doorway, not these two. To try: on the ground, walk up the stair of the Small Shuttle and the Solarpunk Shuttle and in through the door, straight and at an angle, and out again; also a Dreamcatcher doorway. If stopped, the [Step] line in the log says by what. Compiled, not played: awaiting Majeric's look"
+            },
+            {
+              "id": "test-ships-jalopy-floodlights",
+              "title": "The jalopy's floodlights at half brightness by night",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-12-03",
+              "body": "Majeric (2026-12-03): \"tone down the flood lights on the jalopy by half. they are just blowing out the light everywhere it goes\". ShipLights.nightIntensity on the jalopy's prefab is 4.5 (the shuttles keep 9); GeometryShipBuilder sets it on a rebuild. The headlight and the share near the ground (12% within 150 m) are as they were. To try: fly the jalopy by night over ground and past a station. Compiled, not played: awaiting Majeric's look"
             }
           ]
         },
@@ -7859,6 +7867,16 @@
           "requestedBy": "Majeric",
           "date": "2026-12-01",
           "body": "Majeric, 2026-12-01, snapshot Q4RH (cell 17956, looking at the mountain): 'In the mountain. you seem geometric shapes where I think both land LODs are loaded at the same time. This needs to be fixed.' and 'It's z-fighting of the land geometry.' Cause, read from the running game: the planet's own ground is holed to 404 m from the point under the view, by whole triangles, while the contoured ground comes in whole boxes out to 600 m and more; in between both were drawn and fought for the depth (rays to the mountain hit both at 499 to 621 m). Fix: one circle in both ground shaders (Assets/Rendering/URP/ContourHole.hlsl, set in DualContourWorld.MoveHole): the planet's ground is not drawn within 484 m, the contoured ground not past 492 m, in colour, depth and shadow passes alike. Compiled, shaders without errors; not played. To look for: the hillsides clean; the join now a ring about 490 m out, where a step between the two grounds could show as a thin line; awaiting Majeric's look"
+        },
+        {
+          "id": "bug-jalopy-door-lip-docked",
+          "title": "Jalopy docked at Dreamcatcher: stuck on a lip leaving through the door",
+          "status": "bug",
+          "priority": "high",
+          "project": "flight",
+          "requestedBy": "Majeric",
+          "date": "2026-12-03",
+          "body": "Majeric (2026-12-03): \"now I can't leave the jalopy because I'm stuck on a lip\". The step log: COL_Threshold and the door's frame refused, 'a wall ahead at every lift up to 0.38 m: COL_DoorFrame_1 ... 2.2 m over the feet', once COL_Threshold 0.5 m over the feet; the ship was held at Dreamcatcher (parked on Sleeping Giant's frame). Not found: Heliopause > Checks > Ship Doors (DoorCheck) walks the astronaut's capsule through all three ships' doors with the game's own step test, and on a still ship with a flat floor outside every walk passes (the jalopy 9 of 9 out). So it is not the door alone: what is left is the meeting of the ship's sill and the airlock's collar, or the astronaut standing sunk in the floor of a held ship (a live reading had the feet 8 cm under the cabin floor's top; see bug-shuttle-standup-sink). The [Step] line now names the lowest thing that blocked as well as the highest. Next: the door check with a real airlock port outside the door."
         }
       ]
     },
@@ -8999,6 +9017,24 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-small-shuttle-open-nose",
+          "title": "Small Shuttle: no collider across the cabin's front, the astronaut can leave through the nose",
+          "status": "fixed",
+          "priority": "high",
+          "project": "flight",
+          "requestedBy": "Majeric",
+          "date": "2026-12-03",
+          "updated": "2026-12-03",
+          "completed": "2026-12-03",
+          "body": "Majeric (2026-12-02): \"after docking at fairweather, you can be flung out of the small shuttle through it's nose\"; (2026-12-03) \"I did call out the lack of nose collider before\". The first fix (fa595a7b) dealt with what pushed the astronaut forward and left the hole: SolarpunkShuttleBuilder.HullBoxes makes a floor, roof and two walls per metre of hull, and the Small Shuttle's foremost slab is hollow with nothing across its front, an opening 1.4 m wide and 1.7 m high at the nose's tip. Fix written (a COL_Nose plate across a hollow first slab, for every shuttle the builder makes); it needs the editor out of play to apply, then both prefabs rebuilt.",
+          "notes": [
+            {
+              "date": "2026-12-03",
+              "text": "Fixed 2026-12-03: SolarpunkShuttleBuilder.HullBoxes puts a COL_Nose plate across a hollow first slab; both prefabs rebuilt and read back (Small Shuttle: 1.56 x 2.09 m plate 2.53 m ahead of centre; the Solarpunk Shuttle had the same hole and has its plate too). Compiled, not played: awaiting Majeric's look"
+            }
+          ]
+        },
         {
           "id": "dreamcatcher-doorway-stops",
           "title": "Dreamcatcher: stopped at doorways, cause not found",
