@@ -49,6 +49,14 @@ namespace Layout
 		/// Set false to leave the planet's coarse ground alone
 		public static bool Enabled = true;
 
+		/// Set true where another world lays a planet's ground and what stands on it (the dual contouring world's scenes): the planets
+		/// are left to it, and a ring, which is nobody else's, is built as ever (Majeric, 2026-12-03, in the dual contouring solar
+		/// system: "I visited fairweather and didn't see anything")
+		public static bool OffOnPlanets;
+
+		/// Whether this streamer runs on a body
+		public static bool On(CelestialBody body) => Enabled && !(OffOnPlanets && !body.GetComponent<SpinHabitat>());
+
 		/// Each near triangle (about 19 m across on Humble Abode) is cut this many times a side: about 2 m
 		public int Cuts { get; private set; } = 9;
 
@@ -259,7 +267,7 @@ namespace Layout
 			}
 			foreach (ILayoutHost host in LayoutHosts.WithRing())
 			{
-				if (!host.Body.GetComponentInChildren<LayoutCellGround>())
+				if (On(host.Body) && !host.Body.GetComponentInChildren<LayoutCellGround>())
 				{
 					LayoutCellGround made = new GameObject("Layout Cell Ground").AddComponent<LayoutCellGround>();
 					made.host = host;

@@ -28,6 +28,14 @@ namespace Layout
 		/// Set false to leave the edges unbuilt
 		public static bool Enabled = true;
 
+		/// Set true where another world lays a planet's ground and what stands on it (the dual contouring world's scenes): the planets
+		/// are left to it, and a ring, which is nobody else's, is built as ever (Majeric, 2026-12-03, in the dual contouring solar
+		/// system: "I visited fairweather and didn't see anything")
+		public static bool OffOnPlanets;
+
+		/// Whether this streamer runs on a body
+		public static bool On(CelestialBody body) => Enabled && !(OffOnPlanets && !body.GetComponent<SpinHabitat>());
+
 		/// How far apart a wall's points follow the ground (m)
 		private const float Step = 4;
 
@@ -303,7 +311,7 @@ namespace Layout
 			}
 			foreach (ILayoutHost host in LayoutHosts.WithRing())
 			{
-				if (!host.Body.GetComponentInChildren<LayoutEdges>())
+				if (On(host.Body) && !host.Body.GetComponentInChildren<LayoutEdges>())
 				{
 					LayoutEdges made = new GameObject("Layout Edges").AddComponent<LayoutEdges>();
 					made.host = host;

@@ -237,8 +237,9 @@ namespace DualContour
 				return;
 			}
 			switched = here;
-			LayoutCellGround.Enabled = !here;
-			LayoutEdges.Enabled = !here;
+			// (on the planet only: the ring's ground and what stands on it are no part of this world, and are built as in the first)
+			LayoutCellGround.OffOnPlanets = here;
+			LayoutEdges.OffOnPlanets = here;
 			LayoutRivers.Enabled = !here;
 			// (the woods stand here as in the first world: its own streamer, told when by the cell loader, which serves nothing else here)
 			LayoutWoods.Enabled = true;

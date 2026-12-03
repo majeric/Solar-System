@@ -2956,6 +2956,10 @@
                 {
                   "date": "2026-12-03",
                   "text": "Field cells for certain: 175, 176; a village: 208, 209; a city square: 128."
+                },
+                {
+                  "date": "2026-12-03",
+                  "text": "2026-12-03: Majeric saw nothing on the ring in the dual contouring solar system scene: the layout's edge and ground streamers were off there for every body. Now off on the planet only (LayoutEdges.OffOnPlanets, LayoutCellGround.OffOnPlanets), so the ring is built in that scene too. Compiled; awaiting Majeric's look."
                 }
               ]
             }

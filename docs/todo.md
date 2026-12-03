@@ -2016,7 +2016,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the ground and clear of the paths, the canal walk and the tram; nothing floating or buried; the towers against the
     far side overhead; the frame rate in a city. Heliopause > World > Cell Census counts every cell (0 empty of 632).
     Compiled and counted from the plans; not played. Awaiting Majeric's look. *2026-12-03:* Field cells for certain:
-    175, 176; a village: 208, 209; a city square: 128.
+    175, 176; a village: 208, 209; a city square: 128. 2026-12-03: Majeric saw nothing on the ring in the dual
+    contouring solar system scene: the layout's edge and ground streamers were off there for every body. Now off on
+    the planet only (LayoutEdges.OffOnPlanets, LayoutCellGround.OffOnPlanets), so the ring is built in that scene too.
+    Compiled; awaiting Majeric's look.
 
 - *Tools, tests and housekeeping:* **To test: debugging** (Majeric, 2026-10-31): Things the debugging session wants
   Majeric to test. Each sub-item says what to do and what to look for.
