@@ -49,6 +49,16 @@ public class PlayerController : GravityObject
 	[Tooltip("How quickly the astronaut turns upright again when coming back near a surface")]
 	public float uprightSpeed = 2;
 
+	[Header("Magnetic boots")]
+	[Tooltip("Walking pace on the boots, in m/s: a slow clomp, and Shift is no faster")]
+	public float bootSpeed = 3;
+	[Tooltip("How near the soles must come to a built surface, feet towards it, for the boots to take hold (m)")]
+	public float bootReach = 0.5f;
+	[Tooltip("Degrees per second the astronaut turns onto a new surface: a wall walked into, an edge walked over")]
+	public float bootTurnSpeed = 180;
+	[Tooltip("Speed of the push off the surface with Space, in m/s")]
+	public float bootPushOff = 2;
+
 	[Header("Swimming")]
 	[Tooltip("Swimming speed, in metres per second")]
 	public float swimSpeed = 4;
@@ -165,6 +175,22 @@ public class PlayerController : GravityObject
 	private bool _mantling;
 	private float _letGoTime = -1;
 
+	// Magnetic boots (M): switched on, they take hold of any built surface the soles come near while there is no weight
+	// (aboard the Ark's spine, Fair Weather's hub and dock, a ship falling freely, out on a hull), and the astronaut
+	// walks it with its normal as up, onto walls and over edges (see UpdateBoots, BootWalk)
+	private bool _bootsOn;
+	private bool _bootsHeld;
+	private bool _bootsPressed;   // M, latched in Update as Space is
+	private Vector3 _bootNormal;
+	private Rigidbody _bootBody;
+	private bool _bootBodyMoves;
+	private float _bootGap;
+	private float _bootSeenTime;
+	private float _bootReleaseTime = -1;
+	private static readonly RaycastHit[] BootHits = new RaycastHit[8];
+	// Everything but TransparentFX, Ignore Raycast, Water and UI: the ship and the stations aren't on the walkable layers
+	private const int BootMask = ~((1 << 1) | (1 << 2) | (1 << 4) | (1 << 5));
+
 	// Jetpack
 	private bool _usingJetpack;
 	private bool _spacePressed;   // latched in Update: GetKeyDown in FixedUpdate misses presses when frames outpace physics
@@ -245,6 +271,7 @@ public class PlayerController : GravityObject
 		HandleInput();
 		_spacePressed |= GameInput.Jump.WasPressedThisFrame();
 		_grabPressed |= GameInput.Interact.WasPressedThisFrame();
+		_bootsPressed |= GameInput.MagBoots.WasPressedThisFrame();
 
 		// Refuel jetpack
 		if (Time.time - _lastJetpackUseTime > jetpackRefuelDelay)
@@ -253,9 +280,9 @@ public class PlayerController : GravityObject
 		}
 
 		// Handle animations
-		float currentSpeed = _smoothVelocity.magnitude;
+		float currentSpeed = WalkVelocity.magnitude;
 		float animationSpeedPercent = currentSpeed <= walkSpeed ? currentSpeed / walkSpeed / 2 : currentSpeed / runSpeed;
-		_animator.SetBool(GroundedId, _isGrounded || _ladder);
+		_animator.SetBool(GroundedId, _isGrounded || _ladder || _bootsHeld);
 		_animator.SetFloat(SpeedId, animationSpeedPercent);
 	}
 
@@ -306,7 +333,7 @@ public class PlayerController : GravityObject
 		bool running = GameInput.Run.IsPressed();
 		_running = running;
 		_targetVelocity = transform.TransformDirection(input.normalized) * (running ? runSpeed : walkSpeed);
-		_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, _isGrounded ? vSmoothTime : airSmoothTime);
+		_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, _isGrounded || _bootsHeld ? vSmoothTime : airSmoothTime);
 	}
 
 	private void HandleMovement()
@@ -366,6 +393,18 @@ public class PlayerController : GravityObject
 			return;
 		}
 
+		if (_bootsHeld)
+		{
+			// Space lets the boots go with a push off the surface; the jetpack is the next press
+			_usingJetpack = false;
+			if (spacePressed)
+			{
+				ReleaseBoots();
+				_rb.AddForce(transform.up * bootPushOff, ForceMode.VelocityChange);
+			}
+			return;
+		}
+
 		if (_isGrounded)
 		{
 			if (spacePressed)
@@ -419,7 +458,7 @@ public class PlayerController : GravityObject
 		const float groundedRayDst = .2f;
 		bool grounded = false;
 
-		if (_referenceBody && !_weightless)
+		if (_referenceBody && !_weightless && !_bootsHeld)
 		{
 			// Standing in a space elevator car, measured against the car: it climbs the ribbon at over a hundred metres a
 			// second, which against the planet reads as a jump and would never let a rider stand
@@ -594,12 +633,19 @@ public class PlayerController : GravityObject
 		{
 			_isGrounded = false;
 		}
-		_floatingFree = weightless || !_isGrounded && !_swimming && nearestSurfaceDst > freeFloatHeight;
+		// The boots hold only where there is no weight: floating in a frame without any, or far from any ground (out on
+		// a hull). Held, the astronaut is neither standing on ground nor floating: the surface is up, the look is the walk's
+		bool held = UpdateBoots(!_swimming && !_ladder && (weightless || nearestSurfaceDst > freeFloatHeight));
+		if (held)
+		{
+			_isGrounded = false;
+		}
+		_floatingFree = !held && (weightless || !_isGrounded && !_swimming && nearestSurfaceDst > freeFloatHeight);
 		if (!_floatingFree && _wasFloating)
 		{
-			StopFloating(-gravityOfNearestBody.normalized);
+			StopFloating(held ? transform.up : -gravityOfNearestBody.normalized);
 		}
-		if (!_floatingFree)
+		if (!_floatingFree && !held)
 		{
 			Vector3 gravityUp = -gravityOfNearestBody.normalized;
 			Quaternion upright = Quaternion.FromToRotation(transform.up, gravityUp) * transform.rotation;
@@ -607,7 +653,7 @@ public class PlayerController : GravityObject
 			transform.rotation = nearSurface ? upright : Quaternion.Slerp(transform.rotation, upright, Time.fixedDeltaTime * uprightSpeed);
 		}
 
-		if (!ClimbLadder(applied))
+		if (!ClimbLadder(applied) && !BootWalk())
 		{
 			Move(_arkFrame ?? (habitat ? habitat : RotatingFrame.Of(_referenceBody)));
 		}
@@ -790,6 +836,157 @@ public class PlayerController : GravityObject
 
 	/// Climbing the ship's ladder (for the tests and the suit's sounds)
 	public bool OnLadder => _ladder;
+
+	/// The magnetic boots switched on (M), and holding a surface
+	public bool BootsOn => _bootsOn;
+	public bool BootsHeld => _bootsHeld;
+
+	/// The nearest built surface a cast (a ray, with no radius) meets: anything but the astronaut, a planet's ground and
+	/// the belt's rocks. A sphere that starts touching one reports it at no distance, its normal back along the cast
+	private bool BootProbe(Vector3 origin, float radius, Vector3 direction, float distance, out RaycastHit nearest)
+	{
+		int count = radius > 0
+			? Physics.SphereCastNonAlloc(origin, radius, direction, BootHits, distance, BootMask, QueryTriggerInteraction.Ignore)
+			: Physics.RaycastNonAlloc(origin, direction, BootHits, distance, BootMask, QueryTriggerInteraction.Ignore);
+		nearest = default;
+		bool found = false;
+		for (int i = 0; i < count; i++)
+		{
+			RaycastHit hit = BootHits[i];
+			Rigidbody body = hit.rigidbody;
+			if (body == _rb || found && hit.distance >= nearest.distance || CelestialBodyGenerator.IsTerrainTile(hit.collider) ||
+			    body && (body.TryGetComponent(out Asteroids.AsteroidProxy _) || body.TryGetComponent(out PlayerController _)))
+			{
+				continue;
+			}
+			nearest = hit;
+			found = true;
+		}
+		return found;
+	}
+
+	private void HoldWithBoots(Vector3 normal, Rigidbody body, float gap)
+	{
+		_bootNormal = normal;
+		_bootGap = gap;
+		_bootSeenTime = Time.time;
+		if (body != _bootBody || !_bootsHeld)
+		{
+			// What carries its own motion (a ship, a turning ring, a car) is followed by its own; a station's fixed
+			// structure by the frame the astronaut is in
+			_bootBody = body;
+			_bootBodyMoves = body && (!body.isKinematic || body.TryGetComponent(out Ship _) || body.TryGetComponent(out ArkRing _) ||
+			                          body.TryGetComponent(out FairWeather.MonorailCar _) || body.TryGetComponent(out ElevatorCar _));
+		}
+		_bootsHeld = true;
+	}
+
+	private void ReleaseBoots()
+	{
+		_bootsHeld = false;
+		_bootBody = null;
+		_bootReleaseTime = Time.time;
+	}
+
+	/// The magnetic boots, each physics step: M switches them, and switched on where there is no weight they take hold
+	/// of a built surface within reach of the soles, feet towards it (within 60 degrees). Held, the surface under the
+	/// soles is found again each step, its face's normal the astronaut's up; walking into a wall takes its face, and
+	/// walking off an edge takes the face round the corner, so a walk carries on round a room or over a hull. With
+	/// nothing under the soles for 0.4 s (walked off into space, the surface gone) they let go. True while they hold.
+	private bool UpdateBoots(bool noWeight)
+	{
+		if (_bootsPressed)
+		{
+			_bootsOn = !_bootsOn;
+		}
+		_bootsPressed = false;
+		if (!_bootsOn || !noWeight)
+		{
+			if (_bootsHeld)
+			{
+				ReleaseBoots();
+			}
+			return false;
+		}
+		if (!_bootsHeld && Time.time - _bootReleaseTime < 0.5f)
+		{
+			return false;
+		}
+
+		const float lift = 0.35f, radius = 0.25f;
+		Vector3 n = _bootsHeld ? _bootNormal : transform.up;
+		bool found = BootProbe(Bottom + n * lift, radius, -n, lift - radius + (_bootsHeld ? 0.6f : bootReach), out RaycastHit hit);
+		if (found)
+		{
+			// The face's own normal: the sphere's is an edge's where it catches one
+			Vector3 normal = n;
+			if (hit.distance > 0 && BootProbe(hit.point + n * 0.2f, 0, -n, 0.5f, out RaycastHit face))
+			{
+				normal = face.normal;
+			}
+			if (!_bootsHeld && Vector3.Dot(normal, transform.up) < 0.5f)
+			{
+				return false;
+			}
+			HoldWithBoots(normal, hit.rigidbody, hit.distance - (lift - radius));
+		}
+		if (!_bootsHeld)
+		{
+			return false;
+		}
+
+		// Walking, and stood square on the surface (not part way through a turn onto one): a wall ahead, or the face
+		// round the edge just walked off
+		Vector3 wish = Vector3.ProjectOnPlane(_smoothVelocity, _bootNormal);
+		if (_targetVelocity.sqrMagnitude > 1 && wish.sqrMagnitude > 1e-4f && Vector3.Dot(transform.up, _bootNormal) > 0.94f)
+		{
+			Vector3 ahead = wish.normalized;
+			n = _bootNormal;
+			if (BootProbe(Bottom + n * 0.5f, 0, ahead, _capsule.radius + 0.3f, out RaycastHit wall) && Vector3.Dot(wall.normal, n) < 0.7f)
+			{
+				HoldWithBoots(wall.normal, wall.rigidbody, 0);
+			}
+			else if (!found && BootProbe(Bottom + ahead * 0.35f - n * 0.3f, 0, -ahead, 0.9f, out RaycastHit side) && Vector3.Dot(side.normal, n) < 0.7f)
+			{
+				HoldWithBoots(side.normal, side.rigidbody, 0);
+			}
+		}
+
+		if (Time.time - _bootSeenTime > 0.4f)
+		{
+			ReleaseBoots();
+		}
+		return _bootsHeld;
+	}
+
+	/// Walking on the boots, in place of Move: turned about the soles to stand on the held surface, carried with it,
+	/// walked along it at the boots' pace and drawn onto it. False when the boots don't hold.
+	private bool BootWalk()
+	{
+		if (!_bootsHeld)
+		{
+			return false;
+		}
+
+		float dt = Time.fixedDeltaTime;
+		Vector3 n = _bootNormal;
+		Quaternion stood = Quaternion.FromToRotation(transform.up, n) * transform.rotation;
+		Vector3 soles = Bottom;
+		transform.rotation = Quaternion.RotateTowards(transform.rotation, stood, bootTurnSpeed * dt);
+		_rb.position += soles - Bottom;
+
+		Vector3 under = _bootBody && _bootBodyMoves ? VelocityOf(_bootBody, _rb.position)
+			: _arkFrame != null ? _arkFrame.VelocityAt(_rb.position)
+			: _bootBody ? VelocityOf(_bootBody, _rb.position)
+			: _referenceBody ? _referenceBody.VelocityAt(_rb.position) : Vector3.zero;
+		Vector3 wish = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(_smoothVelocity, n) * (bootSpeed / walkSpeed), bootSpeed);
+		_rb.linearVelocity = under + wish - n * Mathf.Clamp(_bootGap / dt, groundPush, 2);
+
+		_wasGrounded = false;
+		_anchored = false;
+		debugMode = "boots";
+		return true;
+	}
 
 	/// Walking is done with velocity, never by moving the body's position: the physics engine then stops the capsule at
 	/// walls, rather than it being teleported into them and pushed back out (sometimes through the far side, or up and
@@ -1397,6 +1594,8 @@ public class PlayerController : GravityObject
 		_lastFootContactTime = -1;
 		_wallCount = 0;
 		_wasGrounded = false;
+		_bootsHeld = false;
+		_bootBody = null;
 	}
 
 	public Camera Camera => _cam;
@@ -1494,9 +1693,9 @@ public class PlayerController : GravityObject
 
 	// For the suit's sounds (PlayerSounds): the jetpack firing, and footsteps by the walk's own speed over the ground
 	public bool UsingJetpack => _usingJetpack;
-	public bool Grounded => _isGrounded;
+	public bool Grounded => _isGrounded || _bootsHeld;
 	public bool Swimming => _swimming;
-	public Vector3 WalkVelocity => _smoothVelocity;
+	public Vector3 WalkVelocity => _bootsHeld ? Vector3.ClampMagnitude(_smoothVelocity * (bootSpeed / walkSpeed), bootSpeed) : _smoothVelocity;
 
 
 	public Rigidbody Rigidbody => _rb;

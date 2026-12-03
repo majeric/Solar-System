@@ -683,6 +683,10 @@ public class Hud : MonoBehaviour
 		_lights.Add(("Suit", harsh ? SurfaceTemperature(_mSuitTemp, here) : null, harsh, true, -1));
 		_lights.Add(("Air", here.breathable ? null : Headline(_mAirHead, here), !here.breathable, true, -1));
 		_lights.Add(("Jetpack", jetpack, fuel < 0.2f, _player.UsingJetpack, _player.UsingJetpack || fuel < 0.99f ? fuel : -1));
+		if (_player.BootsOn)
+		{
+			_lights.Add(("Boots", null, false, _player.BootsHeld, -1));
+		}
 		DrawLights(_lights, cabin);
 
 		// ---- how fast, only while flying or falling (by the crosshair, as in the cockpit)

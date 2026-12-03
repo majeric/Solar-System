@@ -1988,6 +1988,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     at the mountains in daylight. Each massif should have one craggy top, no row of needle spikes, and no vertical
     stripes running down the faces. The summit lookout, its shelter and bench should stand on the top, neither hanging
     nor buried; the other summit is cell 275, the gantry shed cell 384.
+  - **fw-hub-station-test. Fair Weather's hub station: dock and spoke elevators** [look] (2026-12-02): In
+    LargeSolarSystem (needs the ship and the ring). 1) Fly to Fair Weather and target 'Fair Weather's hub' in the nav
+    list: the dock is at the +y end of the axis (away from the solar array), holding still while the ring turns; dock
+    at its airlock and float through the corridor and tube into the lobby (weightless). 2) In the lobby, F at a
+    spoke's call panel, sit in the car and ride down (~70 s, 25 m/s top speed); weight should come on gradually. 3)
+    Walk out of the terminal through the passage and the doorway in the ring's -y wall onto the ground. 4) Ride back
+    up. Look for: seams between the despun corridor and spinning tube, the car or player jittering, doors not opening,
+    falling through floors, the old hub mesh showing. Awaiting Majeric's look.
 
 - *Tools, tests and housekeeping:* **To test: debugging** (Majeric, 2026-10-31): Things the debugging session wants
   Majeric to test. Each sub-item says what to do and what to look for.
@@ -2245,6 +2253,27 @@ top. Order is by priority (the user can move anything up). Done items move to th
     seams between boxes, and into box corners at an angle; check walls still stop you and you don't hop along them. A
     change to how the player moves: the physics tests would cover it, if you want one run (about 3 minutes, step and
     wall tests only).
+  - **test-ships-ark. The Ark: fly out, dock, explore** [look] (Majeric, 2026-12-01): Majeric, 2026-12-01: 'Create an
+    abandoned arc ship ... in its own orbit past Humble abode ... explorable' (a 600 m spine, a ring of six pods on
+    spokes for gravity, every pod explorable, 2,400 km from the sun). Target 'The Ark' (a dock target) and fly there,
+    or lock it and jump with Enter. Dock tail-first at the bow. Look for: floating through the dock, bridge and
+    corridor; at the hub, floating out into the turning drum and down a spoke, settling gently onto the pod's floor;
+    walking round the ring through the tubes; standing upright in each pod (garden, sleepers' hall, commons, cabins,
+    infirmary, seed vault); climbing back up a spoke with the jetpack; nothing catching at the doors. Awaiting
+    Majeric's look 2026-12-02: four rings now (180, 150, 120, 90 m), each spinning the other way from the one before;
+    a ladder up every spoke from the pod's floor to the hub, climbed like the ship's (walk at it, W/S, Space lets go);
+    the Ark's target is its dock only. Look for: the rings turning opposite ways, climbing a spoke from a pod to the
+    hub and back, walking along a pod's walk past the ladder without catching on it.
+  - **test-ships-ark-ladders-by. Ark ladders by F** (2026-12-02): Float or walk up to a spoke ladder: F takes hold
+    (turned to face it, feet towards the pod), W/S climb, the climb stops at the top in the hub, F lets go. Walking
+    past it no longer grabs.
+  - **test-ships-magnetic-boots. Magnetic boots (M)** [look] (Majeric, 2026-12-02): Majeric: "my player needs magnetic
+    boots like in The Expanse". In the Ark's spine or Fair Weather's hub or dock (anywhere weightless), press M: a
+    Boots light joins Suit, Air and Jetpack. Float feet-first to within half a metre of a floor or wall: the boots
+    take hold, the light comes on, and you stand on it. Look for: a slow walk (Shift no faster); walking into a wall
+    steps you onto it; walking off an edge (out on a hull) carries you round it; Space pushes off; M lets go and you
+    drift; no hold on a planet's ground, on the ring's floor or on asteroids; standing still on a turning part (the
+    Ark's hub wall, Fair Weather's lobby) you stay put. Compiled, not played: awaiting Majeric's look
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [look] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
@@ -2659,6 +2688,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
     beside the crew ship: is it level on its legs, and does it sit still or slide or rock? Fly far away (Dreamcatcher)
     and come back: is it still there? Suspected: it never parks (stays a dynamic body, unlike the crew ship), then
     gets shoved out when the ring is far from the world's origin. Awaiting Majeric's look
+  - **test-flight-wormhole. Wormhole orbiting Ember: how it looks** [look] (Majeric, 2026-12-01): Majeric, 2026-12-01:
+    'Create a wormhole portal that orbits ember' (lensing sphere, look only, 200 km over Ember). To find it: lock
+    Ember as the target and, piloting with debug tools on, press Enter to jump to 40 km over Ember; the wormhole
+    orbits 240 km from Ember's centre in Ember's orbital plane, once every 96 min. Look for: stars and the galaxy bent
+    and smeared into rings round a dark-edged disc 2 km across, another bluer sky with a small white sun inside it,
+    Ember's red disc lensed when it is behind, and no seam at the 8 km edge. Not yet: a collider or a way through.
+    Awaiting Majeric's look
+  - **test-flight-wormhole-target. Wormhole: lock it and fly to it** [look] (Majeric, 2026-12-02): Majeric,
+    2026-12-02: 'Can you make the wormhole targettable?' The wormhole is now a navigation target named Wormhole (its
+    marker shows from 100 km, or whenever Ember is locked). Look for: it in the target list, locking it, its marker on
+    the lens, the autopilot holding 6 km off it on the side away from Ember and keeping pace with its orbit. Awaiting
+    Majeric's look
 
 - *Humble Abode:* **A separate intersection generator that tells the line generators how to arrive** [now] [high
   priority] (Majeric, 2026-11-11): Majeric, 2026-11-11: 'I need to creat a seperat generator that is responsable for
@@ -5340,6 +5381,11 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
 - **Paraglide off a peak** (Majeric, 2026-11-19): Majeric, 2026-11-20, standing near the top of a 740 m summit on
   Humble Abode (cell 2437; the planet's highest ground is 820 m, cell 3730): "I would love to paraglide off this peak.
   :)" A wing the astronaut can launch from high ground and fly down under the planet's gravity and air. Not designed.
+- **The Ark: an autopilot that takes it through the wormhole** [won't do] (2026-12-02): Majeric (2026-12-02): "I might
+  have an auto-pilot that takes it through the wormhole. But that's a separate goal." The Ark is a station body on its
+  own orbit with no engine or controls today; this needs it to thrust through the n-body simulation (rings and anyone
+  aboard kept steady under acceleration), a way to start it (bridge), and a route to the wormhole round Ember and
+  through it.
 
 ### Multiplayer
 
