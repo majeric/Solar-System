@@ -24,9 +24,16 @@ namespace Layout
 			}
 			RingStrip space = ((StripGrid)WorldHeightsBaker.Load(bodyName).Grid).Space;
 			Networks networks = Networks.FromJson(File.ReadAllText(NetworkNode.JsonPath));
-			networks.routes = networks.routes.FindAll(route => route.elevated);
-			File.WriteAllText(NetworkNode.JsonPath, networks.ToJson());
-			UnityEditor.AssetDatabase.ImportAsset(NetworkNode.JsonPath, UnityEditor.ImportAssetOptions.ForceUpdate);
+			// (the old cities' skywalks and their stairs go too: nothing of the shared plan meets them; Majeric, 2026-12-03:
+			// "The elevated walkways were left in. They aren't integrated. Remove them.")
+			int had = networks.routes.Count;
+			networks.routes = networks.routes.FindAll(route => route.elevated && !CitySkywalk(route));
+			// (written only when something went: a second paint straight after the first found the file still held by its import)
+			if (networks.routes.Count != had)
+			{
+				File.WriteAllText(NetworkNode.JsonPath, networks.ToJson());
+				UnityEditor.AssetDatabase.ImportAsset(NetworkNode.JsonPath, UnityEditor.ImportAssetOptions.ForceUpdate);
+			}
 
 			GenContext context = GenContext.Load(space);
 			RingGrid paving = context.Store.Grid(NetworkNode.PavingGrid);
@@ -55,6 +62,12 @@ namespace Layout
 				structures.Build();
 			}
 			return $"{bodyName}: {ways} ways painted, the tram's {networks.routes.Count} routes kept, in {timer.ElapsedMilliseconds} ms";
+		}
+
+		/// A city's skywalk, its link or its stairs, named after it; the stations' and pads' stairs are named after those
+		private static bool CitySkywalk(Networks.Route route)
+		{
+			return route.kind == Kind.Skywalk && route.name.Contains("Skywalk");
 		}
 
 		private static void Pave(RingGrid paving, RingStrip space, Vector3 fromPoint, Vector3 toPoint, float width, Kind kind)
