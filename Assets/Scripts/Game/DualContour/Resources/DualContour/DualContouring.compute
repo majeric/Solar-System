@@ -53,6 +53,26 @@ float positionScale;    // a cell's size in the space the mesh is drawn in (the 
 float isoLevel;
 float qefBias;          // the pull toward the mass point; 0 = pure QEF (sharpest), higher = smoother and safer
 
+// The ring (Fair Weather): the lattice is the ring's unrolled chart in metres, x along the ring (s), y the height over
+// the floor (h), z across it (a), and each vertex is bent onto the ring's faceted floor in its body's own space,
+// exactly as FairWeather.RingStrip.ToLocal(s, a, h) places a point. Nought on a planet
+int ringBend;
+float ringRadius;       // the ring's floor radius at its facets' corners (m)
+float ringStep;         // the angle each flat floor facet spans
+
+// A chart point (s, h, a) on the ring, in its body's space
+float3 ringPlace(float3 chart, out float3 along, out float3 up, out float3 across)
+{
+	float theta = chart.x / ringRadius;
+	float d = theta - (floor(theta / ringStep) + 0.5) * ringStep;
+	float facet = ringRadius * cos(ringStep / 2) / cos(d);
+	float3 radial = float3(cos(theta), 0, sin(theta));
+	along = float3(-radial.z, 0, radial.x);
+	up = -radial;
+	across = float3(0, 1, 0);
+	return radial * (facet - chart.y) + across * chart.z;
+}
+
 float4 sampleGround(int3 localPoint)
 {
 	int3 texel = clamp(localPoint + 2, 0, cellsPerAxis + 3);
@@ -205,6 +225,12 @@ void CellVertices(int3 id : SV_DispatchThreadID)
 	Vertex v;
 	v.position = (float3(chunkCell + cell) + localPos) * positionScale;
 	v.normal = normal;
+	if (ringBend != 0)
+	{
+		float3 along, up, across;
+		v.position = ringPlace(v.position, along, up, across);
+		v.normal = normalize(along * normal.x + up * normal.y + across * normal.z);
+	}
 	// The bed at the vertex, from the cell's corners: it is metres from the bed's edge, straight nearly everywhere,
 	// so its edge comes out finer than the cells
 	float2 bedLow = lerp(float2(bedAt[0], bedAt[2]), float2(bedAt[1], bedAt[3]), localPos.x);
@@ -309,8 +335,9 @@ void EdgeQuads(int3 id : SV_DispatchThreadID)
 		}
 
 		// Unity's front faces: cross(b - a, c - a) points at the viewer. The surface faces from solid to air: +e if
-		// the edge's start is solid.
-		if (!solid0)
+		// the edge's start is solid. Bent onto the ring the chart's (along, up, across) is a left-handed frame in the
+		// body's space, which turns every winding over: there the other way
+		if (!solid0 != (ringBend != 0))
 		{
 			int tmp = i1;
 			i1 = i3;

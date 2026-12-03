@@ -190,6 +190,11 @@ namespace DualContour
 
 		public readonly WorldHeights Heights;
 
+		/// The body whose ground this is, and what its claims keep off their ground (the rivers' dressing: loaded on first
+		/// asking, ClaimRules.Load, best on the main thread)
+		public string Body;
+		public ClaimRules Rules;
+
 		/// The space the recipe works in: the planet's ball or the ring's unrolled strip (GroundFrame)
 		public readonly GroundFrame Frame;
 

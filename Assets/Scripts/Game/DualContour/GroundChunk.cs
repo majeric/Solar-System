@@ -76,13 +76,18 @@ namespace DualContour
 		private readonly Mesh[] collisionMeshes = new Mesh[2];
 		private int activeCollisionMesh = -1;
 
+		/// The bounds where the mesher moves the box's vertices (the ring's, bent onto its floor); null, the box itself
+		private readonly Bounds? bent;
+
 		/// size: the box's side in the parent's space. The name ends as the fine ground's colliders do, which is how
-		/// the game knows ground that isn't the planet's own (CellJump)
-		public GroundChunk(Vector3Int id, float size, Transform parent, Material material, int layer)
+		/// the game knows ground that isn't the planet's own (CellJump). bounds: where its vertices end up, when that
+		/// isn't the box
+		public GroundChunk(Vector3Int id, float size, Transform parent, Material material, int layer, Bounds? bounds = null)
 		{
 			Id = id;
 			Size = size;
 			Origin = new Vector3(id.x, id.y, id.z) * size;
+			bent = bounds;
 
 			Holder = new GameObject($"Contoured {id.x} {id.y} {id.z} Ground Collider")
 			{
@@ -105,7 +110,7 @@ namespace DualContour
 		}
 
 		/// The box, and a little over for the layer of cells below it
-		private Bounds LocalBounds => new Bounds(Origin + Vector3.one * (Size / 2), Vector3.one * (Size * 1.15f));
+		private Bounds LocalBounds => bent ?? new Bounds(Origin + Vector3.one * (Size / 2), Vector3.one * (Size * 1.15f));
 
 		public MeshColliderCookingOptions CookingOptions => collider.cookingOptions;
 

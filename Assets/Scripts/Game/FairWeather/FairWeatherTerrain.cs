@@ -185,6 +185,16 @@ namespace FairWeather
 		/// Screen height below which the full-detail levels hand over (for things that must sit on the finer ground)
 		public float DetailHeight => lodHeights.Length > 1 ? lodHeights[1] : 0.2f;
 
+		/// Shows or hides one ring chunk, its drawing and its collider together: the dual contouring world's ground stands
+		/// in its place where that covers it whole (DualContour.DualContourWorld)
+		public void Show(int chunk, bool shown)
+		{
+			if (_chunks != null && chunk >= 0 && chunk < _chunks.Length && _chunks[chunk])
+			{
+				_chunks[chunk].SetActive(shown);
+			}
+		}
+
 		private void Build(int chunk)
 		{
 			if (_height == null || _colour == null)

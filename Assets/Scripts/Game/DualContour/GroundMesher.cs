@@ -81,6 +81,10 @@ namespace DualContour
 		/// A metre in the space the meshes are drawn in (the generator's, where the planet's radius is 1)
 		public readonly float MetreScale;
 
+		/// On the ring, its floor's radius and the angle each flat facet of it spans: the lattice is the ring's unrolled
+		/// chart, and the GPU bends each vertex onto the floor (DualContouring.compute, ringPlace). Nought on a planet
+		public float RingRadius, RingStep;
+
 		private readonly ComputeShader compute;
 		private readonly int resetKernel, cellKernel, quadKernel, copyKernel;
 		private readonly int gridSide;
@@ -228,6 +232,10 @@ namespace DualContour
 			compute.SetFloat("positionScale", VoxelSize * MetreScale);
 			compute.SetFloat("isoLevel", 0);
 			compute.SetFloat("qefBias", QefBias);
+			// (set every time: the planet's world and the ring's share the one compute shader)
+			compute.SetInt("ringBend", RingRadius > 0 ? 1 : 0);
+			compute.SetFloat("ringRadius", RingRadius);
+			compute.SetFloat("ringStep", RingStep);
 
 			compute.SetTexture(cellKernel, DensityId, scratch.Density);
 			compute.SetTexture(quadKernel, DensityId, scratch.Density);

@@ -1432,19 +1432,15 @@ namespace DualContour
 			return borders;
 		}
 
-		/// What each claim keeps off its ground, for the rivers' dressing: read on the main thread before the first round
-		/// (ClaimRules.Load finds its path there the first time)
-		public static ClaimRules Rules;
-
 		/// A cell's rivers' dressing as the first world stands it (LayoutRivers.DressingOf: river grass and reeds seeded
 		/// along the banks, gravel inside the bends, rocks at the cut banks and in the rapids), each thing planted on this
 		/// world's own ground
 		public static List<PlannedBuilding> Dressing(CellPack.Reader reader, WorldCells cells, int cell, GroundRecipe recipe)
 		{
-			Rules ??= ClaimRules.Load(DualContourWorld.Body);
+			recipe.Rules ??= ClaimRules.Load(recipe.Body);
 			List<PlannedBuilding> planted = new List<PlannedBuilding>();
 			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
-			foreach (LayoutRivers.Dressed thing in LayoutRivers.DressingOf(reader, cells, cell, Rules))
+			foreach (LayoutRivers.Dressed thing in LayoutRivers.DressingOf(reader, cells, cell, recipe.Rules))
 			{
 				LayoutRivers.Dressed stands = thing;
 				if (!thing.graph.Contains("Rock"))
@@ -1617,7 +1613,8 @@ namespace DualContour
 			{
 				return planted;
 			}
-			Rules ??= ClaimRules.Load(DualContourWorld.Body);
+			recipe.Rules ??= ClaimRules.Load(recipe.Body);
+			ClaimRules rules = recipe.Rules;
 			Vector2 low = plan.corners[0], high = plan.corners[0];
 			foreach (Vector2 corner in plan.corners)
 			{
@@ -1664,7 +1661,7 @@ namespace DualContour
 					above.Add(rise);
 				}
 			}
-			foreach (LayoutRivers.Dressed thing in LayoutRivers.ShoreDressing(spots, above, plan.cell, (at, who) => Rules.Allows(plan, at, who)))
+			foreach (LayoutRivers.Dressed thing in LayoutRivers.ShoreDressing(spots, above, plan.cell, (at, who) => rules.Allows(plan, at, who)))
 			{
 				planted.Add(Dressed(thing, plan.cell, recipe));
 			}

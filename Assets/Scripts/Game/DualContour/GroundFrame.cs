@@ -62,6 +62,13 @@ namespace DualContour
 		/// A direction at a point of the surface's own space, in the recipe's
 		public abstract Vector3 FromSurfaceDirection(Vector3 surfacePoint, Vector3 direction);
 
+		/// Up at a point of the surface's own space (the body's), for what is placed there
+		public abstract Vector3 SurfaceUp(Vector3 surfacePoint);
+
+		/// Whether a point of the recipe's space lies this far or more past the ground's side edges (the ring's walls); the
+		/// sphere has none
+		public virtual bool Beyond(Vector3 point, float margin) => false;
+
 		/// A point on the given level over a point
 		public Vector3 At(Vector3 point, float level)
 		{
@@ -121,6 +128,8 @@ namespace DualContour
 		public override Vector3 ToSurfaceDirection(Vector3 point, Vector3 direction) => direction;
 
 		public override Vector3 FromSurfaceDirection(Vector3 surfacePoint, Vector3 direction) => direction;
+
+		public override Vector3 SurfaceUp(Vector3 surfacePoint) => surfacePoint.normalized;
 	}
 
 	/// A strip of ground round a ring (Fair Weather), unrolled into a flat chart: x along the ring (m), y the height over
@@ -176,5 +185,10 @@ namespace DualContour
 			return new Vector3(Vector3.Dot(direction, Space.Along(chart.x, chart.y)), Vector3.Dot(direction, Space.Up(chart.x, chart.y)),
 				Vector3.Dot(direction, Space.Across(chart.x, chart.y)));
 		}
+
+		public override Vector3 SurfaceUp(Vector3 surfacePoint) => Space.Up(Space.FromLocal(surfacePoint).x);
+
+		public override bool Beyond(Vector3 point, float margin) => Mathf.Abs(point.z) >= Space.HalfWidth + margin;
+
 	}
 }

@@ -2,7 +2,10 @@
 edit mode (no play), and what DualContourMenu.DryRun counts of it: the densities' and the meshing's time, the
 triangles, rivers in their beds, buildings on their plots. A few seconds.
 
-    python tools/dual-contour-dry-run.py [cell] [reach in metres]
+    python tools/dual-contour-dry-run.py [cell] [reach in metres] [body]
+
+The body is Humble Abode unless named: "Fair Weather" runs it on the ring (its chart anchored at the cell, the
+meshes bent onto the floor as the game bends them), with a cell of the ring's own layout.
 
 It asks the editor through tools/unity.py (so it waits its turn and refuses a playing editor), runs the job from an
 update callback since an eval is cut off at 5 s, and prints the report the job writes.
@@ -19,15 +22,16 @@ RESULT = os.path.join(ROOT, "Temp", "dual-contour-job.txt")
 def main():
     cell = int(sys.argv[1]) if len(sys.argv) > 1 else 8431
     reach = float(sys.argv[2]) if len(sys.argv) > 2 else 200
+    body = sys.argv[3] if len(sys.argv) > 3 else "Humble Abode"
     if os.path.exists(RESULT):
         os.remove(RESULT)
     code = (
         "UnityEditor.EditorApplication.CallbackFunction f = null; "
         "f = () => { UnityEditor.EditorApplication.update -= f; string r; "
-        "try { r = DualContour.DualContourMenu.DryRun(%d, %gf); } catch (System.Exception e) { r = \"error \" + e; } "
+        "try { r = DualContour.DualContourMenu.DryRun(%d, %gf, \"%s\"); } catch (System.Exception e) { r = \"error \" + e; } "
         "System.IO.File.WriteAllText(\"Temp/dual-contour-job.txt\", r); }; "
         "UnityEditor.EditorApplication.update += f; UnityEditor.EditorApplication.QueuePlayerLoopUpdate(); return \"queued\";"
-    ) % (cell, reach)
+    ) % (cell, reach, body.replace('"', ''))
     asked = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "unity.py"), "--who", "dual-contour", "eval", code], cwd=ROOT, capture_output=True, text=True)
     if "queued" not in asked.stdout:
         print(asked.stdout + asked.stderr)

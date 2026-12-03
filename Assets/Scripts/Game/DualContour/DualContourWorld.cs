@@ -22,6 +22,10 @@ namespace DualContour
 	/// Reach by following the surface from box to box, works out their densities on worker threads, has the GPU mesh
 	/// them (GroundMesher), and only once their colliders stand moves the hole in the planet's own ground under them.
 	/// The rivers' water and the settlements' buildings are drawn on the same recipe.
+	///
+	/// One world a body: Humble Abode's (Instance), and Fair Weather's ring (Ring), whose recipe works in the ring's
+	/// unrolled chart (StripFrame) and whose chunks the GPU bends onto its floor, standing in for the old floor's chunks
+	/// (FairWeatherTerrain) where it covers them whole.
 	public class DualContourWorld : MonoBehaviour
 	{
 		/// The ground is contoured this far from the point under the view (m)
@@ -60,7 +64,19 @@ namespace DualContour
 		private const string Folder = "Assets/Generated/Layout";
 		public const string Body = "Humble Abode";
 
+		/// The ring's body (the one with a SpinHabitat)
+		public const string RingBody = "Fair Weather";
+
+		/// Humble Abode's world, and the ring's
 		public static DualContourWorld Instance { get; private set; }
+
+		public static DualContourWorld Ring { get; private set; }
+
+		/// Whether this is the ring's world
+		private bool onRing;
+
+		/// The body this world is for
+		public string BodyName => onRing ? RingBody : Body;
 
 		/// Chunks drawn, their vertices and triangles, and what waits
 		public string Report => mesher == null ? stage.ToString() :
@@ -69,7 +85,7 @@ namespace DualContour
 		/// True once a round's ground stands with its colliders and the planet's hole is under it
 		/// (with nothing left to stand: a round's buildings, planting and borders are made over the frames after it)
 		/// Whether this world's ground is a body's (the loading screen waits for it there: Frontend's LandSettled)
-		public bool IsOn(CelestialBody asked) => asked && asked.bodyName == Body;
+		public bool IsOn(CelestialBody asked) => asked && asked.bodyName == BodyName;
 
 		/// Whether the ground round the view is made and cut into the planet, whatever still waits to stand on it
 		public bool GroundSettled => stage == Stage.Ready && rounds > 0;
@@ -195,6 +211,10 @@ namespace DualContour
 		private bool holeCut;
 		private int holeAsked;
 
+		/// The ring's old floor, and which of its chunks stand down under this world's ground (MoveHole)
+		private FairWeather.FairWeatherTerrain terrain;
+		private readonly HashSet<int> hiddenTerrain = new HashSet<int>();
+
 		// Buildings
 		private LayoutTiles tiles;
 
@@ -237,9 +257,11 @@ namespace DualContour
 				return;
 			}
 			switched = here;
-			// (on the planet only: the ring's ground and what stands on it are no part of this world, and are built as in the first)
-			LayoutCellGround.OffOnPlanets = here;
-			LayoutEdges.OffOnPlanets = here;
+			// (on the ring too: this world draws the ring's ground and what stands on it, its buildings, ways, farms and planting)
+			LayoutCellGround.Enabled = !here;
+			LayoutEdges.Enabled = !here;
+			LayoutCellGround.OffOnPlanets = false;
+			LayoutEdges.OffOnPlanets = false;
 			LayoutRivers.Enabled = !here;
 			// (the woods stand here as in the first world: its own streamer, told when by the cell loader, which serves nothing else here)
 			LayoutWoods.Enabled = true;
@@ -257,12 +279,16 @@ namespace DualContour
 		private static void Install()
 		{
 			Instance = null;
+			Ring = null;
 			if (!InItsScene)
 			{
 				return;
 			}
 			GameObject holder = new GameObject("Dual Contour World");
 			Instance = holder.AddComponent<DualContourWorld>();
+			GameObject ringHolder = new GameObject("Dual Contour Ring");
+			Ring = ringHolder.AddComponent<DualContourWorld>();
+			Ring.onRing = true;
 		}
 
 		private void Update()
@@ -273,7 +299,7 @@ namespace DualContour
 			}
 			catch (Exception e)
 			{
-				Debug.LogError($"Dual contour world: stopped at {stage}: {e}");
+				Debug.LogError($"Dual contour world ({BodyName}): stopped at {stage}: {e}");
 				stage = Stage.Failed;
 			}
 		}
@@ -298,9 +324,13 @@ namespace DualContour
 			{
 				case Stage.Waiting:
 					stage = Stage.Loading;
-					string[] files = Files(Body);
-					GroundShapes.Rules ??= ClaimRules.Load(Body);
-					loading = Task.Run(() => Load(files));
+					string name = BodyName;
+					string[] files = Files(name);
+					// (the claims' rules found on this thread, as ClaimRules.Load wants the first time; the ring's chart made
+					// continuous about the view's place, its anchor, for the recipe's life)
+					ClaimRules rules = ClaimRules.Load(name);
+					float anchor = onRing ? ViewAlong() : 0;
+					loading = Task.Run(() => Load(files, name, anchor, rules));
 					break;
 
 				case Stage.Loading:
@@ -323,6 +353,18 @@ namespace DualContour
 					}
 					if (centred && Vector3.Distance(under, centre) < Recentre)
 					{
+						return;
+					}
+					// The ring's chart is continuous only so far round from its anchor, and every shape is kept in it, so a view that
+					// has gone far round has the ring's world read again about where it is now: a hitch every 3 km or so of travel
+					// round the ring, taken for one chart with no seam in it near the view
+					if (recipe.Frame is StripFrame strip && Mathf.Abs(under.x - strip.Anchor) > strip.Space.Length / 2 - 2 * Reach)
+					{
+						Said($"the view is {under.x - strip.Anchor:F0} m round from the chart's anchor: the ring's world read again about it");
+						recipe = null;
+						TearDown();
+						reader?.Dispose();
+						reader = null;
 						return;
 					}
 					centre = under;
@@ -375,7 +417,7 @@ namespace DualContour
 			if (skyline == null)
 			{
 				ILayoutHost host = null;
-				foreach (ILayoutHost candidate in LayoutHosts.All())
+				foreach (ILayoutHost candidate in LayoutHosts.WithRing())
 				{
 					if (candidate.Body == body)
 					{
@@ -420,7 +462,7 @@ namespace DualContour
 		private void Said(string what)
 		{
 			float gone = ViewPoint(out Vector3 under) ? Vector3.Distance(under, centre) : -1;
-			RefreshLog.Write("contoured", $"{what}; the view {gone:F0} m from the round's centre");
+			RefreshLog.Write(onRing ? "contoured ring" : "contoured", $"{what}; the view {gone:F0} m from the round's centre");
 		}
 
 		/// Whether anything of a cell's is still to be made: waiting in the queue, or the one in hand
@@ -443,7 +485,7 @@ namespace DualContour
 			{
 				foreach (CelestialBody candidate in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 				{
-					if (candidate.bodyName == Body)
+					if (onRing ? candidate.GetComponent<SpinHabitat>() : candidate.bodyName == Body)
 					{
 						body = candidate;
 					}
@@ -452,6 +494,15 @@ namespace DualContour
 				{
 					return false;
 				}
+			}
+			if (onRing)
+			{
+				// (the ring has no generator: its old floor's chunks are what this world's ground stands in for)
+				if (!terrain)
+				{
+					terrain = body.GetComponentInChildren<FairWeather.FairWeatherTerrain>(true);
+				}
+				return terrain && terrain.isActiveAndEnabled;
 			}
 			CelestialBodyGenerator now = body.GetComponentInChildren<CelestialBodyGenerator>();
 			if (now != generator)
@@ -462,24 +513,35 @@ namespace DualContour
 			return generator && generator.TerrainReady && generator.TerrainMaterial;
 		}
 
-		private void Load(string[] files)
+		private void Load(string[] files, string name, float anchor, ClaimRules rules)
 		{
-			Read(files, out cells, out reader, out recipe, out rivers, out lakes, out railways);
+			Read(files, name, anchor, out cells, out reader, out recipe, out rivers, out lakes, out railways);
+			recipe.Rules = rules;
 		}
 
-		/// Humble Abode's baked layout as this world reads it (the files as Files lists them): the heights, the cells,
-		/// the plans' pack, and the recipe with the rivers' channels and the railways' cuttings and bores in it
-		public static void Read(string[] files, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes,
-			out List<RailCourse> railways)
+		/// Where along the ring the view is (m), for the ring's chart's anchor
+		private float ViewAlong()
+		{
+			Camera view = Camera.main;
+			return view && body ? FairWeather.GroundSpace.Ring.FromLocal(body.transform.InverseTransformPoint(view.transform.position)).x : 0;
+		}
+
+		/// A body's baked layout as this world reads it (the files as Files lists them): the heights, the cells, the plans'
+		/// pack, and the recipe with the rivers' channels and the railways' cuttings and bores in it. On a ring (its heights
+		/// on a StripGrid) the recipe works in its unrolled chart, continuous about anchor (m along the ring)
+		public static void Read(string[] files, string body, float anchor, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers,
+			out WorldLakes lakes, out List<RailCourse> railways)
 		{
 			string heightsPath = files[0], cellsPath = files[1], editsPath = files[2], packPath = files[3], lakesPath = files[4], corridorsPath = files[5], lanesPath = files[6];
 			WorldHeights heights = WorldHeights.FromBytes(File.ReadAllBytes(heightsPath));
+			ISurface surface = LayoutSurfaces.For(body);
 			cells = WorldCells.FromBytes(File.ReadAllBytes(cellsPath));
-			cells.Surface = SphereSurface.Instance;
+			cells.Surface = surface;
 			// (the seeds' index is made on first asking, and not safely from two threads: made here, on this one)
 			cells.CellAt(cells.Seeds[0]);
-			reader = new CellPack.Reader(packPath, SphereSurface.Instance);
-			recipe = new GroundRecipe(heights, new SphereFrame(((SphereGrid)heights.Grid).Radius), Voxel * Cells);
+			reader = new CellPack.Reader(packPath, surface);
+			GroundFrame frame = heights.Grid is StripGrid strip ? new StripFrame(strip.Space, anchor) : new SphereFrame(((SphereGrid)heights.Grid).Radius);
+			recipe = new GroundRecipe(heights, frame, Voxel * Cells) { Body = body };
 			lakes = File.Exists(lakesPath) ? WorldLakes.FromBytes(File.ReadAllBytes(lakesPath)) : null;
 			if (lakes != null)
 			{
@@ -561,8 +623,14 @@ namespace DualContour
 			{
 				throw new InvalidOperationException("no DualContour/DualContouring compute shader in Resources");
 			}
-			float metre = 1 / recipe.BaseRadius;
+			// (on the ring the meshes are in the body's own metres, the chart bent onto its floor on the GPU)
+			float metre = onRing ? 1 : 1 / recipe.BaseRadius;
 			mesher = new GroundMesher(compute, Cells, Voxel, metre, 16) { DensityDone = density => densities.Add(density) };
+			if (recipe.Frame is StripFrame strip)
+			{
+				mesher.RingRadius = strip.Space.Radius;
+				mesher.RingStep = 2 * Mathf.PI / strip.Space.Chunks;
+			}
 
 			// The ground's own material: the planet's, with its numbers, in the shader that reads a vertex's bed
 			Shader contoured = Resources.Load<Shader>("DualContour/EarthContoured");
@@ -572,7 +640,12 @@ namespace DualContour
 				// (the copy puts nought in everything the planet's material hasn't got, the bed's colours and sizes among
 				// them, which drew the beds black: those are put back as the shader has them)
 				Material fresh = new Material(contoured) { hideFlags = HideFlags.DontSave };
-				groundMaterial.CopyPropertiesFromMaterial(generator.TerrainMaterial);
+				// (the ring's ground has no shader of its own yet: it borrows the planet's numbers where the planet stands)
+				Material planet = PlanetMaterial();
+				if (planet)
+				{
+					groundMaterial.CopyPropertiesFromMaterial(planet);
+				}
 				foreach (string colour in new[] { "_BedBrown", "_BedGrey" })
 				{
 					groundMaterial.SetColor(colour, fresh.GetColor(colour));
@@ -592,14 +665,21 @@ namespace DualContour
 				Debug.LogWarning("Dual contour world: no DualContour/EarthContoured shader in Resources; the beds are not drawn");
 			}
 
-			int layer = generator.gameObject.layer;
-			ground = Holder("Contoured Ground", generator.transform, layer);
-			waters = Holder("Contoured Rivers", generator.transform, layer);
+			// (the planet's ground and water in the generator's space, its radius 1; the ring's in the body's own metres)
+			int layer = onRing ? terrain.gameObject.layer : generator.gameObject.layer;
+			Transform drawnIn = onRing ? body.transform : generator.transform;
+			ground = Holder("Contoured Ground", drawnIn, layer);
+			waters = Holder("Contoured Rivers", drawnIn, layer);
 			solids = Holder("Contoured Buildings", body.transform, layer);
 			liningHolder = Holder("Contoured Bores", body.transform, layer);
 			boreRuns = GroundShapes.BoreRuns(railways, recipe.Frame);
 			// (and the track in the open, made and taken away with them)
 			boreRuns.AddRange(GroundShapes.TrackRuns(railways, recipe.Frame));
+			foreach (BoreRun run in boreRuns)
+			{
+				ToBody(run.points);
+				run.middle = recipe.Frame.ToSurface(run.middle);
+			}
 			boreGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Bore");
 			trackGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Track");
 			deckGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Viaduct Deck");
@@ -623,7 +703,80 @@ namespace DualContour
 			flowers = new SolarFlowers();
 			windRotors = new WindRotors();
 			LakeBounds();
-			Debug.Log($"Dual contour world: {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches, {railways.Count} railways as {recipe.RailCount} cuttings and bores; reach {Reach} m, {Voxel} m cells");
+			Debug.Log($"Dual contour world ({BodyName}): {lakes?.Lakes.Length ?? 0} lakes and ponds, {rivers.Count} rivers as {recipe.ChannelCount} channel reaches, {railways.Count} railways as {recipe.RailCount} cuttings and bores; reach {Reach} m, {Voxel} m cells");
+		}
+
+		/// The planet's own ground's material, which the contoured ground's is copied from: Humble Abode's, for the ring too
+		private Material PlanetMaterial()
+		{
+			CelestialBodyGenerator planet = generator ? generator : Instance ? Instance.generator : null;
+			return planet ? planet.TerrainMaterial : null;
+		}
+
+		/// Points the recipe gave, in its space, put in the body's own in place (on the sphere they are already)
+		private void ToBody(Vector3[] points)
+		{
+			if (!recipe.Frame.Flat)
+			{
+				return;
+			}
+			for (int i = 0; i < points.Length; i++)
+			{
+				points[i] = recipe.Frame.ToSurface(points[i]);
+			}
+		}
+
+		/// What a round planned, in the recipe's space, put in the body's own, where it is placed (on the sphere it is already)
+		private void ToBody(Round result)
+		{
+			GroundFrame frame = recipe.Frame;
+			if (!frame.Flat)
+			{
+				return;
+			}
+			foreach (List<PlannedBuilding> list in new[] { result.buildings, result.carriedBuildings })
+			{
+				foreach (PlannedBuilding planned in list)
+				{
+					Vector3 at = planned.at;
+					planned.up = frame.ToSurfaceDirection(at, planned.up);
+					planned.forward = frame.ToSurfaceDirection(at, planned.forward);
+					if (planned.run != null)
+					{
+						ToBody(planned.run);
+					}
+					planned.at = frame.ToSurface(at);
+				}
+			}
+			foreach (PlannedCrossing crossing in result.crossings)
+			{
+				ToBody(crossing.deck);
+				crossing.middle = frame.ToSurface(crossing.middle);
+			}
+			foreach (PlannedSpan span in result.spans)
+			{
+				ToBody(span.points);
+				span.middle = frame.ToSurface(span.middle);
+			}
+		}
+
+		/// A chunk's bounds on the ring, where the GPU bends its box onto the floor: its corners, a little over for the
+		/// layer of cells below it, in the body's space. Null on the sphere, where the box is its own
+		private Bounds? Bent(Vector3Int box)
+		{
+			if (!recipe.Frame.Flat)
+			{
+				return null;
+			}
+			float size = recipe.BoxSize, over = size * 0.075f;
+			Vector3 low = new Vector3(box.x, box.y, box.z) * size - Vector3.one * over;
+			Bounds bounds = new Bounds(recipe.Frame.ToSurface(low), Vector3.zero);
+			for (int corner = 1; corner < 8; corner++)
+			{
+				Vector3 offset = new Vector3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1) * (size + 2 * over);
+				bounds.Encapsulate(recipe.Frame.ToSurface(low + offset));
+			}
+			return bounds;
 		}
 
 		private static Transform Holder(string label, Transform parent, int layer)
@@ -646,6 +799,17 @@ namespace DualContour
 			if (local.sqrMagnitude < 1)
 			{
 				return false;
+			}
+			if (recipe.Frame.Flat)
+			{
+				// (the ring's floor under the view, in its chart: none while the view is off the floor, past a wall or far over it)
+				Vector3 chart = recipe.Frame.FromSurface(local);
+				if (chart.y < -100 || chart.y > 1000 || recipe.Frame.Beyond(chart, 100))
+				{
+					return false;
+				}
+				under = recipe.Frame.Foot(chart);
+				return true;
 			}
 			under = local.normalized * recipe.BaseRadius;
 			return true;
@@ -687,8 +851,10 @@ namespace DualContour
 		/// river's channel or a cutting stands on the cut ground, not over it; none on a made-up bank
 		private static void SeatWoods(Vector3[] directions, float[] heights, float scale)
 		{
-			GroundRecipe ground = Instance ? Instance.recipe : null;
-			if (ground == null)
+			// (the woods ask for both bodies alike, and say not which: the ring's feet are its floor's points, a metre a unit)
+			DualContourWorld world = Ring && OnRingFloor(Ring.recipe, directions, scale) ? Ring : Instance;
+			GroundRecipe ground = world ? world.recipe : null;
+			if (ground == null || ground.Frame.Flat != (world == Ring))
 			{
 				return;
 			}
@@ -697,12 +863,24 @@ namespace DualContour
 			{
 				for (int i = 0; i < directions.Length; i++)
 				{
-					Vector3 up = directions[i].normalized;
-					// (the host's heights are the ground's whole radius, in its own units: ILayoutHost.AskHeights)
+					Vector3 up = ground.Frame.FootOf(directions[i]);
+					// (the host's heights are the ground's whole radius, in its own units: ILayoutHost.AskHeights; on the ring
+					// the height over the floor, in metres)
 					float shaped = ground.RadiusAt(up, scratch);
-					heights[i] = shaped - ground.BaseRadius > ground.Heights.HeightAt(up) + WoodsOffBank ? float.NaN : shaped / scale;
+					heights[i] = shaped - ground.BaseRadius > ground.HeightAt(up) + WoodsOffBank ? float.NaN : shaped / scale;
 				}
 			}
+		}
+
+		/// Whether the woods' feet are the ring's: a metre a unit, and the first on its floor
+		private static bool OnRingFloor(GroundRecipe ring, Vector3[] feet, float scale)
+		{
+			if (ring == null || !(ring.Frame is StripFrame strip) || feet.Length == 0 || Mathf.Abs(scale - 1) > 1e-4f)
+			{
+				return false;
+			}
+			Vector3 chart = strip.Space.FromLocal(feet[0]);
+			return Mathf.Abs(chart.z) < 50 && Mathf.Abs(chart.y) <= strip.Space.HalfWidth + 50;
 		}
 
 		private static Round Working(GroundRecipe recipe, WorldCells cells, CellPack.Reader reader, HashSet<int> plannedCells, ConcurrentBag<float[]> densities, Vector3 at,
@@ -713,17 +891,20 @@ namespace DualContour
 
 			// The cells within reach, and a way past it: their buildings, and plots in the recipe before any density is asked
 			HashSet<Vector3Int> changed = new HashSet<Vector3Int>();
-			Vector3 up = at.normalized;
-			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
-			Vector3 north = Vector3.Cross(up, east);
+			GroundFrame frame = recipe.Frame;
+			// (on the ring's chart, along it and across it; nothing past its walls)
+			Vector3 up = frame.Up(at);
+			Vector3 east = frame.Flat ? Vector3.right : Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
+			Vector3 north = frame.Flat ? Vector3.forward : Vector3.Cross(up, east);
 			float planReach = reach + PlanPast;
 			for (float y = -planReach; y <= planReach; y += 24)
 			{
 				for (float x = -planReach; x <= planReach; x += 24)
 				{
-					if (x * x + y * y <= planReach * planReach)
+					Vector3 point = at + east * x + north * y;
+					if (x * x + y * y <= planReach * planReach && !frame.Beyond(point, 24))
 					{
-						result.cells.Add(cells.CellAt(at + east * x + north * y));
+						result.cells.Add(cells.CellAt(frame.ToSurface(point)));
 					}
 				}
 			}
@@ -768,9 +949,10 @@ namespace DualContour
 			{
 				for (float x = -carriedPlan; x <= carriedPlan; x += 48)
 				{
-					if (x * x + y * y <= carriedPlan * carriedPlan)
+					Vector3 point = at + east * x + north * y;
+					if (x * x + y * y <= carriedPlan * carriedPlan && !frame.Beyond(point, 48))
 					{
-						result.carried.Add(cells.CellAt(at + east * x + north * y));
+						result.carried.Add(cells.CellAt(frame.ToSurface(point)));
 					}
 				}
 			}
@@ -812,7 +994,7 @@ namespace DualContour
 			watch.Restart();
 
 			// From the box holding the ground under the view, and its neighbours in case that ground lies in a face
-			Vector3 start = up * recipe.RadiusAt(at, mine);
+			Vector3 start = frame.Lift(frame.Foot(at), recipe.RadiusAt(at, mine));
 			HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
 			List<Vector3Int> wave = new List<Vector3Int>();
 			Vector3Int first = recipe.Box(start);
@@ -881,7 +1063,11 @@ namespace DualContour
 						// (how far across the ground, not how far off: over a deep sea or by a cliff the ground under the view
 						// is hundreds of metres below what stands round it, and measured straight the reach came short of
 						// the planet's hole, leaving a ring cut away with nothing in it)
-						if ((middle - up * Vector3.Dot(middle, up)).magnitude <= limit)
+						// (on the ring, across its chart, and no box past its walls but those the floor's edge passes into)
+						bool within = frame.Flat
+							? new Vector2(middle.x - at.x, middle.z - at.z).magnitude <= limit && !frame.Beyond(middle, box2)
+							: (middle - up * Vector3.Dot(middle, up)).magnitude <= limit;
+						if (within)
 						{
 							seen.Add(next);
 							wave.Add(next);
@@ -905,12 +1091,14 @@ namespace DualContour
 		{
 			applied = result;
 			Said($"round worked in {roundWatch.Elapsed.TotalSeconds:F1} s: {result.fills.Count} pieces to mesh, {result.wanted.Count} wanted");
-			float size = recipe.BoxSize / recipe.BaseRadius;
+			// (what the round planned is placed in the body's own space)
+			ToBody(result);
+			float size = onRing ? recipe.BoxSize : recipe.BoxSize / recipe.BaseRadius;
 			foreach ((Vector3Int box, float[] density, int faces) in result.fills)
 			{
 				if (!chunks.TryGetValue(box, out GroundChunk chunk))
 				{
-					chunks[box] = chunk = new GroundChunk(box, size, ground, groundMaterial ? groundMaterial : generator.TerrainMaterial, ground.gameObject.layer);
+					chunks[box] = chunk = new GroundChunk(box, size, ground, groundMaterial ? groundMaterial : PlanetMaterial(), ground.gameObject.layer, Bent(box));
 				}
 				if (chunk.Density != null)
 				{
@@ -973,6 +1161,13 @@ namespace DualContour
 		/// The hole in the planet's own ground and colliders moved under the round's ground, now that its colliders stand
 		private void MoveHole()
 		{
+			if (onRing)
+			{
+				HideFloor();
+				holeCut = true;
+				holeAsked = Time.frameCount;
+				return;
+			}
 			Vector3 up = applied.centre.normalized;
 			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
 			float angle = Mathf.Max(Reach - HoleShort, 60) / recipe.BaseRadius;
@@ -1007,6 +1202,39 @@ namespace DualContour
 				generator.TerrainMaterial.SetVector(ContourHoleId, new Vector4(up.x, up.y, up.z, (Reach - PlanetShort) * metre));
 				groundMaterial.SetVector(ContourHoleId, new Vector4(up.x, up.y, up.z, (Reach - DrawnShort) * metre));
 			}
+		}
+
+		/// The ring's old floor stood down under this world's ground: every chunk of it (a slice of the ring's whole width)
+		/// lying wholly within the reach short of its rim, as the planet's hole lies; the rest shown again
+		private void HideFloor()
+		{
+			FairWeather.RingStrip space = ((StripFrame)recipe.Frame).Space;
+			float s = space.Wrap(applied.centre.x), across = space.HalfWidth + Mathf.Abs(applied.centre.z);
+			float inner = Reach - HoleShort;
+			HashSet<int> covered = new HashSet<int>();
+			for (int c = 0; c < space.Chunks; c++)
+			{
+				float from = space.Delta(s, space.ChunkStart(c)), to = from + space.ChunkLength;
+				float along = Mathf.Max(Mathf.Abs(from), Mathf.Abs(to));
+				if (along * along + across * across <= inner * inner)
+				{
+					covered.Add(c);
+				}
+			}
+			foreach (int c in hiddenTerrain)
+			{
+				if (!covered.Contains(c))
+				{
+					terrain.Show(c, true);
+				}
+			}
+			foreach (int c in covered)
+			{
+				terrain.Show(c, false);
+			}
+			hiddenTerrain.Clear();
+			hiddenTerrain.UnionWith(covered);
+			Said($"ground meshed at {roundWatch.Elapsed.TotalSeconds:F1} s; {covered.Count} of the old floor's chunks stand down under it");
 		}
 
 		/// The chunks the round no longer wants, let go now the planet's own ground is back under them
@@ -1125,15 +1353,17 @@ namespace DualContour
 					lakeReaches[l] = -1;
 					continue;
 				}
+				GroundFrame frame = recipe.Frame;
 				Vector3 sum = Vector3.zero;
 				foreach (Vector3 point in lake.points)
 				{
-					sum += point.normalized;
+					sum += frame.FootOf(point);
 				}
-				lakeMiddles[l] = sum.normalized;
+				// (a foot: on the sphere a direction, on the ring's chart its floor's point)
+				lakeMiddles[l] = frame.Flat ? sum / lake.points.Length : sum.normalized;
 				foreach (Vector3 point in lake.points)
 				{
-					lakeReaches[l] = Mathf.Max(lakeReaches[l], Vector3.Distance(point.normalized, lakeMiddles[l]) * recipe.BaseRadius);
+					lakeReaches[l] = Mathf.Max(lakeReaches[l], frame.Apart(frame.FootOf(point), lakeMiddles[l]));
 				}
 			}
 		}
@@ -1158,16 +1388,18 @@ namespace DualContour
 				waterMaterial = shader ? new Material(shader) { name = "River Water", hideFlags = HideFlags.DontSave } : null;
 			}
 
-			Vector3 up = at.normalized;
+			GroundFrame frame = recipe.Frame;
+			Vector3 up = frame.Flat ? at : at.normalized;
 			float radius = recipe.BaseRadius;
-			float cosine = Mathf.Cos((Reach + 32) / radius);
+			float cosine = frame.Flat ? 0 : Mathf.Cos((Reach + 32) / radius);
 			for (int r = 0; r < rivers.Count; r++)
 			{
 				RiverCourse river = rivers[r];
 				int from = -1;
 				for (int i = 0; i <= river.directions.Length; i++)
 				{
-					bool inside = i < river.directions.Length && !river.inLake[i] && Vector3.Dot(river.directions[i], up) >= cosine;
+					bool inside = i < river.directions.Length && !river.inLake[i]
+						&& (frame.Flat ? frame.Apart(river.directions[i], up) <= Reach + 32 : Vector3.Dot(river.directions[i], up) >= cosine);
 					if (inside && from < 0)
 					{
 						from = i;
@@ -1176,7 +1408,7 @@ namespace DualContour
 					{
 						if (i - from >= 2)
 						{
-							Drawn(GroundWaters.RiverWater(river, from, i, radius, $"River {r + 1} Water {from}"), waterMaterial);
+							Drawn(GroundWaters.RiverWater(river, from, i, frame, $"River {r + 1} Water {from}"), waterMaterial);
 						}
 						from = -1;
 					}
@@ -1189,12 +1421,12 @@ namespace DualContour
 				{
 					continue;
 				}
-				bool near = Vector3.Distance(lakeMiddles[l], up) * radius <= Reach + 64 + lakeReaches[l];
+				bool near = frame.Apart(lakeMiddles[l], up) <= Reach + 64 + lakeReaches[l];
 				if (near && !lakesDrawn.ContainsKey(l))
 				{
 					Lake lake = lakes.Lakes[l];
 					string label = lake.depth >= 3 ? "Lake" : "Pond";
-					lakesDrawn[l] = new[] { Drawn(GroundWaters.LakeWater(lake, radius, $"{label} {l + 1} Water"), waterMaterial) };
+					lakesDrawn[l] = new[] { Drawn(GroundWaters.LakeWater(lake, frame, $"{label} {l + 1} Water"), waterMaterial) };
 				}
 				else if (!near && lakesDrawn.TryGetValue(l, out GameObject[] gone))
 				{
@@ -1219,10 +1451,13 @@ namespace DualContour
 			{
 				return;
 			}
+			// (what stands is in the body's own space: the view's foot put there)
+			GroundFrame frame = recipe.Frame;
+			at = frame.ToSurface(at);
 			for (int p = 0; portalGraph && p < recipe.Portals.Count; p++)
 			{
 				PadEdit portal = recipe.Portals[p];
-				float far = Vector3.Distance(portal.centre.normalized * (recipe.BaseRadius + portal.height), at);
+				float far = Vector3.Distance(frame.ToSurface(frame.At(frame.FromSurface(portal.centre), recipe.BaseRadius + portal.height)), at);
 				bool there = portalsStanding.TryGetValue(p, out GameObject mouth);
 				if (far <= LiningReach && !there && portalsAsked.Add(p))
 				{
@@ -1333,11 +1568,11 @@ namespace DualContour
 			{
 				yield break;
 			}
-			Vector3 up = edit.centre.normalized;
+			Vector3 up = recipe.Frame.SurfaceUp(edit.centre);
 			GameObject go = Instantiate(template, liningHolder);
 			go.name = apart <= 0 ? $"Tunnel Portal {number}" : twin ? $"Twin Tunnel Portal {number}" : $"Double Tunnel Portal {number}";
 			go.hideFlags = HideFlags.DontSave;
-			go.transform.localPosition = up * (recipe.BaseRadius + edit.height);
+			go.transform.localPosition = recipe.Frame.ToSurface(recipe.Frame.At(recipe.Frame.FromSurface(edit.centre), recipe.BaseRadius + edit.height));
 			go.transform.localRotation = Quaternion.LookRotation(edit.forward, up);
 			boreLamps.Add(go, false);
 			portalsStanding[number] = go;
@@ -1356,7 +1591,7 @@ namespace DualContour
 				crossingsAsked.Remove(crossing.key);
 				yield break;
 			}
-			Vector3 up = crossing.middle.normalized;
+			Vector3 up = recipe.Frame.SurfaceUp(crossing.middle);
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(crossing.deck[crossing.deck.Length - 1] - crossing.deck[0], up), up);
 			Quaternion inverse = Quaternion.Inverse(frame);
 			List<Vector3> local = new List<Vector3>(crossing.deck.Length);
@@ -1402,7 +1637,7 @@ namespace DualContour
 		private IEnumerator Span(PlannedSpan span)
 		{
 			GeometryGraph graph = span.kind == SpanKind.Deck ? deckGraph : span.kind == SpanKind.Track ? trackGraph : span.kind == SpanKind.Girder ? girderGraph : abutmentGraph;
-			Vector3 up = span.middle.normalized;
+			Vector3 up = recipe.Frame.SurfaceUp(span.middle);
 			Vector3 along = Vector3.ProjectOnPlane(span.points[span.points.Length - 1] - span.points[0], up);
 			if (!graph || along.sqrMagnitude < 1e-6f)
 			{
@@ -1531,7 +1766,7 @@ namespace DualContour
 			{
 				yield break;
 			}
-			Vector3 up = run.middle.normalized;
+			Vector3 up = recipe.Frame.SurfaceUp(run.middle);
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(run.points[run.points.Length - 1] - run.points[0], up), up);
 			Quaternion inverse = Quaternion.Inverse(frame);
 			List<Vector3> local = new List<Vector3>(run.points.Length);
@@ -2062,6 +2297,14 @@ namespace DualContour
 				TerrainHoles.Remove(body, hole);
 			}
 			hole = null;
+			if (terrain)
+			{
+				foreach (int c in hiddenTerrain)
+				{
+					terrain.Show(c, true);
+				}
+			}
+			hiddenTerrain.Clear();
 			if (generator && generator.TerrainMaterial)
 			{
 				generator.TerrainMaterial.SetVector(ContourHoleId, Vector4.zero);
@@ -2156,6 +2399,10 @@ namespace DualContour
 			if (Instance == this)
 			{
 				Instance = null;
+			}
+			if (Ring == this)
+			{
+				Ring = null;
 			}
 		}
 	}

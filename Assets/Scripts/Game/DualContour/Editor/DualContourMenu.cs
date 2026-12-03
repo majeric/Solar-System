@@ -75,7 +75,7 @@ namespace DualContour
 		/// track, and the cell at its middle and at each mouth, for choosing where to look
 		public static string Tunnels()
 		{
-			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
+			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), DualContourWorld.Body, 0, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
 				out WorldLakes _, out List<RailCourse> railways);
 			reader.Dispose();
 			List<(float length, string line)> found = new List<(float, string)>();
@@ -111,7 +111,7 @@ namespace DualContour
 		/// its length, how tall it stands, how much of it the layout had on a viaduct, and the cell at its tallest
 		public static string Banks()
 		{
-			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
+			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), DualContourWorld.Body, 0, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
 				out WorldLakes _, out List<RailCourse> railways);
 			reader.Dispose();
 			List<(float tall, string line)> found = new List<(float, string)>();
@@ -153,17 +153,22 @@ namespace DualContour
 		/// densities and the meshing took, how many triangles, and the two things the recipe is for. For each river
 		/// station in reach, whether the ground along its middle lies at its bed, and whether the ground a bank's
 		/// width either side stands over the water (a river in its bed). For each building, how far the ground under
-		/// its foot's middle and corners stands from its plot's level. Writes ReportPath and returns it.
-		public static string DryRun(int cell, float reach)
+		/// its foot's middle and corners stands from its plot's level. Writes ReportPath and returns it. On any body with a
+		/// baked layout: Humble Abode, or Fair Weather's ring (DualContourWorld.RingBody), whose chart is anchored at the cell
+		public static string DryRun(int cell, float reach, string body = DualContourWorld.Body)
 		{
 			StringBuilder report = new StringBuilder();
-			string[] files = DualContourWorld.Files(DualContourWorld.Body);
+			string[] files = DualContourWorld.Files(body);
 			Stopwatch watch = Stopwatch.StartNew();
-			DualContourWorld.Read(files, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes,
+			// (the ring's chart continuous about the cell's place along it)
+			float anchor = body == DualContourWorld.RingBody ? FairWeather.GroundSpace.Ring.FromLocal(WorldCells.FromBytes(File.ReadAllBytes(files[1])).Seeds[cell]).x : 0;
+			DualContourWorld.Read(files, body, anchor, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> rivers, out WorldLakes lakes,
 				out List<RailCourse> railways);
-			report.AppendLine($"read {watch.ElapsedMilliseconds} ms: {rivers.Count} rivers, {recipe.ChannelCount} channel reaches, {railways.Count} railways, {recipe.RailCount} cuttings and bores");
+			GroundFrame frame = recipe.Frame;
+			report.AppendLine($"{body}: read {watch.ElapsedMilliseconds} ms: {rivers.Count} rivers, {recipe.ChannelCount} channel reaches, {railways.Count} railways, {recipe.RailCount} cuttings and bores");
 
-			Vector3 at = cells.Seeds[cell].normalized * recipe.BaseRadius;
+			Vector3 at = frame.Lift(frame.FootOf(cells.Seeds[cell]), recipe.BaseRadius);
+			Vector3 here = frame.Foot(at);
 			ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
 			HashSet<int> planned = new HashSet<int>();
 			watch.Restart();
@@ -183,12 +188,17 @@ namespace DualContour
 			else
 			{
 				GameObject holder = new GameObject("Dual Contour Dry Run") { hideFlags = HideFlags.HideAndDontSave };
-				GroundMesher mesher = new GroundMesher(compute, DualContourWorld.Cells, DualContourWorld.Voxel, 1 / recipe.BaseRadius, 16);
+				GroundMesher mesher = new GroundMesher(compute, DualContourWorld.Cells, DualContourWorld.Voxel, frame.Flat ? 1 : 1 / recipe.BaseRadius, 16);
+				if (frame is StripFrame strip)
+				{
+					mesher.RingRadius = strip.Space.Radius;
+					mesher.RingStep = 2 * Mathf.PI / strip.Space.Chunks;
+				}
 				List<GroundChunk> chunks = new List<GroundChunk>();
 				watch.Restart();
 				foreach ((Vector3Int box, float[] density, int faces) in round.fills)
 				{
-					GroundChunk chunk = new GroundChunk(box, recipe.BoxSize / recipe.BaseRadius, holder.transform, null, 0) { Density = density, Faces = faces };
+					GroundChunk chunk = new GroundChunk(box, frame.Flat ? recipe.BoxSize : recipe.BoxSize / recipe.BaseRadius, holder.transform, null, 0) { Density = density, Faces = faces };
 					chunks.Add(chunk);
 					mesher.Request(chunk, true);
 				}
@@ -236,7 +246,9 @@ namespace DualContour
 
 			// Rivers in their beds
 			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
-			float cosine = Mathf.Cos(reach / recipe.BaseRadius);
+			float cosine = Mathf.Cos(reach / Mathf.Max(recipe.BaseRadius, 1));
+			// (whether a foot is out of reach: by the angle on the sphere, across the chart on the ring)
+			bool Far(Vector3 foot) => frame.Flat ? frame.Apart(foot, here) > reach : Vector3.Dot(foot, at.normalized) < cosine;
 			int stations = 0, offBed = 0, dryBanks = 0, rises = 0, hollows = 0, lakeStations = 0, dryHollows = 0;
 			float worstHollow = 0;
 			StringBuilder hollowsSeen = new StringBuilder();
@@ -251,7 +263,7 @@ namespace DualContour
 				for (int i = 0; i < course.directions.Length; i++)
 				{
 					Vector3 direction = course.directions[i];
-					if (Vector3.Dot(direction, at.normalized) < cosine)
+					if (Far(direction))
 					{
 						last = float.PositiveInfinity;
 						continue;
@@ -269,12 +281,12 @@ namespace DualContour
 					if (over < -0.3f)
 					{
 						// (with no lake's water within 30 m, the river's water lies over lower ground than its bed with nothing to hold it)
-						bool dry = lakes == null || float.IsNaN(lakes.SurfaceAt(direction * recipe.BaseRadius, 30));
+						bool dry = lakes == null || float.IsNaN(lakes.SurfaceAt(frame.ToSurface(frame.Lift(direction, recipe.BaseRadius)), 30));
 						dryHollows += dry ? 1 : 0;
 						worstHollow = dry ? Mathf.Max(worstHollow, -over) : worstHollow;
 						if (dry && -over > 2)
 						{
-							hollowsSeen.AppendLine($"  river {river} station {i} of {course.directions.Length}: bed {course.bed[i]:F2}, natural ground {recipe.Heights.HeightAt(direction):F2}, shaped ground {ground:F2}, half {course.half[i]:F1}");
+							hollowsSeen.AppendLine($"  river {river} station {i} of {course.directions.Length}: bed {course.bed[i]:F2}, natural ground {recipe.HeightAt(direction):F2}, shaped ground {ground:F2}, half {course.half[i]:F1}");
 						}
 						// The natural ground lies under the bed: a hollow the river fills (a lake), not a fault of the channel
 						hollows++;
@@ -283,7 +295,8 @@ namespace DualContour
 					}
 					// Under a railway's embankment the river goes through in its culvert: the ground from above is the bank's top,
 					// and what counts is the barrel's air over the bed and the bed under it
-					if (over > 0.3f && recipe.At(direction * (recipe.BaseRadius + course.bed[i] + 0.8f), scratch) > 0 && recipe.At(direction * (recipe.BaseRadius + course.bed[i] - 0.5f), scratch) < 0)
+					if (over > 0.3f && recipe.At(frame.Lift(direction, recipe.BaseRadius + course.bed[i] + 0.8f), scratch) > 0
+					    && recipe.At(frame.Lift(direction, recipe.BaseRadius + course.bed[i] - 0.5f), scratch) < 0)
 					{
 						culverted++;
 						last = float.PositiveInfinity;
@@ -292,23 +305,23 @@ namespace DualContour
 					worstBed = Mathf.Max(worstBed, over);
 					offBed += over > 0.3f ? 1 : 0;
 					// (the ground at the river's middle is to be drawn as bed)
-					recipe.Density(direction * (recipe.BaseRadius + ground), scratch);
+					recipe.Density(frame.Lift(direction, recipe.BaseRadius + ground), scratch);
 					bedDrawn += scratch.bed > 0 ? 1 : 0;
 					rises += ground > last + 0.05f ? 1 : 0;
 					last = ground;
 
 					// Past the water's edge either side the ground stands over the water
 					Vector3 ahead = course.directions[Mathf.Min(i + 1, course.directions.Length - 1)] - course.directions[Mathf.Max(i - 1, 0)];
-					Vector3 across = Vector3.Cross(direction, ahead).normalized;
+					Vector3 across = Vector3.Cross(frame.FootUp(direction), ahead).normalized;
 					float water = course.bed[i] + LayoutRivers.WaterDepth;
 					float edge = course.half[i] + LayoutRivers.WaterDepth * GroundRecipe.BankRun + 2;
 					for (int side = -1; side <= 1; side += 2)
 					{
-						float bank = recipe.RadiusAt(direction * recipe.BaseRadius + across * (edge * side), scratch) - recipe.BaseRadius;
+						float bank = recipe.RadiusAt(frame.Lift(direction, recipe.BaseRadius) + across * (edge * side), scratch) - recipe.BaseRadius;
 						dryBanks += bank < water ? 1 : 0;
 						// (and 4 m past the water's edge it is not)
-						Vector3 past = (direction * recipe.BaseRadius + across * ((edge + 2) * side)).normalized;
-						recipe.Density(past * recipe.RadiusAt(past, scratch), scratch);
+						Vector3 past = frame.Foot(frame.Lift(direction, recipe.BaseRadius) + across * ((edge + 2) * side));
+						recipe.Density(frame.Lift(past, recipe.RadiusAt(past, scratch)), scratch);
 						bedPast += scratch.bed > 0 ? 1 : 0;
 					}
 				}
@@ -325,20 +338,20 @@ namespace DualContour
 				for (int i = 0; i < course.directions.Length; i++)
 				{
 					Vector3 direction = course.directions[i];
-					if (Vector3.Dot(direction, at.normalized) < cosine)
+					if (Far(direction))
 					{
 						continue;
 					}
 					float track = recipe.BaseRadius + course.track[i];
-					float natural = recipe.Heights.HeightAt(direction) - course.track[i];
+					float natural = recipe.HeightAt(direction) - course.track[i];
 					if (course.bore[i])
 					{
 						// A train's room is air, the hill is over the crown, and the floor is under the ballast
 						boreStations++;
 						deepestBore = Mathf.Max(deepestBore, natural);
-						headroom += recipe.At(direction * (track + 2.5f), scratch) > 0 ? 1 : 0;
-						roofed += recipe.At(direction * (track + GroundRecipe.BoreCrown + GroundRecipe.BoreClear + 1), scratch) < 0 ? 1 : 0;
-						floored += recipe.At(direction * (track - GroundRecipe.BoreUnder - 0.6f), scratch) < 0 ? 1 : 0;
+						headroom += recipe.At(frame.Lift(direction, track + 2.5f), scratch) > 0 ? 1 : 0;
+						roofed += recipe.At(frame.Lift(direction, track + GroundRecipe.BoreCrown + GroundRecipe.BoreClear + 1), scratch) < 0 ? 1 : 0;
+						floored += recipe.At(frame.Lift(direction, track - GroundRecipe.BoreUnder - 0.6f), scratch) < 0 ? 1 : 0;
 					}
 					else if (course.open[i] && natural > 0.3f)
 					{
@@ -371,13 +384,12 @@ namespace DualContour
 			float worstShelf = 0;
 			foreach (PadEdit portal in recipe.Portals)
 			{
-				Vector3 up = portal.centre.normalized;
-				if (Vector3.Dot(up, at.normalized) < cosine)
+				if (Far(frame.FootOf(portal.centre)))
 				{
 					continue;
 				}
 				portalsNear++;
-				Vector3 behind = portal.centre + portal.forward * (WorldTunnels.WallDepth + 1);
+				Vector3 behind = frame.FromSurface(portal.centre + portal.forward * (WorldTunnels.WallDepth + 1));
 				float off = Mathf.Abs(recipe.RadiusAt(behind, scratch) - (recipe.BaseRadius + portal.height + WorldTunnels.WallTop));
 				worstShelf = Mathf.Max(worstShelf, off);
 				shelved += off <= 1.2f ? 1 : 0;
@@ -468,7 +480,7 @@ namespace DualContour
 					farmCells.Add(building.cell);
 				}
 				Vector3 right = Vector3.Cross(building.up, building.forward);
-				float level = building.at.magnitude;
+				float level = frame.Level(building.at);
 				for (int z = -1; z <= 1; z++)
 				{
 					for (int x = -1; x <= 1; x++)
@@ -516,14 +528,14 @@ namespace DualContour
 				crossingCells.Add(crossing.key / 64);
 				foreach (Vector3 end in new[] { crossing.deck[0], crossing.deck[crossing.deck.Length - 1] })
 				{
-					float off = Mathf.Abs(recipe.RadiusAt(end, scratch) - end.magnitude);
+					float off = Mathf.Abs(recipe.RadiusAt(end, scratch) - frame.Level(end));
 					worstEnd = Mathf.Max(worstEnd, off);
 					offEnds += off > 0.3f ? 1 : 0;
 				}
 				if (crossing.kind == LaneCrossing.LevelCrossing)
 				{
 					Vector3 mid = crossing.deck[crossing.deck.Length / 2];
-					worstPanel = Mathf.Max(worstPanel, Mathf.Abs(recipe.RadiusAt(mid, scratch) - mid.magnitude));
+					worstPanel = Mathf.Max(worstPanel, Mathf.Abs(recipe.RadiusAt(mid, scratch) - frame.Level(mid)));
 				}
 			}
 			report.AppendLine($"crossings: {round.crossings.Count} ({kinds[(int)LaneCrossing.LaneBridge]} bridges over water, {kinds[(int)LaneCrossing.Ford]} fords, {kinds[(int)LaneCrossing.OverBridge]} bridges over a cutting, {kinds[(int)LaneCrossing.LevelCrossing]} level crossings); {offEnds} deck ends with the ground over 0.3 m from them (worst {worstEnd:F2} m); a level crossing's middle at most {worstPanel:F2} m from the ground on the bed; in cells {string.Join(", ", crossingCells)}");
@@ -534,7 +546,7 @@ namespace DualContour
 			float worstWay = 0, fellBefore = 0, fellNow = 0, steepestNow = 0;
 			foreach (WayReach way in recipe.Ways)
 			{
-				if ((way.middle.normalized - at.normalized).magnitude * recipe.BaseRadius > reach)
+				if (frame.Apart(frame.Foot(way.middle), here) > reach)
 				{
 					continue;
 				}
@@ -545,14 +557,14 @@ namespace DualContour
 					continue;
 				}
 				wayStretches++;
-				Vector3 up = way.middle.normalized;
+				Vector3 up = frame.Up(way.middle);
 				Vector3 across = Vector3.Cross(up, along.normalized);
 				float reaching = (way.halfA + way.halfB) / 2 * 0.8f;
-				float off = Mathf.Abs(recipe.RadiusAt(way.middle, scratch) - way.middle.magnitude);
+				float off = Mathf.Abs(recipe.RadiusAt(way.middle, scratch) - frame.Level(way.middle));
 				worstWay = Mathf.Max(worstWay, off);
 				offWay += off > 0.3f ? 1 : 0;
 				Vector3 left = way.middle + across * reaching, right = way.middle - across * reaching;
-				fellBefore += Mathf.Abs(recipe.Heights.HeightAt(left) - recipe.Heights.HeightAt(right));
+				fellBefore += Mathf.Abs(recipe.HeightAt(left) - recipe.HeightAt(right));
 				float now = Mathf.Abs(recipe.RadiusAt(left, scratch) - recipe.RadiusAt(right, scratch));
 				fellNow += now;
 				steepestNow = Mathf.Max(steepestNow, now);
