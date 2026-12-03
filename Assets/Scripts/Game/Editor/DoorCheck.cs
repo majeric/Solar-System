@@ -10,7 +10,7 @@ using UnityEngine;
 /// PlayerController.IsStep, the game's own test; the walk itself is a plain one (forward 5 cm at a time, slid along a
 /// wall, settled onto the ground), so it finds what stops a walk, not how the game's physics would feel. Each ship's
 /// prefab is stood far from the open scene with its door open, twice: docked (a floor outside at the sill's height,
-/// the stair's colliders off) and, where it has a stair, on the ground. Nothing is saved; it takes a second or two.
+/// the stair's colliders off), at an airlock's own collar where the port would hold it, and, where it has a stair, on the ground. Nothing is saved; it takes a second or two.
 public static class DoorCheck
 {
 	private const string PlayerPath = "Assets/Prefabs/Player.prefab";
@@ -25,6 +25,10 @@ public static class DoorCheck
 
 	public static string Run()
 	{
+		if (EditorApplication.isPlaying)
+		{
+			return "Door Check: not while the game is playing (it stands ships in the open scene)";
+		}
 		GameObject player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
 		CapsuleCollider capsule = player.GetComponent<CapsuleCollider>();
 		PlayerController controller = player.GetComponent<PlayerController>();
@@ -96,10 +100,39 @@ public static class DoorCheck
 			}
 			GameObject floor = Slab("Door Check Dock Floor", new Vector3(door.x, door.y - 0.1f, sill.min.z - 1.5f), new Vector3(3, 0.2f, 3), made);
 			Physics.SyncTransforms();
-			Walks("docked", door, 1.2f, 1.5f, log);
+			Walks("docked, a flat floor at the sill", door, 1.2f, 1.5f, log);
+			floor.SetActive(false);
+
+			// At an airlock: the port's own collar, the ship stood where the port holds it, the collar out a little and
+			// out a long way
+			Ship held = ship.GetComponent<Ship>();
+			if (held && held.TryGetDoorLocal(out Vector3 doorLocal))
+			{
+				foreach (float gap in new[] { 0.02f, 0.6f, 2f })
+				{
+					Vector3 centre = ship.transform.TransformPoint(doorLocal);
+					Vector3 at = centre - new Vector3(0, held.doorFloorBelow - AirlockPort.FloorBelowAxis, AirlockPort.RetractedEnd + gap + held.dockLatchOffset);
+					GameObject port = new GameObject("Door Check Airlock Port") { hideFlags = HideFlags.HideAndDontSave };
+					port.transform.position = at;
+					made.Add(port);
+					port.AddComponent<AirlockPort>().BuildPreview(gap);
+					foreach (Transform child in port.GetComponentsInChildren<Transform>(true))
+					{
+						child.gameObject.hideFlags = HideFlags.HideAndDontSave;
+					}
+					Physics.SyncTransforms();
+					float collarFloor = at.y - AirlockPort.FloorBelowAxis;
+					log.AppendLine($"  at an airlock, the collar out {gap:F2} m: the collar's floor {collarFloor - door.y:+0.000;-0.000} m from the sill's top, its tongue's tip {door.z - sill.extents.z - (at.z + AirlockPort.RetractedEnd + gap + 0.25f):F2} m short of the sill");
+					Walks($"at an airlock, the collar out {gap:F2} m", door, 1.2f, held.dockLatchOffset + 1.5f, log);
+					port.SetActive(false);
+				}
+			}
+			else
+			{
+				log.AppendLine("  no door on the ship to stand it at an airlock by");
+			}
 			if (stair.Count > 0)
 			{
-				floor.SetActive(false);
 				float reach = 0;
 				foreach (Collider c in stair)
 				{

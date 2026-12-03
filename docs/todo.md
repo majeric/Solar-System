@@ -4386,7 +4386,13 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   jalopy 9 of 9 out). So it is not the door alone: what is left is the meeting of the ship's sill and the airlock's
   collar, or the astronaut standing sunk in the floor of a held ship (a live reading had the feet 8 cm under the cabin
   floor's top; see bug-shuttle-standup-sink). The [Step] line now names the lowest thing that blocked as well as the
-  highest. Next: the door check with a real airlock port outside the door.
+  highest. Next: the door check with a real airlock port outside the door. 2026-12-03, later: the Door Check now
+  stands each ship at an airlock's own collar (out 0.02, 0.6 and 2 m) and every walk passes there too, so the still
+  geometry is cleared, join included. What the game's log shows instead is the head: grounded, 'no headroom: Hull (3)
+  0.024 m overhead' and the door's upper frame 2.2 m over the feet; then many 'not grounded: steps aren't tried'
+  against COL_DoorFrame_1/2, COL_Transom_T and Hull (1)/(3) about 2 m over the feet. The astronaut's capsule is 2.00
+  m; the jalopy's door is 2.13 m clear at its middle and 2.10 m at 0.3 m off it, over a 6 cm sill (the shuttles' doors
+  2.26 and 2.37 m). Put to Majeric: a shorter capsule.
 
 ### Multiplayer
 

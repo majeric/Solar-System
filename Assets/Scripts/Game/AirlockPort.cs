@@ -202,6 +202,15 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		PressurisedVolumes.Add(this);
 	}
 
+	/// The collar alone, out by an extension and open as when it holds a ship, with no station behind it: for tools
+	/// that look at it in edit mode (the Door Check)
+	public void BuildPreview(float extension)
+	{
+		Build(null, null, null);
+		_section.localPosition = new Vector3(0, 0, extension);
+		_cap.SetActive(false);
+	}
+
 	/// A room of the station that shares the port's air (frame-local; the station's own space)
 	public void AddInteriorBox(Vector3 centre, Quaternion rotation, Vector3 halfSize) => _boxes.Add((centre, rotation, halfSize));
 
