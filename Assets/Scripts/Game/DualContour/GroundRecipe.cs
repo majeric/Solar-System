@@ -190,7 +190,10 @@ namespace DualContour
 
 		public readonly WorldHeights Heights;
 
-		/// The radius heights are measured from (m)
+		/// The space the recipe works in: the planet's ball or the ring's unrolled strip (GroundFrame)
+		public readonly GroundFrame Frame;
+
+		/// The level heights are measured from (m): the planet's radius, nought on the strip
 		public readonly float BaseRadius;
 
 		/// The lattice's box (m): shapes are listed by the boxes they reach
@@ -227,13 +230,15 @@ namespace DualContour
 		/// The height grid's triangles under a lake, by their three corners in order, and the lake's surface there (m)
 		private Dictionary<(int, int, int), float> lakeFacets;
 
-		/// A near triangle's facet, kept by a thread while it works through a chunk: its plane and the three planes
-		/// through the planet's middle that bound it
+		/// A near triangle's facet, kept by a thread while it works through a chunk: its plane and the three planes that
+		/// bound it, a point inside where its distance along each plane's normal is at least that plane's offset (through
+		/// the planet's middle on the sphere, offsets nought; upright through its edges on the strip)
 		public struct Facet
 		{
 			public int triangle;
 			public double nx, ny, nz, k;
 			public Vector3 e0, e1, e2;
+			public float o0, o1, o2;
 
 			/// The surface of the lake over this facet (m), NaN with none
 			public float lake;
@@ -265,11 +270,18 @@ namespace DualContour
 			public readonly List<int> row = new List<int>();
 		}
 
-		public GroundRecipe(WorldHeights heights, float boxSize)
+		public GroundRecipe(WorldHeights heights, GroundFrame frame, float boxSize)
 		{
 			Heights = heights;
-			BaseRadius = ((SphereGrid)heights.Grid).Radius;
+			Frame = frame;
+			BaseRadius = frame.BaseRadius;
 			BoxSize = boxSize;
+		}
+
+		/// The natural ground's height (m) under or over a point of the recipe's space
+		public float HeightAt(Vector3 point)
+		{
+			return Heights.HeightAt(Frame.ToSurface(point));
 		}
 
 		public int ChannelCount => channels.Count;
@@ -320,7 +332,7 @@ namespace DualContour
 		/// A portal: the hill behind its wall is the layout's own shape for it (WorldTunnels.Ground)
 		public void Add(PadEdit portal)
 		{
-			Vector3 at = portal.centre.normalized * (BaseRadius + portal.height);
+			Vector3 at = Frame.At(Frame.FromSurface(portal.centre), BaseRadius + portal.height);
 			// (as far as its ground reaches, and as high as the hill is cut back over it)
 			float reaching = portal.radius + 45;
 			Index(portalsByBox, portals.Count, at - Vector3.one * reaching, at + Vector3.one * reaching);
@@ -414,7 +426,7 @@ namespace DualContour
 				}
 			}
 			Vector3 foot = plan.ToWorld(Vector2.zero);
-			Vector3 centre = foot.normalized * (BaseRadius + Heights.HeightAt(foot));
+			Vector3 centre = Frame.At(Frame.FromSurface(foot), BaseRadius + Heights.HeightAt(foot));
 			reach += 8;
 			Index(fieldsByBox, fields.Count, centre - Vector3.one * reach, centre + Vector3.one * reach);
 			fields.Add((plan, farm));
@@ -449,7 +461,7 @@ namespace DualContour
 			float best = float.NegativeInfinity;
 			foreach (int f in scratch.fields)
 			{
-				Vector4 tint = fields[f].farm.TintAt(fields[f].plan.ToLocal(point));
+				Vector4 tint = fields[f].farm.TintAt(fields[f].plan.ToLocal(Frame.ToSurface(point)));
 				if (tint.z > 0 && tint.y > best)
 				{
 					best = tint.y;
@@ -527,7 +539,7 @@ namespace DualContour
 				}
 				if (!found)
 				{
-					int triangle = Heights.Grid.Locate(point, out Vector3 _);
+					int triangle = Heights.Grid.Locate(Frame.ToSurface(point), out Vector3 _);
 					if (!scratch.facets.TryGetValue(triangle, out scratch.last))
 					{
 						scratch.last = Make(triangle);
@@ -539,6 +551,11 @@ namespace DualContour
 			}
 			Facet f = scratch.last;
 			double px = point.x, py = point.y, pz = point.z;
+			if (Frame.Flat)
+			{
+				// (the strip's up line is upright: the facet's plane solved for its height there)
+				return (float)(py - (f.k - f.nx * px - f.nz * pz) / f.ny);
+			}
 			double length = System.Math.Sqrt(px * px + py * py + pz * pz);
 			double along = f.nx * px + f.ny * py + f.nz * pz;
 			// Where the up line meets the facet's plane, from the middle: k over the plane's normal along the line
@@ -548,13 +565,13 @@ namespace DualContour
 
 		private static bool Inside(Facet facet, Vector3 point)
 		{
-			return Vector3.Dot(facet.e0, point) >= 0 && Vector3.Dot(facet.e1, point) >= 0 && Vector3.Dot(facet.e2, point) >= 0;
+			return Vector3.Dot(facet.e0, point) >= facet.o0 && Vector3.Dot(facet.e1, point) >= facet.o1 && Vector3.Dot(facet.e2, point) >= facet.o2;
 		}
 
 		private Facet Make(int triangle)
 		{
 			Heights.Grid.Corners(triangle, out int a, out int b, out int c);
-			Vector3 pa = Heights.Position(a), pb = Heights.Position(b), pc = Heights.Position(c);
+			Vector3 pa = Frame.FromSurface(Heights.Position(a)), pb = Frame.FromSurface(Heights.Position(b)), pc = Frame.FromSurface(Heights.Position(c));
 			double ux = (double)pb.x - pa.x, uy = (double)pb.y - pa.y, uz = (double)pb.z - pa.z;
 			double vx = (double)pc.x - pa.x, vy = (double)pc.y - pa.y, vz = (double)pc.z - pa.z;
 			double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -574,6 +591,27 @@ namespace DualContour
 				e2 = Vector3.Cross(pc, pa).normalized,
 				lake = lakeFacets != null && lakeFacets.TryGetValue(Sorted(a, b, c), out float surface) ? surface : float.NaN,
 			};
+			if (Frame.Flat)
+			{
+				// On the strip the bounding planes stand upright through the edges, each through its first corner
+				facet.e0 = Vector3.Cross(Vector3.up, pb - pa).normalized;
+				facet.e1 = Vector3.Cross(Vector3.up, pc - pb).normalized;
+				facet.e2 = Vector3.Cross(Vector3.up, pa - pc).normalized;
+				facet.o0 = Vector3.Dot(facet.e0, pa);
+				facet.o1 = Vector3.Dot(facet.e1, pb);
+				facet.o2 = Vector3.Dot(facet.e2, pc);
+				Vector3 centroid = (pa + pb + pc) / 3;
+				if (Vector3.Dot(facet.e0, centroid) < facet.o0)
+				{
+					facet.e0 = -facet.e0;
+					facet.e1 = -facet.e1;
+					facet.e2 = -facet.e2;
+					facet.o0 = -facet.o0;
+					facet.o1 = -facet.o1;
+					facet.o2 = -facet.o2;
+				}
+				return facet;
+			}
 			// The corners go round one way or the other: the bounding planes face the triangle's middle
 			Vector3 middle = pa + pb + pc;
 			if (Vector3.Dot(facet.e0, middle) < 0)
@@ -604,7 +642,7 @@ namespace DualContour
 			if (!float.IsNaN(scratch.last.lake))
 			{
 				// A lake's bed: the ground under its water and a little over it, which is a height and nothing else
-				scratch.bed = Mathf.Clamp(scratch.last.lake + BedOver - (point.magnitude - BaseRadius), -BedFar, BedFar);
+				scratch.bed = Mathf.Clamp(scratch.last.lake + BedOver - (Frame.Level(point) - BaseRadius), -BedFar, BedFar);
 			}
 			// (the ways first: a building's plot, a river's channel and a railway's earthworks each overrule a way)
 			if (scratch.ways != null)
@@ -646,9 +684,10 @@ namespace DualContour
 			}
 			if (scratch.portals != null)
 			{
-				float radius = point.magnitude;
+				float radius = Frame.Level(point);
 				float height = radius - BaseRadius;
-				Vector3 onBase = point * (BaseRadius / radius);
+				// (a portal's own rule is the layout's, in the surface's space)
+				Vector3 onBase = Frame.ToSurface(Frame.Base(point, radius));
 				foreach (int index in scratch.portals)
 				{
 					// (NaN comes back where the portal's ground doesn't reach)
@@ -685,7 +724,7 @@ namespace DualContour
 		/// the point is inside a way is left in scratch.way
 		private float Seated(Vector3 point, float density, List<int> reaching, Scratch scratch)
 		{
-			float radius = point.magnitude;
+			float radius = Frame.Level(point);
 			float free = 1, weights = 0, levels = 0, way = scratch.way;
 			int look = 0;
 			float lookInside = float.NegativeInfinity;
@@ -700,9 +739,9 @@ namespace DualContour
 				float length2 = along.sqrMagnitude;
 				float t = length2 > 1e-6f ? Mathf.Clamp01(Vector3.Dot(point - reach.a, along) / length2) : 0;
 				Vector3 on = Vector3.LerpUnclamped(reach.a, reach.b, t);
-				float level = on.magnitude;
+				float level = Frame.Level(on);
 				Vector3 from = point - on;
-				Vector3 up = on / level;
+				Vector3 up = Frame.Up(on);
 				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
 				float half = Mathf.LerpUnclamped(reach.halfA, reach.halfB, t);
 				float above = radius - level;
@@ -799,8 +838,8 @@ namespace DualContour
 		/// beside a river lies lower than its water, then every channel cut through, so where two meet the cut wins
 		private float Carved(Vector3 point, float density, List<int> reaching, Scratch scratch)
 		{
-			float radius = point.magnitude;
-			Vector3 up = point / radius;
+			float radius = Frame.Level(point);
+			Vector3 up = Frame.Up(point);
 			float slant = 1 / Mathf.Sqrt(1 + BankRun * BankRun);
 			float crest = LayoutRivers.WaterDepth + Freeboard;
 			float cut = float.NegativeInfinity, bank = float.PositiveInfinity;
@@ -816,7 +855,7 @@ namespace DualContour
 				Vector3 along = reach.b - reach.a;
 				float t = Mathf.Clamp01(Vector3.Dot(point - reach.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f));
 				Vector3 nearest = reach.a + along * t;
-				float above = radius - nearest.magnitude;
+				float above = radius - Frame.Level(nearest);
 				Vector3 from = point - nearest;
 				float aside = (from - up * Vector3.Dot(from, up)).magnitude;
 				float half = Mathf.Lerp(reach.halfA, reach.halfB, t);
@@ -875,7 +914,7 @@ namespace DualContour
 			{
 				return false;
 			}
-			Vector3 up = point.normalized;
+			Vector3 up = Frame.Up(point);
 			float best = float.PositiveInfinity;
 			foreach (int index in scratch.channels)
 			{
@@ -899,8 +938,8 @@ namespace DualContour
 		/// A river's way through an embankment that has been made over it: a narrow one's barrel, a wide one's channel
 		private float Culverted(Vector3 point, float density, List<int> reaching)
 		{
-			float radius = point.magnitude;
-			Vector3 up = point / radius;
+			float radius = Frame.Level(point);
+			Vector3 up = Frame.Up(point);
 			float slant = 1 / Mathf.Sqrt(1 + BankRun * BankRun);
 			float cut = float.NegativeInfinity;
 			foreach (int index in reaching)
@@ -913,7 +952,7 @@ namespace DualContour
 				Vector3 along = reach.b - reach.a;
 				float t = Mathf.Clamp01(Vector3.Dot(point - reach.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f));
 				Vector3 nearest = reach.a + along * t;
-				float above = radius - nearest.magnitude;
+				float above = radius - Frame.Level(nearest);
 				if (above <= 0)
 				{
 					continue;
@@ -933,8 +972,8 @@ namespace DualContour
 		/// too low to close over the lining
 		private float Railed(Vector3 point, float density, List<int> reaching, Scratch scratch, bool bores)
 		{
-			float radius = point.magnitude;
-			Vector3 up = point / radius;
+			float radius = Frame.Level(point);
+			Vector3 up = Frame.Up(point);
 			float slant = 1 / Mathf.Sqrt(1 + CutRun * CutRun);
 			float spring = BoreCrown - BoreHalf;
 			float fillSlant = FillRun / Mathf.Sqrt(1 + FillRun * FillRun);
@@ -950,7 +989,7 @@ namespace DualContour
 				float raw = Vector3.Dot(point - reach.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f);
 				float t = Mathf.Clamp01(raw);
 				Vector3 nearest = reach.a + along * t;
-				float above = radius - nearest.magnitude;
+				float above = radius - Frame.Level(nearest);
 				Vector3 from = point - nearest;
 				Vector3 level = from - up * Vector3.Dot(from, up);
 				float aside = level.magnitude;
@@ -1115,18 +1154,20 @@ namespace DualContour
 			return false;
 		}
 
-		/// The shaped ground's radius on a point's up line: the highest ground within reach of the natural ground there
+		/// The shaped ground's level on a point's up line (the planet's radius, or the height over the ring's floor): the
+		/// highest ground within reach of the natural ground there
 		public float RadiusAt(Vector3 point, Scratch scratch)
 		{
-			Vector3 up = point.normalized;
-			float natural = up.magnitude * (BaseRadius + Heights.HeightAt(point));
-			Begin(scratch, Box(up * natural));
+			Vector3 up = Frame.Foot(point);
+			// (the sphere's own sum, kept to the bit: a unit foot's length is one, near enough)
+			float natural = Frame.Flat ? HeightAt(point) : up.magnitude * (BaseRadius + Heights.HeightAt(point));
+			Begin(scratch, Box(Frame.Lift(up, natural)));
 			float high = natural + 30, low = natural - 60;
 			// Down from above until the ground is met, then halved to a millimetre
 			float above = high;
 			for (float r = high; r >= low; r -= 0.5f)
 			{
-				if (Density(up * r, scratch) < 0)
+				if (Density(Frame.Lift(up, r), scratch) < 0)
 				{
 					low = r;
 					break;
@@ -1136,7 +1177,7 @@ namespace DualContour
 			for (int i = 0; i < 12; i++)
 			{
 				float mid = (above + low) / 2;
-				if (Density(up * mid, scratch) < 0)
+				if (Density(Frame.Lift(up, mid), scratch) < 0)
 				{
 					low = mid;
 				}

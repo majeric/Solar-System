@@ -479,7 +479,7 @@ namespace DualContour
 			// (the seeds' index is made on first asking, and not safely from two threads: made here, on this one)
 			cells.CellAt(cells.Seeds[0]);
 			reader = new CellPack.Reader(packPath, SphereSurface.Instance);
-			recipe = new GroundRecipe(heights, Voxel * Cells);
+			recipe = new GroundRecipe(heights, new SphereFrame(((SphereGrid)heights.Grid).Radius), Voxel * Cells);
 			lakes = File.Exists(lakesPath) ? WorldLakes.FromBytes(File.ReadAllBytes(lakesPath)) : null;
 			if (lakes != null)
 			{
@@ -597,9 +597,9 @@ namespace DualContour
 			waters = Holder("Contoured Rivers", generator.transform, layer);
 			solids = Holder("Contoured Buildings", body.transform, layer);
 			liningHolder = Holder("Contoured Bores", body.transform, layer);
-			boreRuns = GroundShapes.BoreRuns(railways, recipe.BaseRadius);
+			boreRuns = GroundShapes.BoreRuns(railways, recipe.Frame);
 			// (and the track in the open, made and taken away with them)
-			boreRuns.AddRange(GroundShapes.TrackRuns(railways, recipe.BaseRadius));
+			boreRuns.AddRange(GroundShapes.TrackRuns(railways, recipe.Frame));
 			boreGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Bore");
 			trackGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Track");
 			deckGraph = LayoutEdges.FeatureGraph("World/Rail/Rail Viaduct Deck");
@@ -758,7 +758,7 @@ namespace DualContour
 			foreach (LayoutEdges.Prepared prepared in newlyPlanned)
 			{
 				result.crossings.AddRange(GroundShapes.Crossings(prepared, recipe, mine, changed));
-				result.buildings.AddRange(GroundShapes.Borders(prepared));
+				result.buildings.AddRange(GroundShapes.Borders(prepared, recipe.Frame));
 			}
 			// What carries the railways over the ground, to its own reach: decks, piers, arches and river bridges, of every
 			// cell that far off with a railway in it, each planned once. After the near cells' shapes, so a pier by a
