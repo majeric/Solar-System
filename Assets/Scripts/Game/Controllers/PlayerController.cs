@@ -1321,6 +1321,8 @@ public class PlayerController : GravityObject
 	private const float StepAhead = 0.15f;
 	/// The least lift IsStep gives (m): enough to clear an edge too low for anything else to see
 	private const float StepClearance = 0.03f;
+	/// How much more lift IsStep tries each time (m)
+	private const float StepTry = 0.05f;
 
 	/// Whether the wall facing across can be walked over, and how far to rise to do it (lift). Asked of the capsule
 	/// itself, as character controllers do (Unity's CharacterController, Kinematic Character Controller), not of rays:
@@ -1356,21 +1358,38 @@ public class PlayerController : GravityObject
 			return false;
 		}
 
-		// Lifted, a little forward: a wall taller than the lift is still there
-		Vector3 raised = up * room;
+		// Lifted, a little forward: tried from the least lift up, and the first that goes forward is the one. A wall
+		// taller than the room is still there at every lift. (Lifted by all the room at once, the head of a 2 m astronaut
+		// met the transom of the shuttles' doors, 2.26 and 2.37 m clear, a little ahead of where the room overhead was
+		// measured, so every lip in those doorways counted as a wall: Majeric, 2026-12-03, "I can't enter the shuttle")
 		Vector3 forward = -across;
-		if (Physics.CapsuleCast(low + raised, high + raised, radius, forward, out RaycastHit ahead, StepAhead, ~0, QueryTriggerInteraction.Ignore))
+		float clear = -1;
+		RaycastHit ahead = default;
+		for (float tried = Mathf.Min(StepClearance, room); clear < 0; tried = Mathf.Min(tried + StepTry, room))
 		{
-			why = $"a wall ahead when lifted {room:F2} m: {ahead.collider.name} at {ahead.distance:F3} m, {Vector3.Dot(ahead.point - Bottom, up):F2} m over the feet";
+			Vector3 lifted = up * tried;
+			if (!Physics.CapsuleCast(low + lifted, high + lifted, radius, forward, out ahead, StepAhead, ~0, QueryTriggerInteraction.Ignore))
+			{
+				clear = tried;
+			}
+			else if (tried >= room)
+			{
+				break;
+			}
+		}
+		if (clear < 0)
+		{
+			why = $"a wall ahead at every lift up to {room:F2} m: {ahead.collider.name} at {ahead.distance:F3} m, {Vector3.Dot(ahead.point - Bottom, up):F2} m over the feet";
 			return false;
 		}
+		Vector3 raised = up * clear;
 
 		// And down onto the ground there: walkable, no higher than the step height (a steep face found here is a slope
 		// to climb only by walking, not by steps)
 		Vector3 moved = raised + forward * StepAhead;
-		if (!Physics.CapsuleCast(low + moved, high + moved, radius, -up, out RaycastHit ground, room + 0.3f, ~0, QueryTriggerInteraction.Ignore))
+		if (!Physics.CapsuleCast(low + moved, high + moved, radius, -up, out RaycastHit ground, clear + 0.3f, ~0, QueryTriggerInteraction.Ignore))
 		{
-			why = $"no ground within {room + 0.3f:F2} m below, {StepAhead} m ahead";
+			why = $"no ground within {clear + 0.3f:F2} m below, {StepAhead} m ahead";
 			return false;
 		}
 		float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
@@ -1381,7 +1400,7 @@ public class PlayerController : GravityObject
 			return false;
 		}
 
-		float rise = room - ground.distance;
+		float rise = clear - ground.distance;
 		lift = Mathf.Min(Mathf.Max(rise, 0) + StepClearance, room);
 		return true;
 	}

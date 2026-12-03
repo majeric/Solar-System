@@ -2302,6 +2302,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
     unchanged. Edit-mode pictures: Heliopause > Pictures > Space Elevator Dock (Temp/ElevatorDock). To look for: both
     openings closed, nothing to float out through. Compiled, pictured in edit mode; not played, awaiting Majeric's
     look
+  - **test-ships-door-step-lift. Walk into each shuttle up its stair: the threshold no longer stops you** [look]
+    (Majeric, 2026-12-03): Majeric (2026-12-03): "I can caught on something that I can't enter the shuttle." The step
+    log showed COL_Threshold refused as a step every time: 'a wall ahead when lifted 0.60 m: COL_Transom_Top'. The
+    step test (c009a3a8, 2026-12-01) lifted the 2 m astronaut by the whole 0.6 m step height before trying to go
+    forward, and the head met the transom of the doors (2.26 m clear on the Small Shuttle, 2.37 m on the Solarpunk
+    Shuttle), so a lip met as an edge, as from the stair, counted as a wall. PlayerController.IsStep now tries the
+    least lift first and goes up 5 cm at a time, taking the first that goes forward: for every doorway, not these two.
+    To try: on the ground, walk up the stair of the Small Shuttle and the Solarpunk Shuttle and in through the door,
+    straight and at an angle, and out again; also a Dreamcatcher doorway. If stopped, the [Step] line in the log says
+    by what. Compiled, not played: awaiting Majeric's look
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [look] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
