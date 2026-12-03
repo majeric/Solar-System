@@ -8,6 +8,9 @@
 // (CropRows.hlsl, ContouredGround.hlsl). Lit by the real lights only: no bounce or sky emission.
 //   object space: the ring body's own metres, the spin axis +y
 //   uv0.x: how far inside a bed (m); uv1: a farmed cell's field and a way's look
+// RING_OLD_FLOOR is the variant FairWeatherTerrain's chunks draw with in the dual contouring scenes, past this ground's reach,
+// so near and far ground read as one: the same colour, dapple and tints, the chart from the floor's own uv0 (s, a, h), and
+// none of its painted colours, paths or crops, nor the beds and ways it doesn't carry
 Shader "Celestial/Ring Contoured"
 {
 	Properties
@@ -124,7 +127,8 @@ Shader "Celestial/Ring Contoured"
 		{
 			float4 positionOS : POSITION;
 			float3 normalOS : NORMAL;
-			float bed : TEXCOORD0;
+			// (x: how far inside a bed; on the old floor, its chart s, a, h)
+			float3 uv0 : TEXCOORD0;
 			float4 crop : TEXCOORD1;
 		};
 
@@ -151,6 +155,7 @@ Shader "Celestial/Ring Contoured"
 			HLSLPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
+			#pragma multi_compile_local __ RING_OLD_FLOOR
 			#define _ENVIRONMENTREFLECTIONS_OFF
 			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
 			#include "Assets/Rendering/URP/UrpLit.hlsl"
@@ -183,6 +188,7 @@ Shader "Celestial/Ring Contoured"
 				float4 crop : TEXCOORD5;
 				// (a way's look is a number, not a measure: it must not pass through the looks between two vertices')
 				nointerpolation float wayLook : TEXCOORD6;
+				float3 chart : TEXCOORD7;
 			};
 
 			Varyings vert(Attributes v)
@@ -190,9 +196,17 @@ Shader "Celestial/Ring Contoured"
 				Varyings o;
 				o.vertPos = v.positionOS.xyz;
 				o.normal = v.normalOS;
-				o.bed = v.bed;
+				#ifdef RING_OLD_FLOOR
+				o.bed = 0;
+				o.crop = 0;
+				o.wayLook = 0;
+				o.chart = v.uv0;
+				#else
+				o.bed = v.uv0.x;
 				o.crop = v.crop;
 				o.wayLook = v.crop.z;
+				o.chart = 0;
+				#endif
 				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
 				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
 				o.positionCS = TransformWorldToHClip(o.positionWS);
@@ -222,10 +236,15 @@ Shader "Celestial/Ring Contoured"
 
 			half4 frag(Varyings i) : SV_Target
 			{
+				#ifdef RING_OLD_FLOOR
+				float3 chart = i.chart;
+				#else
 				RingShownClip(i.vertPos);
 				float3 chart = RingChart(i.vertPos);
+				#endif
 				float3 n = normalize(i.normal);
-				ringUp = TransformObjectToWorldDir(-normalize(float3(i.vertPos.x, 0, i.vertPos.z)));
+				float theta = chart.x / _RingChart.x;
+				ringUp = TransformObjectToWorldDir(-float3(cos(theta), 0, sin(theta)));
 				ringAxis = TransformObjectToWorldDir(float3(0, 1, 0));
 
 				TerrainInput input;
@@ -241,10 +260,12 @@ Shader "Celestial/Ring Contoured"
 				albedo *= 1 + ((dapple.b - 0.5) * 2 + (dapple2.r - 0.5)) * _GroundDapple;
 				albedo = saturate(albedo * CellTint(chart.xy));
 
+				float smoothness = _Glossiness;
+				#ifndef RING_OLD_FLOOR
 				// A field in its crop's colours and rows, then a bed and a way over it, as on Humble Abode
 				albedo = CropRows(albedo, i.crop, RingNoise(chart.xy, _NoiseRepeats), RingNoise(chart.xy, _NoiseRepeats2));
-				float smoothness = _Glossiness;
 				ContouredBedAndWay(albedo, smoothness, i.vertPos, n, i.bed, i.wayLook);
+				#endif
 				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), albedo, 0, smoothness, 0, 1, true);
 			}
 			ENDHLSL

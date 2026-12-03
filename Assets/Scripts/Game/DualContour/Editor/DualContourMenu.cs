@@ -430,6 +430,7 @@ namespace DualContour
 
 			// Buildings on their plots
 			float worstPlot = 0;
+			string worstPlotAt = "";
 			int offPlot = 0, levelled = 0, farmBuildings = 0, glassHouses = 0;
 			SortedSet<int> farmCells = new SortedSet<int>();
 			int stood = 0;
@@ -519,6 +520,12 @@ namespace DualContour
 					{
 						Vector3 point = building.at + right * (x * building.feature.size.x / 2) + building.forward * (z * building.feature.size.z / 2);
 						float off = Mathf.Abs(recipe.RadiusAt(point, scratch) - level);
+						if (off > worstPlot)
+						{
+							// (what else has a say there, so a bad foot can be told from a plot's own fault)
+							recipe.Saying(point, out int plotCount, out float plotLevel, out int railCount, out int channelCount);
+							worstPlotAt = $" at a {building.feature.kind} in cell {building.cell} ({x}, {z} of its foot): {plotCount} plots there (the nearest's level {plotLevel:F2}), {railCount} railway reaches, {channelCount} channel reaches";
+						}
 						worstPlot = Mathf.Max(worstPlot, off);
 						offPlot += off > 0.15f ? 1 : 0;
 					}
@@ -547,7 +554,7 @@ namespace DualContour
 			{
 				report.AppendLine(line);
 			}
-			report.AppendLine($"buildings: {stood}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m); {levelled} on ground that comes up to the floor, built without a foundation; {farmBuildings} farms' buildings and {glassHouses} greenhouses among them; heroes and ancient sites on pads: {(heroes.Count > 0 ? string.Join(", ", heroes) : "none")}; farms, in cells {string.Join(", ", farmCells)}");
+			report.AppendLine($"buildings: {stood}; {offPlot} foot points with the ground over 0.15 m from the plot's level (worst {worstPlot:F2} m{worstPlotAt}); {levelled} on ground that comes up to the floor, built without a foundation; {farmBuildings} farms' buildings and {glassHouses} greenhouses among them; heroes and ancient sites on pads: {(heroes.Count > 0 ? string.Join(", ", heroes) : "none")}; farms, in cells {string.Join(", ", farmCells)}");
 
 			// Crossings: each deck's two ends against the ground there, and a level crossing's middle against the ground on the bed
 			int[] kinds = new int[6];
@@ -576,6 +583,9 @@ namespace DualContour
 			// across the way there, as it was and as it is now
 			int wayStretches = 0, offWay = 0, patches = 0;
 			float worstWay = 0, fellBefore = 0, fellNow = 0, steepestNow = 0;
+			// (what has the say where a way is off: a plot, a railway, a channel, or nothing but the ways)
+			int offByPlot = 0, offByRail = 0, offByChannel = 0, offByNone = 0;
+			List<(float off, string line)> worstWays = new List<(float, string)>();
 			foreach (WayReach way in recipe.Ways)
 			{
 				// (on the sphere as it was, so Humble Abode's count is unchanged; on the ring the band)
@@ -593,16 +603,31 @@ namespace DualContour
 				Vector3 up = frame.Up(way.middle);
 				Vector3 across = Vector3.Cross(up, along.normalized);
 				float reaching = (way.halfA + way.halfB) / 2 * 0.8f;
-				float off = Mathf.Abs(recipe.RadiusAt(way.middle, scratch) - frame.Level(way.middle));
+				float ground = recipe.RadiusAt(way.middle, scratch);
+				float off = Mathf.Abs(ground - frame.Level(way.middle));
 				worstWay = Mathf.Max(worstWay, off);
 				offWay += off > 0.3f ? 1 : 0;
+				if (off > 0.3f)
+				{
+					recipe.Saying(way.middle, out int plotCount, out float plotLevel, out int railCount, out int channelCount);
+					offByPlot += plotCount > 0 ? 1 : 0;
+					offByRail += plotCount == 0 && railCount > 0 ? 1 : 0;
+					offByChannel += plotCount == 0 && railCount == 0 && channelCount > 0 ? 1 : 0;
+					offByNone += plotCount == 0 && railCount == 0 && channelCount == 0 ? 1 : 0;
+					worstWays.Add((off, $"  way at {frame.Foot(way.middle).x - here.x:F0}, {frame.Foot(way.middle).z:F0} (look {way.look}, half {way.halfA:F1}): its level {frame.Level(way.middle) - recipe.BaseRadius:F2}, the ground {ground - recipe.BaseRadius:F2}, natural {recipe.HeightAt(way.middle):F2}; {plotCount} plots (the nearest's level {plotLevel:F2}), {railCount} railway reaches, {channelCount} channel reaches"));
+				}
 				Vector3 left = way.middle + across * reaching, right = way.middle - across * reaching;
 				fellBefore += Mathf.Abs(recipe.HeightAt(left) - recipe.HeightAt(right));
 				float now = Mathf.Abs(recipe.RadiusAt(left, scratch) - recipe.RadiusAt(right, scratch));
 				fellNow += now;
 				steepestNow = Mathf.Max(steepestNow, now);
 			}
-			report.AppendLine($"ways: {wayStretches} stretches and {patches} junctions' patches in reach; {offWay} with the ground over 0.3 m from the way's level at its middle (worst {worstWay:F2} m: a plot, a channel or a railway has the say there); across a way the ground fell {fellBefore / Mathf.Max(wayStretches, 1):F2} m on average as it was, and {fellNow / Mathf.Max(wayStretches, 1):F2} m now (most {steepestNow:F2} m)");
+			report.AppendLine($"ways: {wayStretches} stretches and {patches} junctions' patches in reach; {offWay} with the ground over 0.3 m from the way's level at its middle (worst {worstWay:F2} m: a plot, a channel or a railway has the say there); across a way the ground fell {fellBefore / Mathf.Max(wayStretches, 1):F2} m on average as it was, and {fellNow / Mathf.Max(wayStretches, 1):F2} m now (most {steepestNow:F2} m); of those off, {offByPlot} with a plot by, {offByRail} a railway, {offByChannel} a channel, {offByNone} nothing but ways");
+			worstWays.Sort((p, q) => q.off.CompareTo(p.off));
+			for (int i = 0; i < Mathf.Min(5, worstWays.Count); i++)
+			{
+				report.AppendLine(worstWays[i].line);
+			}
 
 			string text = report.ToString();
 			File.WriteAllText(ReportPath, text);

@@ -52,6 +52,7 @@ namespace DualContour
 		private static readonly int CellTintsId = Shader.PropertyToID("_CellTints");
 		private static readonly int CellTintGridId = Shader.PropertyToID("_CellTintGrid");
 		private static readonly int RingShownId = Shader.PropertyToID("_RingShown");
+		private const string OldFloorKeyword = "RING_OLD_FLOOR";
 
 		/// Buildings and plots are read this far past Reach (m), so a plot's easing never arrives under ground already made
 		private const float PlanPast = 120;
@@ -200,6 +201,11 @@ namespace DualContour
 		/// The ring's cells' ground tints (RingGroundTints), worked out as the world loads, and their texture
 		private RingGroundTints tints;
 		private Texture2D tintTexture;
+
+		/// The ring's old floor drawn in this ground's look past its reach (Celestial/Ring Contoured, RING_OLD_FLOOR), and each
+		/// of its renderers' own material, given back when this world goes
+		private Material floorMaterial;
+		private readonly Dictionary<Renderer, Material> floorMaterials = new Dictionary<Renderer, Material>();
 		private GroundMesher mesher;
 		private Transform ground, waters, solids;
 		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new Dictionary<Vector3Int, GroundChunk>();
@@ -678,6 +684,11 @@ namespace DualContour
 						groundMaterial.SetTexture(CellTintsId, tintTexture);
 						groundMaterial.SetVector(CellTintGridId, new Vector4(tints.Length, tints.HalfWidth, tints.Along, tints.Across));
 					}
+					// (the old floor past the reach in the same look, none of it clipped)
+					floorMaterial = new Material(groundMaterial) { name = "Old Floor in the Contoured Look", hideFlags = HideFlags.DontSave };
+					floorMaterial.EnableKeyword(OldFloorKeyword);
+					floorMaterial.SetVector(RingShownId, Vector4.zero);
+					DressFloor();
 				}
 				foreach (string colour in new[] { "_BedBrown", "_BedGrey" })
 				{
@@ -1239,6 +1250,23 @@ namespace DualContour
 			}
 		}
 
+		/// Every renderer of the ring's old floor drawn with floorMaterial, its own kept to give back
+		private void DressFloor()
+		{
+			if (!floorMaterial || !terrain)
+			{
+				return;
+			}
+			foreach (MeshRenderer drawn in terrain.GetComponentsInChildren<MeshRenderer>(true))
+			{
+				if (drawn.sharedMaterial != floorMaterial)
+				{
+					floorMaterials[drawn] = drawn.sharedMaterial;
+					drawn.sharedMaterial = floorMaterial;
+				}
+			}
+		}
+
 		/// The old floor's chunks this world's ground covers whole with the view at s (m along the ring) and a reach: those lying
 		/// wholly within the reach less one chunk, along the ring
 		public static HashSet<int> FloorCovered(FairWeather.RingStrip space, float s, float reach)
@@ -1264,6 +1292,8 @@ namespace DualContour
 		{
 			FairWeather.RingStrip space = ((StripFrame)recipe.Frame).Space;
 			HashSet<int> covered = FloorCovered(space, applied.centre.x, Reach);
+			// (any of its chunks made again since drawn in the new look too)
+			DressFloor();
 			// (and this ground drawn only over the chunks stood down: a run of them, from the first's start to the last's end)
 			if (groundMaterial)
 			{
@@ -2428,6 +2458,19 @@ namespace DualContour
 			{
 				Destroy(tintTexture);
 				tintTexture = null;
+			}
+			foreach (KeyValuePair<Renderer, Material> own in floorMaterials)
+			{
+				if (own.Key)
+				{
+					own.Key.sharedMaterial = own.Value;
+				}
+			}
+			floorMaterials.Clear();
+			if (floorMaterial)
+			{
+				Destroy(floorMaterial);
+				floorMaterial = null;
 			}
 			tiles = null;
 			lakesDrawn.Clear();

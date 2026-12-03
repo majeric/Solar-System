@@ -496,6 +496,33 @@ namespace DualContour
 			}
 		}
 
+		/// What else may have a say in the ground at a point (for the dry run): how many plots, railway reaches and channel
+		/// reaches are listed for its box, and the level of the plot whose middle is nearest (NaN: none)
+		public void Saying(Vector3 point, out int plotCount, out float plotLevel, out int railCount, out int channelCount)
+		{
+			Vector3Int box = Box(point);
+			plotsByBox.TryGetValue(box, out List<int> near);
+			railsByBox.TryGetValue(box, out List<int> railing);
+			channelsByBox.TryGetValue(box, out List<int> carving);
+			plotCount = near?.Count ?? 0;
+			railCount = railing?.Count ?? 0;
+			channelCount = carving?.Count ?? 0;
+			plotLevel = float.NaN;
+			float nearest = float.PositiveInfinity;
+			if (near != null)
+			{
+				foreach (int index in near)
+				{
+					float away = (plots[index].centre - point).sqrMagnitude;
+					if (away < nearest)
+					{
+						nearest = away;
+						plotLevel = Frame.Level(plots[index].centre) - BaseRadius;
+					}
+				}
+			}
+		}
+
 		/// The lattice box a point is in
 		public Vector3Int Box(Vector3 point)
 		{
