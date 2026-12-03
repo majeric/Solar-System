@@ -612,6 +612,27 @@ public class PlayerController : GravityObject
 			}
 		}
 
+		// In a ship held at the airlock of a station that falls freely (Fair Weather's hub, the Ark: no pull at the port),
+		// or in the collar between them: the ship falls with the station, so there is no weight aboard and the astronaut
+		// floats, falling with it too, as in the dock beyond the airlock. Without this, down was the strongest pull, the
+		// sun's, which at Fair Weather's dock is out along the axis: the astronaut leaving the seat was stood feet to the
+		// shuttle's nose and pressed against it, falling a quarter faster than the station (Majeric, 2026-12-02: "after
+		// docking at fairweather, you can be flung out of the small shuttle through it's nose")
+		IDockStation dockedAt = !ark && !hub ? WeightlessDock() : null;
+		if (dockedAt != null)
+		{
+			Vector3 stationFall = NBodySimulation.CalculateAcceleration(dockedAt.Body.Position, dockedAt.Body);
+			Vector3 fall = stationFall - pull;
+			_rb.AddForce(fall, ForceMode.Acceleration);
+			applied += fall;
+			_pull = stationFall;
+			_referenceBody = dockedAt.Body;
+			_arkFrame = dockedAt as IRotatingFrame;
+			arkWeightless = true;
+			gravityOfNearestBody = -(_vehicle.rotation * Vector3.up);
+			nearestSurfaceDst = float.MaxValue;
+		}
+
 		// The height over the real ground, not the body's base radius: a moon's hills and crater rims stand well above it,
 		// and standing among them read as floating free, never turned upright (Majeric, 2026-10-03: "I think I'm upside
 		// down", on Constant Companion)
@@ -1607,6 +1628,25 @@ public class PlayerController : GravityObject
 	// The ship's felt acceleration (its own minus gravity's), smoothed, and its velocity last step
 	private Vector3 _shipFelt, _shipVelocityBefore;
 	private bool _shipFeltValid, _shipFreeFall;
+
+	/// A pull at a station's port below this is none at all: the station falls freely (m/s^2)
+	private const float NoDockPull = 0.2f;
+
+	/// The station whose airlock holds the ship the astronaut is in (its cabin, or the collar to the port), if that
+	/// station falls freely: no pull at its port, so nothing aboard the held ship has weight
+	private IDockStation WeightlessDock()
+	{
+		if (!_vehicle || !_vehicle.TryGetComponent(out Ship ship) || !ship.IsAnchored)
+		{
+			return null;
+		}
+		if (ship.ParkedOn is not IDockStation station || !station.Body || Mathf.Abs(station.DockPull) > NoDockPull)
+		{
+			return null;
+		}
+		bool aboard = CabinShare < 1 || station.Port && station.Port.Contains(_rb.position);
+		return aboard ? station : null;
+	}
 
 	private bool InFreeFallingCabin(Vector3 down)
 	{
