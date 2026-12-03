@@ -1996,6 +1996,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Walk out of the terminal through the passage and the doorway in the ring's -y wall onto the ground. 4) Ride back
     up. Look for: seams between the despun corridor and spinning tube, the car or player jittering, doors not opening,
     falling through floors, the old hub mesh showing. Awaiting Majeric's look.
+  - **test-fw-tram-car-look. Fair Weather's new tram car: look at it and ride it** [look] (Majeric, 2026-12-02):
+    Majeric (2026-12-02): "The tram on fairweather is primitive. The windows aren't transparent. They need updating.
+    Given a futuristic solarpunk look." The car is rebuilt (FairWeather.MonorailCarKit): a white body with a rounded
+    belly, an arched roof with solar panels, see-through glass from waist to head height all round and a bowed glass
+    nose at each end, cyan stripes under the eaves and along the skirt, cyan handrails by the doors, benches under the
+    windows, ceiling lamps with real lights (lit within 120 m of the camera). Its colliders are the old car's, so
+    riding should be unchanged. Edit-mode pictures: Heliopause > Pictures > Fair Weather Tram Car (Temp/MonorailCar).
+    To look for: seeing through the windows from inside and outside, the look against the stations and platforms (does
+    the body clear the platform edge), stepping in and out, the ride. Compiled, pictured in edit mode; not played,
+    awaiting Majeric's look
 
 - *Tools, tests and housekeeping:* **To test: debugging** (Majeric, 2026-10-31): Things the debugging session wants
   Majeric to test. Each sub-item says what to do and what to look for.
@@ -2274,6 +2284,24 @@ top. Order is by priority (the user can move anything up). Done items move to th
     steps you onto it; walking off an edge (out on a hull) carries you round it; Space pushes off; M lets go and you
     drift; no hold on a planet's ground, on the ring's floor or on asteroids; standing still on a turning part (the
     Ark's hub wall, Fair Weather's lobby) you stay put. Compiled, not played: awaiting Majeric's look
+  - **test-ships-hub-dock-float. Docked at Fair Weather's hub: stand up in the Small Shuttle without being flung**
+    [look] (Majeric, 2026-12-02): Majeric (2026-12-02): "after docking at fairweather, you can be flung out of the
+    small shuttle through it's nose." Cause, found by reading and not reproduced: a ship held at an airlock counted as
+    ground with weight, so down became the strongest pull, the sun's, which at the hub's sunward dock points out along
+    the axis; the astronaut leaving the seat was stood feet to the nose and pressed against it. Now, in a ship held at
+    a station that falls freely (Fair Weather's hub, the Ark), the astronaut floats in the cabin and the collar and
+    falls with the station (PlayerController.WeightlessDock, commit fa595a7b). To try: dock the Small Shuttle at Fair
+    Weather's hub, leave the seat (you should float, staying put), go out through the iris and the collar into the
+    dock's corridor and back. The same at the Ark. At the space elevator's dock you should still stand, as before. If
+    the fling comes back, say which seat and whether you were moving. Compiled; not played, awaiting Majeric's look
+  - **test-ships-elevator-dock-glass. The space elevator's dock: glass in the two doorways** [look] (Majeric,
+    2026-12-02): Majeric (2026-12-02): "The space dock of the space elevator has two holes in the wall. Please put
+    glass in them." The top station's east and west doorways (which opened onto a 30 cm ledge and space) are now panes
+    of the house's glass from floor to the door's head, solid like the wall's other panels
+    (SpaceElevator.BuildStation); the north doorway into the airlock and the base station's two doorways are
+    unchanged. Edit-mode pictures: Heliopause > Pictures > Space Elevator Dock (Temp/ElevatorDock). To look for: both
+    openings closed, nothing to float out through. Compiled, pictured in edit mode; not played, awaiting Majeric's
+    look
 
 - *Performance:* **Colliders near the player only: stopped, needs a design** [look] (Majeric, 2026-11-01): Majeric,
   2026-11-01, research item 5. Not built. Lanes, walls and rivers already exist only within 300 m of the camera, so
