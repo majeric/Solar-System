@@ -4392,7 +4392,15 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   0.024 m overhead' and the door's upper frame 2.2 m over the feet; then many 'not grounded: steps aren't tried'
   against COL_DoorFrame_1/2, COL_Transom_T and Hull (1)/(3) about 2 m over the feet. The astronaut's capsule is 2.00
   m; the jalopy's door is 2.13 m clear at its middle and 2.10 m at 0.3 m off it, over a 6 cm sill (the shuttles' doors
-  2.26 and 2.37 m). Put to Majeric: a shorter capsule.
+  2.26 and 2.37 m). Put to Majeric: a shorter capsule. 2026-12-03, reproduced in one play session (3.5 min,
+  DualContourSolarSystem; Majeric allowed it): the jalopy stood at Dreamcatcher's port by AirlockPort.TryGetShipPose
+  and taken by its Capture (by reflection), the astronaut stood in the cabin at ship (0, 0.6, -1.9) facing aft and
+  walked by PlayerController.scriptedWalk. They stop every time with the feet at ship (0.25, 0.54, -2.965), 0.3 m
+  short of the door's plane, having drifted 0.25 m to one side; their speed across the ship swings between -1.7 and
+  +1.7 m/s while the place doesn't change; mode ground; and no [Step] line is logged, so the step test is not what
+  refuses. Dreamcatcher's frame moves at 269 m/s. The same walk passes on the still ship in the Door Check. Not yet
+  known: which contacts hold the capsule (contacts whose normal points down are skipped as ceiling edges and never
+  logged). Next: the same session again with every contact of the stopped capsule logged in the ship's frame.
 
 ### Multiplayer
 
