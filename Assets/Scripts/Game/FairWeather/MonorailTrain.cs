@@ -9,7 +9,7 @@ namespace FairWeather
 	/// every train keeps its timetable; with the stations evenly spaced and a train per station, every train stands at
 	/// a station at the same moment.
 	///
-	/// The cars are rideable: each is a kinematic rigidbody (a hollow car with doors on both sides, level with the
+	/// The cars are rideable: each is a kinematic rigidbody (MonorailCarKit's car, a doorway on each side, level with the
 	/// platforms) moved each physics step to where the ring will be at the end of the step, as the ring itself is, so
 	/// a passenger is carried by friction like anyone standing on the floor. They run after the bodies and the
 	/// habitat and before the astronaut (execution order), so a passenger's controller sees this step's motion of the
@@ -22,6 +22,7 @@ namespace FairWeather
 		public GroundSpace Space { get; set; } = GroundSpace.Ring;
 
 		public TextAsset networks;
+		[Tooltip("No longer drawn: the cars make their own materials (MonorailCarKit). Kept for the prefab and its set-up")]
 		public Material material;
 		[Tooltip("Trains on the loop: 0 for one per station")]
 		public int trains;
@@ -35,11 +36,15 @@ namespace FairWeather
 		[Tooltip("The cars' layer: the ring's (walkable)")]
 		public int layer = 10;
 
+		/// How far from the camera a car's lamps are lit (m)
+		private const float LampReach = 120;
+
 		private readonly List<float> _stops = new();
 		private readonly List<(float from, float distance, float travel)> _legs = new();
 		private readonly List<MonorailCar> _cars = new();
 		private float _cycle;
-		private Mesh _mesh;
+		private MonorailCarKit.Parts _parts;
+		private readonly List<Light> _lamps = new();
 		private SpinHabitat _habitat;
 
 		private void Start()
@@ -72,13 +77,13 @@ namespace FairWeather
 			{
 				trains = _stops.Count;
 			}
-			_mesh = CarMesh();
+			_parts = MonorailCarKit.Make(carLength);
 			EndlessManager endless = FindAnyObjectByType<EndlessManager>();
 			for (int t = 0; t < trains; t++)
 			{
 				for (int c = 0; c < cars; c++)
 				{
-					MonorailCar car = BuildCar($"Monorail train {t + 1} car {c + 1}");
+					MonorailCar car = MonorailCarKit.Build($"Monorail train {t + 1} car {c + 1}", layer, _parts, _lamps);
 					car.train = t;
 					car.index = c;
 					car.Ring = _habitat.Body;
@@ -103,9 +108,21 @@ namespace FairWeather
 				}
 			}
 
-			if (_mesh)
+			_parts?.Destroy(false);
+		}
+
+		/// A car's lamps are lit within LampReach of the camera
+		private void LateUpdate()
+		{
+			Camera eye = Camera.main;
+			if (!eye)
 			{
-				Destroy(_mesh);
+				return;
+			}
+			Vector3 from = eye.transform.position;
+			foreach (Light lamp in _lamps)
+			{
+				LampFade.Switch(lamp, lamp && (lamp.transform.position - from).sqrMagnitude < LampReach * LampReach);
 			}
 		}
 
@@ -184,84 +201,6 @@ namespace FairWeather
 			}
 
 			return _stops[0];
-		}
-
-		// ---------------------------------------------------------------------------------------------------------
-		// The car: hollow, with a door on each side in the middle, its floor level with the platforms
-
-		private const float Width = 2.9f;
-		private const float Height = 2.5f;
-		private const float Door = 1.1f;
-
-		private MonorailCar BuildCar(string name)
-		{
-			GameObject go = new GameObject(name) { layer = layer };
-			go.AddComponent<MeshFilter>().sharedMesh = _mesh;
-			go.AddComponent<MeshRenderer>().sharedMaterial = material;
-			Rigidbody rb = go.AddComponent<Rigidbody>();
-			rb.isKinematic = true;
-			rb.interpolation = RigidbodyInterpolation.Interpolate;
-			rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-			float half = carLength / 2;
-			void Box(Vector3 centre, Vector3 size)
-			{
-				BoxCollider box = go.AddComponent<BoxCollider>();
-				box.center = centre;
-				box.size = size;
-			}
-
-			Box(new Vector3(0, -0.15f, 0), new Vector3(Width, 0.3f, carLength));                 // floor
-			Box(new Vector3(0, Height + 0.15f, 0), new Vector3(Width, 0.3f, carLength));         // roof
-			foreach (int side in new[] { -1, 1 })
-			{
-				float x = side * (Width / 2 - 0.05f);
-				float length = half - Door;
-				Box(new Vector3(x, Height / 2, -(Door + length / 2)), new Vector3(0.1f, Height, length));
-				Box(new Vector3(x, Height / 2, Door + length / 2), new Vector3(0.1f, Height, length));
-				Box(new Vector3(0, Height / 2, side * (half - 0.05f)), new Vector3(Width, Height, 0.1f));   // ends
-			}
-
-			MonorailCar car = go.AddComponent<MonorailCar>();
-			car.Body = rb;
-			return car;
-		}
-
-		private Mesh CarMesh()
-		{
-			MeshKit kit = new MeshKit(Space);
-			float half = carLength / 2;
-			Color white = new Color(0.95f, 0.95f, 0.93f);
-			Color glass = new Color(0.35f, 0.55f, 0.75f, 0);
-			Color seat = new Color(0.30f, 0.72f, 0.82f);
-			Color dark = new Color(0.30f, 0.32f, 0.35f);
-			Vector3 right = Vector3.right;
-			Vector3 up = Vector3.up;
-			Vector3 forward = Vector3.forward;
-			void Box(Vector3 c, Vector3 size, Color colour, float lit = 1) => kit.Box(c, right * size.x / 2, up * size.y / 2, forward * size.z / 2, colour, true, lit);
-
-			Box(new Vector3(0, -0.15f, 0), new Vector3(Width, 0.3f, carLength), white);                 // floor
-			Box(new Vector3(0, -0.8f, 0), new Vector3(2.0f, 1.0f, carLength - 2), dark);               // bogie skirt round the beam
-			Box(new Vector3(0, Height + 0.2f, 0), new Vector3(Width + 0.1f, 0.4f, carLength + 0.2f), white);   // roof
-			Box(new Vector3(0, Height - 0.02f, 0), new Vector3(1.2f, 0.04f, carLength - 1), TownGrammar.Lantern, 0);   // ceiling light
-			foreach (int side in new[] { -1, 1 })
-			{
-				float x = side * (Width / 2 - 0.05f);
-				float length = half - Door;
-				foreach (float z in new[] { -(Door + length / 2), Door + length / 2 })
-				{
-					Box(new Vector3(x, 0.45f, z), new Vector3(0.1f, 0.9f, length), white);
-					Box(new Vector3(x, 1.45f, z), new Vector3(0.08f, 1.1f, length), glass);
-					Box(new Vector3(x, 2.25f, z), new Vector3(0.1f, 0.5f, length), white);
-					Box(new Vector3(side * (Width / 2 - 0.45f), 0.25f, z), new Vector3(0.7f, 0.5f, length - 0.6f), seat);   // benches
-				}
-
-				Box(new Vector3(0, 0.45f, side * (half - 0.05f)), new Vector3(Width, 0.9f, 0.1f), white);
-				Box(new Vector3(0, 1.45f, side * (half - 0.05f)), new Vector3(Width, 1.1f, 0.08f), glass);
-				Box(new Vector3(0, 2.25f, side * (half - 0.05f)), new Vector3(Width, 0.5f, 0.1f), white);
-				Box(new Vector3(side * (Width / 2 + 0.02f), 2.45f, 0), new Vector3(0.04f, 0.08f, carLength), TownGrammar.Accent);
-			}
-
-			return kit.ToMesh("Monorail car");
 		}
 	}
 
