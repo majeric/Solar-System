@@ -464,7 +464,9 @@ public static class SolarpunkShuttleBuilder
 	/// The hull as a shell you walk inside: slab by slab along its length, rays out from the cabin's middle find the
 	/// inside and outside of the skin, and a floor, a roof and two walls fill the skin's thickness. Where the rays leave
 	/// the hull (the nose's tip) the slab is one solid box. The floor stands at the cabin floor, or higher where the
-	/// cockpit's console or the skin itself rises above it
+	/// cockpit's console or the skin itself rises above it. A hollow first slab gets a plate across its front
+	private const float NosePlate = 0.1f;
+
 	private static List<(string, Vector3, Vector3)> HullBoxes(Piece hull, Piece hatch, Piece cockpit, float floor, float end)
 	{
 		List<(string, Vector3, Vector3)> boxes = new List<(string, Vector3, Vector3)>();
@@ -504,6 +506,16 @@ public static class SolarpunkShuttleBuilder
 			float level = Mathf.Max(hullFloor, floor);
 			float top = Mathf.Max(hullFloor, Mathf.Max(FloorNear(hatch, new Vector3(1, axis, zc), level), FloorNear(cockpit, new Vector3(1, axis, zc), level)));
 			float roof = axis + inUp;
+			if (boxes.Count == 0)
+			{
+				// The first slab is hollow: the hull's nose is shorter than a slab, so nothing solid stands ahead of the cabin
+				// and its front was open, 1.4 m wide on the Small Shuttle (Majeric, 2026-12-02: "you can be flung out of
+				// the small shuttle through it's nose"). A plate across it, at the skin ahead where a ray finds it
+				bool ahead = Skin(hull, at, Vector3.back, out float inAhead, out float outAhead);
+				float back = ahead ? Mathf.Min(zc - inAhead, z1 - 0.1f) : z0 + NosePlate;
+				float front = Mathf.Min(ahead ? Mathf.Max(zc - outAhead, z0) : z0, back - NosePlate);
+				boxes.Add(("COL_Nose", new Vector3(0, (bottom + axis + outUp) / 2, (front + back) / 2), new Vector3(outX * 2, axis + outUp - bottom, back - front)));
+			}
 			boxes.Add(($"COL_Floor_{n}", new Vector3(0, (bottom + top) / 2, zc), new Vector3(inX * 2, top - bottom, depth)));
 			boxes.Add(($"COL_Roof_{n}", new Vector3(0, (roof + axis + outUp) / 2, zc), new Vector3(inX * 2, axis + outUp - roof, depth)));
 			foreach (float side in new[] { -1f, 1f })
