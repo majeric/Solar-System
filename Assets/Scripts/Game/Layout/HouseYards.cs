@@ -209,7 +209,7 @@ namespace Layout
 		/// other cell
 		internal static FarmPlan Ground(CellPlan plan)
 		{
-			if (plan.surface != SphereSurface.Instance || plan.plots.Count == 0 || TownPlanner.KindOf(plan.settlement) != SettlementKind.Village)
+			if (plan.plots.Count == 0 || TownPlanner.KindOf(plan.surface, plan.settlement) != SettlementKind.Village)
 			{
 				return null;
 			}

@@ -79,10 +79,6 @@ namespace Layout
 			CellRole[] roles = new CellRole[cells.Count];
 			squareOf = new int[cells.Count];
 			System.Array.Fill(squareOf, -1);
-			if (!(cells.Surface is SphereSurface))
-			{
-				return roles;
-			}
 			for (int s = 0; s < settlements.Places.Length; s++)
 			{
 				if (settlements.Places[s].kind is SettlementKind.City or SettlementKind.Capital)

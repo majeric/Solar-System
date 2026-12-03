@@ -86,10 +86,13 @@ namespace Layout
 	{
 		public static readonly ExhibitKind[] Kinds =
 		{
-			new ExhibitKind(ClimateBand.Temperate, 0.6f, ExhibitWork.Gardened, LandUse.Gardens),
+			// (the garden terraces round each city are worked as market gardens, and the rice and tea as fields in their climates' crops:
+			// the shared planner lays out fields, with their greenhouses and house orchards, and neither gardens nor terraces yet, which
+			// left these cells bare. Majeric, 2026-12-03, of the ring: "no missing cells")
+			new ExhibitKind(ClimateBand.Temperate, 0.6f, ExhibitWork.Gardened, LandUse.Fields),
 			new ExhibitKind(ClimateBand.Temperate, 0.5f, ExhibitWork.Farmed, LandUse.Orchards),
-			new ExhibitKind(ClimateBand.Tropical, 0.8f, ExhibitWork.Farmed, LandUse.Terraces),
-			new ExhibitKind(ClimateBand.Warm, 0.7f, ExhibitWork.Farmed, LandUse.Terraces),
+			new ExhibitKind(ClimateBand.Tropical, 0.8f, ExhibitWork.Farmed, LandUse.Fields),
+			new ExhibitKind(ClimateBand.Warm, 0.7f, ExhibitWork.Farmed, LandUse.Fields),
 			new ExhibitKind(ClimateBand.Warm, 0.4f, ExhibitWork.Farmed, LandUse.Orchards),
 			new ExhibitKind(ClimateBand.Temperate, 0.7f, ExhibitWork.Open, LandUse.Pasture),
 			new ExhibitKind(ClimateBand.Warm, 0.2f, ExhibitWork.Open, LandUse.Pasture),

@@ -2009,7 +2009,7 @@ namespace Layout
 		}
 
 		/// A cell's province, for its kerbs' stone: none on the ring
-		internal static string ProvinceOf(CellPlan plan) => plan.surface == SphereSurface.Instance ? Heliopause.GeometryNodes.Provinces.Of(plan.region, plan.seed.normalized) : null;
+		internal static string ProvinceOf(CellPlan plan) => plan.surface == SphereSurface.Instance ? Heliopause.GeometryNodes.Provinces.Of(plan.region, plan.seed.normalized) : Heliopause.GeometryNodes.Provinces.OfRing(plan.region);
 
 		/// A tile's look where it meets ways other than lanes, or lies as a ford: the values its graph is built with, and the
 		/// key its bake is filed under (Ada3DBaked; Ada3DVariants lists the looks the worlds place by it). Null for a plain tile

@@ -322,6 +322,12 @@ cyan railings were set aside on 2026-11-03.
 - **Surface only.** "Keep the land and lakes for fairweather. Just the surface landscaping" (2026-10-31). Live.
 - **Layout.** 8 regions, one per tram stop; settlements of 16, 6 and 2 cells; no new tram halts; the river, its walk and
   the tram are exclusive zones (2026-10-31 to 11-01). Live.
+- **Landscaped by Humble Abode's system, every cell populated.** "do the landscaping for Fairweather using the same system", "All
+  the cells populated" (2026-12-03). Live, awaiting Majeric's audit. Claude's choices, for that audit: each region built in a
+  province's family (Ivybridge Saltmere, Sedgegate Wintermarch, Valemouth Appleforth, Sorrel Dryfield, Linford Carrowmoor,
+  Langfield Thwaite, Wrenstead Appleforth, Falfield Carrowmoor; the cities in the three families that have city buildings);
+  the garden terraces, rice terraces and tea hills worked as fields (the planner lays out neither gardens nor terraces yet);
+  the massifs' crags planted as alpine gardens; a city's towers half the planet's height.
 - **Varied land.** "Cities should be separated by forests and lakes and maybe even a mountain or two" (2026-09-27). Live.
 - **No roads**, paths only; keep the lamp posts' layout (2026-09-27). Live.
 

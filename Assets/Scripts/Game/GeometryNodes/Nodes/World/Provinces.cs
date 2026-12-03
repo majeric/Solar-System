@@ -16,6 +16,15 @@ namespace Heliopause.GeometryNodes
 		/// The six, in a fixed order, for storing a province as a number
 		public static readonly string[] Names = { "Dryfield", "Saltmere", "Thwaite", "Carrowmoor", "Appleforth", "Wintermarch" };
 
+		/// Fair Weather's regions' provinces, a region to a tram stop in the order round the ring (Ivybridge, Sedgegate, Valemouth,
+		/// Sorrel, Linford, Langfield, Wrenstead, Falfield). The ring's builders chose its country to be representative, and its
+		/// building likewise: each region is built in one of the planet's provinces' families, the four cities in those whose cities
+		/// have a family of their own, no two neighbours alike (Majeric, 2026-12-03: the ring landscaped by Humble Abode's system)
+		public static readonly string[] Ring = { "Saltmere", "Wintermarch", "Appleforth", "Dryfield", "Carrowmoor", "Thwaite", "Appleforth", "Carrowmoor" };
+
+		/// A place on the ring's province from its region; null for the river's row and the caps
+		public static string OfRing(int region) => region >= 0 && region < Ring.Length ? Ring[region] : null;
+
 		/// A place's province from its region and its direction from the planet's centre (a cell plan's seed); null for the ice caps
 		/// and the open sea
 		public static string Of(int region, Vector3 direction)

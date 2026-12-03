@@ -255,7 +255,7 @@ namespace Layout
 			{
 				int cell = entry.Key;
 				CellPlan plan = pack.Read(cell);
-				Color32 stone = Heliopause.GeometryNodes.PathStyle.Stone(surface == SphereSurface.Instance ? Heliopause.GeometryNodes.Provinces.Of(plan.region, plan.seed.normalized) : null);
+				Color32 stone = Heliopause.GeometryNodes.PathStyle.Stone(LayoutEdges.ProvinceOf(plan));
 				foreach (CellPiece piece in plan.pieces)
 				{
 					if (!WorldCorridors.IsRailway(piece.kind) || piece.track == null || piece.editHeight == null)

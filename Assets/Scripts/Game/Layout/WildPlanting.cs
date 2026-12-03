@@ -69,6 +69,14 @@ namespace Layout
 			[Cover.Fell] = (new[] { Scatter(FellGrass, 3, 0.35f), Drifts(Scree, 1.6f, 0.45f, 2, 4, 4, 8), Scatter(Boulder, 16, 0.3f) }, 0),
 		};
 
+		/// Fair Weather's alpine gardens, on its massifs' crags (StripExhibits' AlpineGarden; Majeric, 2026-12-03, of the ring: "All the
+		/// cells populated"): cushions of moss and lichen, fell grass, heather in a few drifts, scree and the odd boulder
+		private static readonly (Layer[] layers, float trees) AlpineGarden = (new[]
+		{
+			Scatter(FellGrass, 3.5f, 0.3f), Drifts(Heather, 1.8f, 0.5f, 1, 3, 3, 7), Scatter(Moss, 6, 0.3f), Scatter(Lichen, 7, 0.3f), Drifts(Scree, 1.6f, 0.45f, 1, 3, 3, 6),
+			Scatter(Boulder, 18, 0.3f),
+		}, 0);
+
 		/// The share of a savanna's tree places kept, and the lone tree's species (LaneSides.Species: the Landscape's acacia)
 		private const float TreeShare = 0.3f;
 		private const byte Acacia = 0;
@@ -134,7 +142,12 @@ namespace Layout
 		{
 			if (!Recipes.TryGetValue(plan.cover, out (Layer[] layers, float trees) recipe))
 			{
-				return;
+				// (the ring's two massifs are its alpine gardens, an exhibit as its other country is: their crags planted)
+				if (plan.cover != Cover.Crag || plan.surface == SphereSurface.Instance)
+				{
+					return;
+				}
+				recipe = AlpineGarden;
 			}
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
 			System.Func<Vector2, bool> band = WoodSeeding.WoodBand(plan, reader);

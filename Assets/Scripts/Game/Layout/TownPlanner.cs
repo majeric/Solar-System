@@ -18,20 +18,23 @@ namespace Layout
 		/// "Build every settlement"), each by its kind: a village its earth houses, a town and a city their province's own buildings
 		/// (CityComposer). Before that only the pilots were: village 64, city 8 and towns 27 and 28. The kinds are read from the
 		/// settlements saved beside the cells, once, and again when they are saved again
-		private static (System.DateTime written, SettlementKind[] kinds) kindsRead;
+		private static readonly Dictionary<string, (System.DateTime written, SettlementKind[] kinds)> KindsRead = new Dictionary<string, (System.DateTime, SettlementKind[])>();
 		private static readonly object KindsLock = new object();
 
-		/// What a settlement of the planet is, or null where it isn't known (no settlements saved, or no such settlement)
-		internal static SettlementKind? KindOf(int settlement)
+		/// What a settlement of a world is (the planet's, or the ring's since Majeric's "do the landscaping for Fairweather using the
+		/// same system", 2026-12-03), or null where it isn't known (no settlements saved, or no such settlement)
+		public static SettlementKind? KindOf(ISurface surface, int settlement)
 		{
 			if (settlement < 0)
 			{
 				return null;
 			}
-			string path = GameAssets.Data("Assets/Generated/Layout/Humble Abode Settlements.bytes");
+			string body = surface == SphereSurface.Instance ? "Humble Abode" : "Fair Weather";
+			string path = GameAssets.Data($"Assets/Generated/Layout/{body} Settlements.bytes");
 			lock (KindsLock)
 			{
 				System.DateTime written = System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path) : default;
+				KindsRead.TryGetValue(body, out (System.DateTime written, SettlementKind[] kinds) kindsRead);
 				if (kindsRead.kinds == null || kindsRead.written != written)
 				{
 					SettlementKind[] kinds = new SettlementKind[0];
@@ -45,6 +48,7 @@ namespace Layout
 						}
 					}
 					kindsRead = (written, kinds);
+					KindsRead[body] = kindsRead;
 				}
 				return settlement < kindsRead.kinds.Length ? kindsRead.kinds[settlement] : (SettlementKind?)null;
 			}
@@ -68,11 +72,11 @@ namespace Layout
 				RecipeTowns.Gather(plan);
 				return;
 			}
-			SettlementKind? kind = plan.surface == SphereSurface.Instance ? KindOf(plan.settlement) : null;
+			SettlementKind? kind = KindOf(plan.surface, plan.settlement);
 			if (kind == SettlementKind.Village)
 			{
 				// (a village laid out by role, its lane through it: CityRoles; its station's cell, and the ring's, as before)
-				if (plan.surface == SphereSurface.Instance && CityRoles.Of(plan.surface, plan.cell) == CellRole.Village)
+				if (CityRoles.Of(plan.surface, plan.cell) == CellRole.Village)
 				{
 					Lane(plan);
 				}
@@ -83,13 +87,13 @@ namespace Layout
 				return;
 			}
 			// (a town laid out by role: CityRoles.Town)
-			if (kind == SettlementKind.Town && plan.surface == SphereSurface.Instance && Structured(plan))
+			if (kind == SettlementKind.Town && Structured(plan))
 			{
 				return;
 			}
 			// (a city laid out by role, every city and the capital since Majeric's "roll out to all cities", 2026-11-06: CityRoles,
 			// CityPlanner; a cell without a role goes on below)
-			if (plan.surface == SphereSurface.Instance && CityPlanner.Gather(plan))
+			if (CityPlanner.Gather(plan))
 			{
 				return;
 			}
@@ -99,7 +103,7 @@ namespace Layout
 				return;
 			}
 			// (a settlement's hero among a few of its houses, where nothing else is built yet: Heroes)
-			if (plan.surface == SphereSurface.Instance && Heroes.Place(plan, out Heroes.Placed hero) && WorldSpecialPlaces.IsHero(hero.kind))
+			if (Heroes.Place(plan, out Heroes.Placed hero) && WorldSpecialPlaces.IsHero(hero.kind))
 			{
 				Village(plan, hero.at, Heroes.CoreReach);
 				return;
@@ -108,7 +112,7 @@ namespace Layout
 			{
 				return;
 			}
-			List<int> forms = TownForms.Of(Provinces.Of(plan.region, plan.seed.normalized));
+			List<int> forms = TownForms.Of(LayoutEdges.ProvinceOf(plan));
 			for (int p = 0; p < plan.plots.Count && forms.Count > 0; p++)
 			{
 				CellPlot plot = plan.plots[p];
@@ -132,7 +136,7 @@ namespace Layout
 		/// province and the cell's climate go with it for the composer
 		private static void Village(CellPlan plan, Vector2 near, float reach)
 		{
-			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			string province = LayoutEdges.ProvinceOf(plan);
 			int index = System.Array.IndexOf(Provinces.Names, province);
 			if (index < 0)
 			{
@@ -210,7 +214,7 @@ namespace Layout
 		/// fenced round, a gate's gap in its front; the green left open for the hero (Heroes)
 		private static void Lane(CellPlan plan)
 		{
-			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			string province = LayoutEdges.ProvinceOf(plan);
 			int index = System.Array.IndexOf(Provinces.Names, province);
 			if (index < 0)
 			{
@@ -303,7 +307,7 @@ namespace Layout
 			{
 				return CityPlanner.Gather(plan);
 			}
-			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			string province = LayoutEdges.ProvinceOf(plan);
 			int index = System.Array.IndexOf(Provinces.Names, province);
 			if (index < 0)
 			{
@@ -330,7 +334,8 @@ namespace Layout
 				// (a long shallow plot, or a slanted one, holds no share of its own bounds: a house at its least size then, so the
 				// blocks by the square aren't half lawn)
 				bool smallest = false;
-				for (int f = 0; f < forms.Length + (garden ? 0 : 2); f++)
+				// (on the ring a town's garden cell is often one plot, the whole cell and no rectangle: a house at its least size there too)
+				for (int f = 0; f < forms.Length + (garden && plan.surface == SphereSurface.Instance ? 0 : 2); f++)
 				{
 					smallest = f >= forms.Length;
 					CityComposer.Form? form = !smallest ? forms[f] : f == forms.Length ? CityComposer.Form.TownHouse : house;
@@ -372,7 +377,7 @@ namespace Layout
 		/// that fits it, the seed choosing among them, falling back to a town house and then to the village's earth house
 		private static void Grown(CellPlan plan, bool city)
 		{
-			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			string province = LayoutEdges.ProvinceOf(plan);
 			int index = System.Array.IndexOf(Provinces.Names, province);
 			if (index < 0)
 			{

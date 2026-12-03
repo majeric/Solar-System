@@ -14,6 +14,9 @@ namespace Layout
 		private static readonly float[] TowerHeights = { 200, 170, 150, 135, 120 };
 		private const float TowersApart = 48;
 
+		/// The ring's towers' share of the planet's heights: its cells are half the size across, and its far side is overhead
+		private const float RingTowers = 0.5f;
+
 		/// How far trees keep from a path's edge, and from a building (m); the trees' grid (m)
 		private const float PathClear = 2.5f, BuildingClear = 6, TreeStep = 12;
 
@@ -66,7 +69,7 @@ namespace Layout
 			{
 				return;
 			}
-			string province = Provinces.Of(plan.region, plan.seed.normalized);
+			string province = LayoutEdges.ProvinceOf(plan);
 			int index = System.Array.IndexOf(Provinces.Names, province);
 			if (index < 0)
 			{
@@ -125,7 +128,20 @@ namespace Layout
 			{
 				return;
 			}
-			Vector2 size = CityComposer.Least(CityComposer.Form.SkyTower);
+			// (the ring's cells are half the planet's across, and its park's paths leave less room between them: where a tower of the
+			// full footprint finds no place, a slimmer one is tried)
+			foreach (float share in plan.surface == SphereSurface.Instance ? new[] { 1f } : new[] { 1f, 0.85f, 0.7f })
+			{
+				if (Towers(plan, rules, province, warmth, wetness, taken, CityComposer.Least(CityComposer.Form.SkyTower) * share) > 0)
+				{
+					break;
+				}
+			}
+		}
+
+		/// The towers of one footprint; how many found room
+		private static int Towers(CellPlan plan, ClaimRules rules, int province, float warmth, float wetness, List<(Vector2 at, float radius)> taken, Vector2 size)
+		{
 			float radius = size.magnitude / 2 + 2;
 			Vector2 middle = Vector2.zero;
 			foreach (Vector2 corner in plan.corners)
@@ -168,10 +184,11 @@ namespace Layout
 				{
 					kind = CellFeatureKind.VillageBuilding, at = at, facing = Mathf.Atan2(front.y, front.x), species = (byte)province,
 					size = new Vector3(size.x, (int)CityComposer.Form.SkyTower + 2, size.y), seed = (byte)((plan.cell * 37 + number) % 251), warmth = warmth,
-					wetness = wetness, scale = TowerHeights[number],
+					wetness = wetness, scale = TowerHeights[number] * (plan.surface == SphereSurface.Instance ? 1 : RingTowers),
 				});
 				number++;
 			}
+			return number;
 		}
 
 		/// A quarter's, the civic square's or the gardens' buildings, a plot each, by its ring: by the square market rows, terraces, courts

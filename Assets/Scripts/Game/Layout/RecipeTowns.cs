@@ -15,7 +15,7 @@ namespace Layout
 		/// A cell's province, and its place among the provinces (less than nothing where it has none)
 		internal static int Province(CellPlan plan, out string province)
 		{
-			province = Provinces.Of(plan.region, plan.seed.normalized);
+			province = LayoutEdges.ProvinceOf(plan);
 			return System.Array.IndexOf(Provinces.Names, province);
 		}
 
@@ -33,8 +33,7 @@ namespace Layout
 		public static void Gather(CellPlan plan)
 		{
 			RecipeBook book = RecipeBook.Current;
-			bool planet = plan.surface == SphereSurface.Instance;
-			SettlementKind? kind = planet ? TownPlanner.KindOf(plan.settlement) : null;
+			SettlementKind? kind = TownPlanner.KindOf(plan.surface, plan.settlement);
 			SettlementRecipe recipe = null;
 			if (kind.HasValue)
 			{
@@ -47,7 +46,7 @@ namespace Layout
 				return;
 			}
 			// (a city laid out by role: a cell without a role goes on below)
-			if (planet && RecipeCities.Gather(plan))
+			if (RecipeCities.Gather(plan))
 			{
 				return;
 			}
@@ -57,7 +56,7 @@ namespace Layout
 				return;
 			}
 			// (a settlement's hero among a few of its houses, where nothing else is built: Heroes)
-			if (planet && Heroes.Place(plan, out Heroes.Placed hero) && WorldSpecialPlaces.IsHero(hero.kind))
+			if (Heroes.Place(plan, out Heroes.Placed hero) && WorldSpecialPlaces.IsHero(hero.kind))
 			{
 				Houses(plan, book, hero.at, Heroes.CoreReach);
 			}

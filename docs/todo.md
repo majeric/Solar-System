@@ -2006,6 +2006,17 @@ top. Order is by priority (the user can move anything up). Done items move to th
     To look for: seeing through the windows from inside and outside, the look against the stations and platforms (does
     the body clear the platform edge), stepping in and out, the ride. Compiled, pictured in edit mode; not played,
     awaiting Majeric's look
+  - **test-fw-ring-landscaped. Fair Weather landscaped by Humble Abode's system: every cell populated** [look]
+    (Majeric, 2026-12-03): The ring's 20 settlements are built by the planet's planners (cities by role with a tower
+    in their park, towns round a market square, villages along a lane with yards), each region in a province's family:
+    Ivybridge Saltmere, Sedgegate Wintermarch, Valemouth Appleforth, Sorrel Dryfield, Linford Carrowmoor, Langfield
+    Thwaite, Wrenstead Appleforth, Falfield Carrowmoor. The garden terraces, rice and tea cells are worked fields now;
+    the massifs' crags are alpine gardens. F7 to: city centre 126 (tower, half the planet's height), town squares 142
+    and 237 (hero on the square), a field cell 129, a crag cell 149, and any village. Look for: buildings standing on
+    the ground and clear of the paths, the canal walk and the tram; nothing floating or buried; the towers against the
+    far side overhead; the frame rate in a city. Heliopause > World > Cell Census counts every cell (0 empty of 632).
+    Compiled and counted from the plans; not played. Awaiting Majeric's look. *2026-12-03:* Field cells for certain:
+    175, 176; a village: 208, 209; a city square: 128.
 
 - *Tools, tests and housekeeping:* **To test: debugging** (Majeric, 2026-10-31): Things the debugging session wants
   Majeric to test. Each sub-item says what to do and what to look for.
@@ -2498,7 +2509,8 @@ top. Order is by priority (the user can move anything up). Done items move to th
     in two trial towns (TownPlanner). Still to do after Majeric's look: the other settlements behind the list, climate
     inputs on the province forms (they have none, so climate doesn't modify them yet), and a brief for the ring's
     towns, whose plots stay empty. About 30% of plots stay open ground, too small or too odd for the forms' smallest
-    block.
+    block. 2026-12-03: the ring's towns and cities are built now (test-fw-ring-landscaped), each region in a
+    province's family (Provinces.Ring).
 
 - *Humble Abode:* **Solar flowers and wind turbines in some meadows** [look] (Majeric, 2026-11-04): Majeric
   (2026-11-04): 'We could add solar flowers and turbines to some meadows. I do want to communicate that this is a

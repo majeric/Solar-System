@@ -13,6 +13,13 @@ The Buildings, Props and Validation nodes, `SurfaceClear`, `FairWeatherTown` and
 `Macro.LandUse`, `Networks.Routes`, `Parcels.Plots` or `Ecology.Plants`:** they'd write the old roads, plots and plants back over
 the cleared ring. What's below about those nodes is history, for the terrain nodes that still use the same machinery.
 
+**Re-planning the ring** (seconds, edit mode, from an update callback): `StripPlacesBaker.PlanAndSave("Fair Weather", settings)` then
+`StripInputsBaker.CutPlans("Fair Weather", settings)` (settings: `LayoutSettingsAssets.For("Fair Weather")`), the World Layout window's
+"ring places" and "ring cell plans". Not `WorldLayoutBakeAll`'s early steps, which are the planet's. Then count it:
+`Layout.CellCensus.Start("Fair Weather", true)` writes `Temp/cell-census.txt` (every cell's use, role, plots and features, the empty
+ones first) in under a second, 20 s for Humble Abode. The settlement planners cache per cell (`Heroes.Known`), so compile before a
+census when roles or plans have changed. A ring region's building family is `Provinces.Ring`.
+
 Read `docs/fair-weather/generator-structure.md` first: the nodes (GenGraph, each declaring its inputs and going
 stale per chunk), the layer tables inside the big nodes (each layer names the layers it needs), and the building
 grammar split by family. `docs/fair-weather/procedural-plan.md` is the plan of record and the look.

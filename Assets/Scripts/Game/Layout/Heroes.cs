@@ -118,7 +118,10 @@ namespace Layout
 		public static bool Built(SpecialKind kind) => WorldSpecialPlaces.IsHero(kind) || kind is SpecialKind.Summit or SpecialKind.Lighthouse or SpecialKind.Waterfall or SpecialKind.AncientTree;
 
 		/// The forms a hero may take, the first that fits taken
-		private static HeroForm[] Choices(SpecialKind kind, bool river, bool ring) => kind switch
+		private static HeroForm[] Choices(SpecialKind kind, bool river, bool ring) => ring && kind is SpecialKind.ClockTower or SpecialKind.MarketHall
+			// (the ring's squares are a quarter the planet's ground: where the tower or hall finds no room, the fountain or a sculpture)
+			? kind == SpecialKind.ClockTower ? new[] { HeroForm.Lookout, HeroForm.Fountain, HeroForm.Sculpture } : new[] { HeroForm.CivicHall, HeroForm.Pavilion, HeroForm.Fountain, HeroForm.Sculpture }
+			: kind switch
 		{
 			SpecialKind.Downtown => new[] { HeroForm.CivicHall, HeroForm.Sculpture },
 			SpecialKind.MarketHall => new[] { HeroForm.CivicHall, HeroForm.Pavilion },
@@ -174,8 +177,7 @@ namespace Layout
 		{
 			placed = default;
 			CellSpecial special = plan.specials.Find(s => Built(s.kind));
-			// (the ring has no houses to set a settlement's hero among yet, so its heroes wait for them)
-			if (special == null || WorldSpecialPlaces.IsHero(special.kind) && plan.surface != SphereSurface.Instance)
+			if (special == null)
 			{
 				return false;
 			}
@@ -185,10 +187,11 @@ namespace Layout
 			WorldHeights heights = plan.shore != CellKind.Land ? FarmPlanner.HeightsFor(plan.surface) : null;
 			float reach = WorldSpecialPlaces.IsHero(special.kind) || special.kind == SpecialKind.Lighthouse ? Reach : LandmarkReach;
 			// (a town laid out by role has its hero on its square, the town built round it: CityRoles.Town; docs/settlement-plan.html)
-			CellPath square = plan.surface == SphereSurface.Instance && CityRoles.Of(plan.surface, plan.cell) == CellRole.Market ? CityPlanner.SquareOf(plan) : null;
+			bool market = CityRoles.Of(plan.surface, plan.cell) == CellRole.Market;
+			CellPath square = market ? CityPlanner.SquareOf(plan) : null;
 			Vector2 heart = square != null ? (square.a + square.b) / 2 : special.at;
 			// (and a village's stands on its green, by the lane: the green's plot, its front first)
-			bool village = plan.surface == SphereSurface.Instance && CityRoles.Of(plan.surface, plan.cell) == CellRole.Village;
+			bool village = CityRoles.Of(plan.surface, plan.cell) == CellRole.Village;
 			CellPlot green = village ? plan.plots.Find(plot => plot.ring == WorldStreets.Green) : null;
 			if (green != null)
 			{
@@ -202,7 +205,10 @@ namespace Layout
 				for (float fit = share; fit >= least * share - 0.001f; fit -= 0.05f)
 				{
 					Vector2 size = design * fit;
-					float radius = size.magnitude / 2 + 1;
+					// (a fountain and a sculpture are round: on the ring's small squares they need their own half width clear, not a
+					// rectangle's corners)
+					bool round = plan.surface != SphereSurface.Instance && form is HeroForm.Fountain or HeroForm.Sculpture && WorldSpecialPlaces.IsHero(special.kind);
+					float radius = round ? size.x / 2 + 0.5f : size.magnitude / 2 + 1;
 					// (the spots with room, best first: the boathouse and the falls' shelter at the river's edge, any other as near the
 					// place's middle as it fits; the first on dry ground taken, so the ground is read only as far as it must be)
 					List<(float cost, Vector2 at)> spots = new List<(float, Vector2)>();
@@ -225,7 +231,8 @@ namespace Layout
 							placed = new Placed { kind = special.kind, form = form, at = at, size = size };
 							placed.facing = Facing(plan, river, placed);
 							// (a settlement's hero only where a few of its houses can stand round it)
-							return square != null || village || !WorldSpecialPlaces.IsHero(special.kind) || TownPlanner.HousesNear(plan, at, CoreReach, radius) >= FewestHouses;
+							// (a town's market cell is built round its hero whether or not a square found room there: one of the ring's has none)
+							return market || village || !WorldSpecialPlaces.IsHero(special.kind) || TownPlanner.HousesNear(plan, at, CoreReach, radius) >= FewestHouses;
 						}
 					}
 				}
@@ -444,7 +451,7 @@ namespace Layout
 					continue;
 				}
 				CellPlan plan = reader.Read(cell);
-				if (TownPlanner.KindOf(plan.settlement) != SettlementKind.Capital)
+				if (TownPlanner.KindOf(plan.surface, plan.settlement) != SettlementKind.Capital)
 				{
 					continue;
 				}
@@ -473,7 +480,7 @@ namespace Layout
 
 		/// Whether this is a cell of the capital and the capital has its arcology (its towers are then not built)
 		public static bool TowersGiveWay(CellPlan plan) =>
-			plan.surface == SphereSurface.Instance && TownPlanner.KindOf(plan.settlement) == SettlementKind.Capital && ArcologyCell >= 0;
+			plan.surface == SphereSurface.Instance && TownPlanner.KindOf(plan.surface, plan.settlement) == SettlementKind.Capital && ArcologyCell >= 0;
 
 		/// The arcology's graph inputs by where it stands in its cell (Inputs reads them)
 		private static readonly Dictionary<Vector2, Dictionary<string, object>> ArcologyInputs = new Dictionary<Vector2, Dictionary<string, object>>();
