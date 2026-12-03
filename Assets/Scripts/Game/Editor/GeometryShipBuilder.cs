@@ -15,6 +15,8 @@ public static class GeometryShipBuilder
 {
 	private const string SourcePath = "Assets/Prefabs/Space Ship.prefab";
 	public const string PrefabPath = "Assets/Prefabs/Space Ship (Geometry).prefab";
+	/// The floodlights' brightness by night (ShipLights.nightIntensity; the shuttles keep its 9)
+	public const float NightFloodlights = 4.5f;
 	public const string GraphPath = "Assets/Graphics/Models/Ship/Ship Graph.asset";
 	private const string ModelName = "Ship Model";
 
@@ -66,6 +68,9 @@ public static class GeometryShipBuilder
 			log.AppendLine($"baked: {renderer.savedPieces.Count} moving pieces, {renderer.savedBake.GetComponentsInChildren<Collider>(true).Length} colliders");
 			// Two floodlights under the front of the hull, lighting the ground ahead and below (Majeric, 2026-10-07)
 			log.AppendLine(ShipFloodlights.Add(root.transform, model.transform, new[] { (-0.7f, 3.2f), (0.7f, 3.2f) }, 35, 45, 80));
+			// At half the shuttles' brightness by night (Majeric, 2026-12-03: "tone down the flood lights on the jalopy by
+			// half. they are just blowing out the light everywhere it goes")
+			root.GetComponent<ShipLights>().nightIntensity = NightFloodlights;
 			PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
 			log.AppendLine("saved " + PrefabPath);
 		}

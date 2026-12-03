@@ -1161,7 +1161,6 @@ MonoBehaviour:
   rotSpeed: 5
   rollSpeed: 30
   rotSmoothSpeed: 10
-  cruiseKey: 99
   cruiseMaxMultiplier: 100
   cruiseRampDistance: 5000
   cruiseBrakeMargin: 0.6
@@ -1169,6 +1168,8 @@ MonoBehaviour:
   dockingThrust: 0.05
   dockingDamping: 0.5
   aftViewBehindDoor: 0.6
+  dockLatchOffset: 1.05
+  doorFloorBelow: 1.03
 --- !u!54 &820172706665060550
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1222,6 +1223,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b7614ba2b3345a38d92900c22f311cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShipLights
+  nightPitch: 38
+  nightSpotAngle: 105
+  nightRange: 380
+  nightIntensity: 4.5
+  headlightRangeScale: 3
+  dayShare: 0
+  groundShare: 0.12
+  nearGround: 150
+  blendTime: 2.5
 --- !u!1 &820172706782601462
 GameObject:
   m_ObjectHideFlags: 0
