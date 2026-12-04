@@ -1,7 +1,7 @@
 # Code cleanup plan
 
 Written 2026-12-04 from a read-only survey (nothing run, nothing changed). Scope: `Assets/Scripts`, about 1,080 C#
-files and 290,000 lines. Each stage is one commit, type-checked with `python tools/typecheck.py`. Stages 1 to 3 must
+files and 290,000 lines. Each stage is one commit, type-checked with `python tools/typecheck.py`. Stages 1 and 2 must
 leave Humble Abode's baked files and checksums unchanged (`tools/layout-checksums.py`, `tools/plan-checksum.py`).
 Nothing here is built until Majeric approves the stage.
 
@@ -35,7 +35,7 @@ Left for Majeric:
 
 ## Stage 2: one shared helper per job (no behaviour change)
 
-Only where the copies give the same numbers; anything that would change output waits for stage 4.
+Only where the copies give the same numbers; anything that would change output waits for stage 3.
 
 1. **Point in polygon:** 7 private `Inside` copies (`WorldClaims`, `LayoutEdges.RiverCrossings`, `LayoutPictures`,
    `TownGrammar`, `ArcologyShape`, `PlotsAlongWayNode`) onto `WorldStreets.Inside`, moved to a shared `PolyMath`.
@@ -46,16 +46,7 @@ Only where the copies give the same numbers; anything that would change output w
 3. **Sphere tangents:** `PlanetLandUse.Tangents` and `SphereVoronoi.Tangents` (different conventions; merge only if
    the axes agree).
 
-## Stage 3: structure (no behaviour change)
-
-1. Split files over about 1,500 lines (18 files) into partial classes by job, as `LayoutEdges.*.cs` already is:
-   first `LayoutCellGround` (3,700), `LayoutEdges` (2,900), `LayoutRivers` (2,700), `DualContourWorld` (2,500),
-   `Hud` (2,100), `PlayerController` (1,800).
-2. Move the live rail code out of `Game/World/Build` (a folder the index says also holds old code) into
-   `Game/Rail`, and `MeshBuf` and `WorldGraphs` to where their users are.
-3. The 47 loose files in `Game/` root into folders by subsystem (rendering, frames, celestial glue), updating the index.
-
-## Stage 4: changes that alter output or need Majeric's call
+## Stage 3: changes that alter output or need Majeric's call
 
 1. **Hashes:** 10 private integer hashes (`ArcologyShape`, `Climate`, `WorldPlan`, `FormKit`, `FormKitB`,
    `AsteroidMeshes`, `AncientSites`, `TownLights`, `RingGroundTints`, `PlanetLandUse`) onto `GeoRandom`. Their numbers

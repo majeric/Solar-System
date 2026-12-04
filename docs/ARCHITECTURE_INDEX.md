@@ -58,7 +58,7 @@ Rules for agents: CLAUDE.md. Majeric's visual targets and live goals: `docs/visu
 | `docs/intersections-status.md` | What is really built of the intersection decisions and the kit, read from the code on 2026-11-12: 14 of 30 decisions built, 8 of 40 pieces, and the five gaps before it is a separate generator. Read it before building any kit piece; update a row when its piece lands |
 | `docs/props-ground-strategies.md` | Majeric's rule of 2026-11-12, "all props need to be build with a strategy that connects them to the ground": every kind of thing the generators place (49), how its height is found and how it meets the ground; 29 fine, 17 at risk, 3 lacking. To-do `props-connect-to-the-ground` |
 | `docs/world-plan.md` "Paths and where they meet" | One paths plan: path types, their looks (sockets) and join tiles; `world-tiles.md` folded in and removed 2026-11-05; step 1 built, step 2 built for lanes; 2 questions open |
-| `docs/code-cleanup-plan.md` | Written 2026-12-04 from a read-only survey: four stages (dead code, shared helpers, structure, output-changing merges); stage 1 built 2026-12-04, the rest not approved |
+| `docs/code-cleanup-plan.md` | Written 2026-12-04 from a read-only survey: three stages (dead code, shared helpers, output-changing merges); stage 1 built 2026-12-04, the rest not approved |
 | `docs/architecture/no-singletons.md` | Waits on the FindObject sweep |
 | `docs/architecture/hfsm-integration.md` | Package installed; decisions of 2026-10-29 |
 | `docs/test-plan.md` | Nothing restored; tests only with Majeric's OK |
