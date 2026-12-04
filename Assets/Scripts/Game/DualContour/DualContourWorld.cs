@@ -1540,10 +1540,17 @@ namespace DualContour
 			// (what stands is in the body's own space: the view's foot put there)
 			GroundFrame frame = recipe.Frame;
 			at = frame.ToSurface(at);
+			// Reach is measured along the ground, from the view's foot to the thing's own: the view's foot is on the base level, so
+			// measured straight to it, track over 420 m up was out of reach even to someone standing on it (Majeric, 2026-11-30:
+			// "train track just ends before the station")
+			Vector3 Under(Vector3 point)
+			{
+				return frame.ToSurface(frame.At(frame.FromSurface(point), recipe.BaseRadius));
+			}
 			for (int p = 0; portalGraph && p < recipe.Portals.Count; p++)
 			{
 				PadEdit portal = recipe.Portals[p];
-				float far = Vector3.Distance(frame.ToSurface(frame.At(frame.FromSurface(portal.centre), recipe.BaseRadius + portal.height)), at);
+				float far = Vector3.Distance(Under(portal.centre), at);
 				bool there = portalsStanding.TryGetValue(p, out GameObject mouth);
 				if (far <= LiningReach && !there && portalsAsked.Add(p))
 				{
@@ -1558,7 +1565,7 @@ namespace DualContour
 			}
 			foreach (PlannedCrossing crossing in crossings)
 			{
-				float away = Vector3.Distance(crossing.middle, at);
+				float away = Vector3.Distance(Under(crossing.middle), at);
 				bool stands = crossingsStanding.TryGetValue(crossing.key, out GameObject standing);
 				if (away <= LiningReach && !stands && crossingsAsked.Add(crossing.key))
 				{
@@ -1576,7 +1583,7 @@ namespace DualContour
 			}
 			foreach (PlannedSpan span in spans)
 			{
-				float away = Vector3.Distance(span.middle, at);
+				float away = Vector3.Distance(Under(span.middle), at);
 				bool stands = spansStanding.TryGetValue(span.key, out GameObject standing);
 				if (away <= CarriedReach && !stands && spansAsked.Add(span.key))
 				{
@@ -1594,7 +1601,7 @@ namespace DualContour
 			}
 			foreach (BoreRun run in boreRuns)
 			{
-				float away = Vector3.Distance(run.middle, at);
+				float away = Vector3.Distance(Under(run.middle), at);
 				bool stands = linings.TryGetValue(run.key, out GameObject standing);
 				if (away <= LiningReach && !stands && liningsAsked.Add(run.key))
 				{

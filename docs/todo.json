@@ -3309,6 +3309,13 @@
               "requestedBy": "Majeric",
               "date": "2026-11-21",
               "body": "Snapshot WF7Q (cell 14786, F7): the glass drum hall under each station's deck is now an open rotunda (roof on eight posts, paved round), with six stone planters and shrubs at its sides. Walk along the plinth straight through it; the planters should block, the posts don't. Every station changed. Built and compiled, graph remade, unseen in play; awaiting Majeric's look"
+            },
+            {
+              "id": "test-track-high-up",
+              "title": "Track on the ground at town 42's high station",
+              "status": "todo",
+              "date": "2026-12-03",
+              "body": "F7 to cell 11513 (or 11657) in DualContourSolarSystem, about 60 s. Look for: sleepers, rails, masts and wire running from the end of railway 290's viaduct deck across the ballast into the station, where snapshot HQAA showed bare ballast. Also a glance at any tunnel mouth high on a hill: lining and portal standing as before."
             }
           ]
         },
@@ -7808,16 +7815,6 @@
           "body": "Majeric, 2026-11-30, snapshot LFJR over cell 11136 (F7 11369 for the core): 'I've repeatedly called this out at a failed design. Why hasn't it been fixed?' The picture: settlement 41 on a mountainside among crag cells, buildings on levelled plots that step down the slope with dark faces between them. Why it was not fixed: the 2026-11-22 fix (built-off-steep-and-water, GroundSay) only drops a house whose own footprint is over 20 degrees, read on the coarse height grid. It does work as far as it goes (cell 11136: 17 plots at 23 to 44 degrees, no house, but its street and paths stay). It never touched the two causes: (1) WorldSettlements only prefers gentle ground when siting and grows a place over its 'gentlest free neighbours' with no limit, so a whole settlement can sit on a hillside (11746 holds things across 75 m of height, the station cell 11513 across 31 m); (2) houses on 15 to 19 degree plots pass the rule and the dual contouring world levels each plot (GroundShapes.Levelled), which makes the stepped dark faces noted as 'rough' on 2026-11-23 and left awaiting a look. The item sat at 'look' and nobody took it further. Read from the plan and the running game: 11369 plots 2 to 19 degrees, 11458 8 of 13 plots over 20, 11602 6 of 17. The buildings stand upright (0 degrees of lean in the running game); the lean in the picture is the camera's roll. To decide with Majeric: a hard slope limit on a settlement's cells at siting and growth (changes the plan and Humble Abode's baseline), a lower limit for houses, and what replaces levelled steps on what slope remains (the terraces rule: a smooth slope with a built stepped feature first)."
         },
         {
-          "id": "bug-dual-contour-track-missing-high-up",
-          "title": "Dual contouring world: no track on the ground where the railway is over 420 m up (snapshot HQAA, town 42's station)",
-          "status": "bug",
-          "priority": "high",
-          "project": "humble-abode",
-          "requestedBy": "Majeric",
-          "date": "2026-11-30",
-          "body": "Majeric, 2026-11-30, snapshot HQAA in cell 11657 (station in cell 11513, F7 11513): 'train track just ends before the station.' Railway 290's viaduct deck ends and the bed runs on as bare ballast to Town 42 Station: no sleepers, rails, masts or wire. Cause: DualContourWorld.Linings makes a length of open track or bore lining when its middle is within LiningReach (420 m) of the round's centre, and the centre is the point on the base sphere under the view (ViewPoint), not the view itself. This track lies 436 m above the base sphere, so it is never within reach even standing on it. Read from the running game: 'Railway 290 Track 4 from 285' and 'from 291' are planned, never asked for and never made, 465 to 470 m from the centre with Majeric about 210 m away; no failure in the log. Only these two of 731 track runs are over 420 m up, but every high run and lining loses reach the same way (a bore 217 m up is made only within about 360 m along the ground), and portals and crossings are measured the same. The decks and piers use CarriedReach (1,000 m), which is why they stand. Fix: measure from the view's own place, or along the ground only. Needs a script saved, so it waits for play to stop."
-        },
-        {
           "id": "bug-screen-copy-render-textures-left",
           "title": "Screen Copy render textures left behind at every recompile",
           "status": "bug",
@@ -9071,6 +9068,24 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-dual-contour-track-missing-high-up",
+          "title": "Dual contouring world: no track on the ground where the railway is over 420 m up (snapshot HQAA, town 42's station)",
+          "status": "fixed",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-11-30",
+          "updated": "2026-12-03",
+          "completed": "2026-12-03",
+          "body": "Majeric, 2026-11-30, snapshot HQAA in cell 11657 (station in cell 11513, F7 11513): 'train track just ends before the station.' Railway 290's viaduct deck ends and the bed runs on as bare ballast to Town 42 Station: no sleepers, rails, masts or wire. Cause: DualContourWorld.Linings makes a length of open track or bore lining when its middle is within LiningReach (420 m) of the round's centre, and the centre is the point on the base sphere under the view (ViewPoint), not the view itself. This track lies 436 m above the base sphere, so it is never within reach even standing on it. Read from the running game: 'Railway 290 Track 4 from 285' and 'from 291' are planned, never asked for and never made, 465 to 470 m from the centre with Majeric about 210 m away; no failure in the log. Only these two of 731 track runs are over 420 m up, but every high run and lining loses reach the same way (a bore 217 m up is made only within about 360 m along the ground), and portals and crossings are measured the same. The decks and piers use CarriedReach (1,000 m), which is why they stand. Fix: measure from the view's own place, or along the ground only. Needs a script saved, so it waits for play to stop.",
+          "notes": [
+            {
+              "date": "2026-12-03",
+              "text": "2026-12-03 (Majeric: 'Apply the track fix'): DualContourWorld.Linings measures reach along the ground, from the view's foot to the thing's own foot on the base level, for track runs, bore linings, portals, crossings and carried spans alike. Compiled clean, not played; awaiting Majeric's look"
+            }
+          ]
+        },
         {
           "id": "bug-small-shuttle-open-nose",
           "title": "Small Shuttle: no collider across the cabin's front, the astronaut can leave through the nose",

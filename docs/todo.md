@@ -2206,6 +2206,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     paved round), with six stone planters and shrubs at its sides. Walk along the plinth straight through it; the
     planters should block, the posts don't. Every station changed. Built and compiled, graph remade, unseen in play;
     awaiting Majeric's look
+  - **test-track-high-up. Track on the ground at town 42's high station** (2026-12-03): F7 to cell 11513 (or 11657) in
+    DualContourSolarSystem, about 60 s. Look for: sleepers, rails, masts and wire running from the end of railway
+    290's viaduct deck across the ballast into the station, where snapshot HQAA showed bare ballast. Also a glance at
+    any tunnel mouth high on a hill: lining and portal standing as before.
 
 - *Ship, crew and flight:* **To test: ships** (2026-10-31): Things in the ships area waiting for Majeric to test in
   the game.
@@ -4967,18 +4971,6 @@ The home planet: the wild, the towns, the space elevator.
   cells at siting and growth (changes the plan and Humble Abode's baseline), a lower limit for houses, and what
   replaces levelled steps on what slope remains (the terraces rule: a smooth slope with a built stepped feature
   first).
-- **Dual contouring world: no track on the ground where the railway is over 420 m up (snapshot HQAA, town 42's
-  station)** [bug] [high priority] (Majeric, 2026-11-30): Majeric, 2026-11-30, snapshot HQAA in cell 11657 (station in
-  cell 11513, F7 11513): 'train track just ends before the station.' Railway 290's viaduct deck ends and the bed runs
-  on as bare ballast to Town 42 Station: no sleepers, rails, masts or wire. Cause: DualContourWorld.Linings makes a
-  length of open track or bore lining when its middle is within LiningReach (420 m) of the round's centre, and the
-  centre is the point on the base sphere under the view (ViewPoint), not the view itself. This track lies 436 m above
-  the base sphere, so it is never within reach even standing on it. Read from the running game: 'Railway 290 Track 4
-  from 285' and 'from 291' are planned, never asked for and never made, 465 to 470 m from the centre with Majeric
-  about 210 m away; no failure in the log. Only these two of 731 track runs are over 420 m up, but every high run and
-  lining loses reach the same way (a bore 217 m up is made only within about 360 m along the ground), and portals and
-  crossings are measured the same. The decks and piers use CarriedReach (1,000 m), which is why they stand. Fix:
-  measure from the view's own place, or along the ground only. Needs a script saved, so it waits for play to stop.
 - **Dual contouring: triangles on hillsides where two grounds are drawn at once** [fixed] [high priority] (Majeric,
   2026-12-01): Majeric, 2026-12-01, snapshot Q4RH (cell 17956, looking at the mountain): 'In the mountain. you seem
   geometric shapes where I think both land LODs are loaded at the same time. This needs to be fixed.' and 'It's
@@ -9315,6 +9307,21 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-12-03: [awaiting your look] **Dual contouring world: no track on the ground where the railway is over 420 m up
+  (snapshot HQAA, town 42's station)** (Majeric, 2026-11-30): Majeric, 2026-11-30, snapshot HQAA in cell 11657
+  (station in cell 11513, F7 11513): 'train track just ends before the station.' Railway 290's viaduct deck ends and
+  the bed runs on as bare ballast to Town 42 Station: no sleepers, rails, masts or wire. Cause:
+  DualContourWorld.Linings makes a length of open track or bore lining when its middle is within LiningReach (420 m)
+  of the round's centre, and the centre is the point on the base sphere under the view (ViewPoint), not the view
+  itself. This track lies 436 m above the base sphere, so it is never within reach even standing on it. Read from the
+  running game: 'Railway 290 Track 4 from 285' and 'from 291' are planned, never asked for and never made, 465 to 470
+  m from the centre with Majeric about 210 m away; no failure in the log. Only these two of 731 track runs are over
+  420 m up, but every high run and lining loses reach the same way (a bore 217 m up is made only within about 360 m
+  along the ground), and portals and crossings are measured the same. The decks and piers use CarriedReach (1,000 m),
+  which is why they stand. Fix: measure from the view's own place, or along the ground only. Needs a script saved, so
+  it waits for play to stop. 2026-12-03 (Majeric: 'Apply the track fix'): DualContourWorld.Linings measures reach
+  along the ground, from the view's foot to the thing's own foot on the base level, for track runs, bore linings,
+  portals, crossings and carried spans alike. Compiled clean, not played; awaiting Majeric's look
 - 2026-11-30: [awaiting your look] **No sky, clouds or aurora when looking up from under the sea** (2026-11-30):
   Majeric, 2026-11-30: 'The shader doesn't show the sky nor clouds when under water.' Cause: the atmosphere, cloud and
   aurora passes stop their view at the sea's sphere, which is at distance nought from inside it, so they drew nothing.
