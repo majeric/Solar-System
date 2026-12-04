@@ -590,3 +590,19 @@ toward the axis, its chart wraps along s), chunks found and meshed round the vie
 under them, and the ground drawn by a ring version of the contoured shader (its colour from the plan: biome, each cell's
 tint, ways, beds and crop rows), with the canal, lakes, ways and the tram's pads cut as on the planet. The legacy painted
 grids (`colour.bytes`, `ground.bytes`, `paving.bytes`) are not read there.
+
+**Built 2026-12-03** (`1cc4fbc2`..`c8b796b8`, compiled, dry-run once, not played; to-do `test-fw-dual-contour-ground`).
+The recipe and shapes do all their geometry through a `GroundFrame` (`SphereFrame`: Humble Abode's own sums; `StripFrame`: the
+ring unrolled as a chart (s, h, a), up +y, anchored at the view's s, the ring's world read again past half the ring less two
+reaches). One world per body (`DualContourWorld.Instance`, `.Ring`). The mesher bends the chart's vertices and normals onto the
+ring on the GPU as `RingStrip.ToLocal` does; colliders from the same readback. The ring's world covers the floor's whole width
+within reach along the ring; the old floor's chunks under it stand down (`FairWeatherTerrain.Show`), and the rest draw with
+the new look. The ground is a slab stopping 2 m into the end walls and 12 m under the floor. The canal, its walks and the lakes'
+hollows are in the natural heights; `HabitatWater` draws their water; `FairWeatherStructures` (stations, pads, monorail) still
+builds. **The texturing:** `RingContoured.shader` (and its `RING_OLD_FLOOR` variant for the far floor): the ring's own colour
+rules from its chart, Humble Abode's dapple, and a tint for every cell by its land use (`RingGroundTints`, "each cell its own
+ground tint"), with beds, ways, kerbs and crop rows from the vertices; the legacy painted grids are not read. Bed and way drawing
+moved unchanged into `ContouredGround.hlsl`. Dry runs: Humble Abode 8431 clean; the ring at cell 142 (reach 500 m) 279 chunks,
+2 empty, 7 old chunks stood down, the canal 6 m deep in the middle, 56 buildings with 2 foot points off (worst 2.16 m). Open:
+the ring's ways are not held level (`bug-fw-dc-ways-not-level`); the `Tunnels`/`Banks` menus and `WorldTunnels.Ground` stay
+sphere-only (the ring has no railways); a seam may show at s = 0.

@@ -2962,6 +2962,14 @@
                   "text": "2026-12-03: Majeric saw nothing on the ring in the dual contouring solar system scene: the layout's edge and ground streamers were off there for every body. Now off on the planet only (LayoutEdges.OffOnPlanets, LayoutCellGround.OffOnPlanets), so the ring is built in that scene too. Compiled; awaiting Majeric's look."
                 }
               ]
+            },
+            {
+              "id": "test-fw-dual-contour-ground",
+              "title": "Fair Weather's dual contoured ground and new texturing",
+              "status": "look",
+              "requestedBy": "Majeric",
+              "date": "2026-12-03",
+              "body": "In DualContourSolarSystem, go to Fair Weather (F7 to cell 142, a town). Look for: the near ground and the far floor overhead in one look (the ring's greens and sand, dappled, a patchwork of cell tints in fields and settlements, none of the old painted paths or crops); no join or flicker about 400-500 m ahead and behind where the new ground meets the old floor; the canal's channel and water; buildings on their plots; paths drawn on the ground; frame rate looking at the far side. Built and compiled 2026-12-03 (c5f8355f..c8b796b8), dry-run once, not played; awaiting Majeric's look"
             }
           ]
         },
@@ -7914,6 +7922,15 @@
               "text": "2026-12-03, reproduced in one play session (3.5 min, DualContourSolarSystem; Majeric allowed it): the jalopy stood at Dreamcatcher's port by AirlockPort.TryGetShipPose and taken by its Capture (by reflection), the astronaut stood in the cabin at ship (0, 0.6, -1.9) facing aft and walked by PlayerController.scriptedWalk. They stop every time with the feet at ship (0.25, 0.54, -2.965), 0.3 m short of the door's plane, having drifted 0.25 m to one side; their speed across the ship swings between -1.7 and +1.7 m/s while the place doesn't change; mode ground; and no [Step] line is logged, so the step test is not what refuses. Dreamcatcher's frame moves at 269 m/s. The same walk passes on the still ship in the Door Check. Not yet known: which contacts hold the capsule (contacts whose normal points down are skipped as ceiling edges and never logged). Next: the same session again with every contact of the stopped capsule logged in the ship's frame."
             }
           ]
+        },
+        {
+          "id": "bug-fw-dc-ways-not-level",
+          "title": "Ring dual contouring: paths not held level",
+          "status": "bug",
+          "project": "fair-weather",
+          "requestedBy": "Claude",
+          "date": "2026-12-03",
+          "body": "Dry run at ring cell 142 (2026-12-03): 145 of 648 way stretches with the ground over 0.3 m from the way's level (worst 2.83 m); across a way the ground fell 0.18 m against 0.15 natural, where Humble Abode's go 0.73 to 0.04. No frame bug found by reading; likely large town buildings' plots (levelled to their footprint's mean, easing 14 m out) overruling the ways beside them. The dry run now breaks it down (what has the say by each, the five worst): run it with Majeric's OK. If plots: seat a building's plot at its frontage way's level, a design call for Majeric."
         }
       ]
     },

@@ -2020,6 +2020,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     contouring solar system scene: the layout's edge and ground streamers were off there for every body. Now off on
     the planet only (LayoutEdges.OffOnPlanets, LayoutCellGround.OffOnPlanets), so the ring is built in that scene too.
     Compiled; awaiting Majeric's look.
+  - **test-fw-dual-contour-ground. Fair Weather's dual contoured ground and new texturing** [look] (Majeric,
+    2026-12-03): In DualContourSolarSystem, go to Fair Weather (F7 to cell 142, a town). Look for: the near ground and
+    the far floor overhead in one look (the ring's greens and sand, dappled, a patchwork of cell tints in fields and
+    settlements, none of the old painted paths or crops); no join or flicker about 400-500 m ahead and behind where
+    the new ground meets the old floor; the canal's channel and water; buildings on their plots; paths drawn on the
+    ground; frame rate looking at the far side. Built and compiled 2026-12-03 (c5f8355f..c8b796b8), dry-run once, not
+    played; awaiting Majeric's look
 
 - *Tools, tests and housekeeping:* **To test: debugging** (Majeric, 2026-10-31): Things the debugging session wants
   Majeric to test. Each sub-item says what to do and what to look for.
@@ -5009,6 +5016,12 @@ The ring habitat's garden city.
   'curves and crossings' after it had already rewritten the ring's land use, cover and special places and deleted its
   lanes and ground edits. The ring's own bake (StripPlaces, then CutPlans) restored it. The ring's land use comes from
   StripPlaces, not WorldLandUse.Work. Bake-all should either work on the ring or refuse it before writing anything.
+- **Ring dual contouring: paths not held level** [bug] (Claude's suggestion, 2026-12-03): Dry run at ring cell 142
+  (2026-12-03): 145 of 648 way stretches with the ground over 0.3 m from the way's level (worst 2.83 m); across a way
+  the ground fell 0.18 m against 0.15 natural, where Humble Abode's go 0.73 to 0.04. No frame bug found by reading;
+  likely large town buildings' plots (levelled to their footprint's mean, easing 14 m out) overruling the ways beside
+  them. The dry run now breaks it down (what has the say by each, the five worst): run it with Majeric's OK. If plots:
+  seat a building's plot at its frontage way's level, a design call for Majeric.
 
 ### Menus, HUD and audio
 
