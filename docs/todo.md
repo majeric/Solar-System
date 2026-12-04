@@ -2279,7 +2279,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
     floor box, 10 cm deep, measured off the iris's frame ring), the door's gap was 1.66 x 1.98 m for a 2 m astronaut
     (now 2.21 x 2.26 m, the real opening), and there was a 30 cm gap in the floor under the open iris (now a threshold
     box). Try: open the iris, walk down the stair and back up into the seat; parked and docked. Planet Workshop is
-    enough if the shuttle is there.
+    enough if the shuttle is there. 2026-12-03: standing up from the pilot's seat put the head into the roof and stuck
+    the astronaut by the seat; Ship.StandUp now stands them on the floor under the seat. Get up from the seat and walk
+    to the iris. Awaiting Majeric's look.
   - **test-player-step-edges. Astronaut: steps over low lips and corners instead of catching** (2026-11-30): Changed
     2026-11-30 (Majeric: 'the player can't get over edges that easily. Often gets caught on edge'):
     PlayerController.IsStep looked for a ledge's face with one ray from the middle of the feet 5 cm up, so lips lower

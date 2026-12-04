@@ -3463,7 +3463,14 @@
               "title": "Small Shuttle: walk in and out through the iris",
               "status": "todo",
               "date": "2026-11-30",
-              "body": "Fixed 2026-11-30 (Majeric: 'I can't get in and out of it'): a 0.6 m step of collider stood across the doorway (the cabin's last floor box, 10 cm deep, measured off the iris's frame ring), the door's gap was 1.66 x 1.98 m for a 2 m astronaut (now 2.21 x 2.26 m, the real opening), and there was a 30 cm gap in the floor under the open iris (now a threshold box). Try: open the iris, walk down the stair and back up into the seat; parked and docked. Planet Workshop is enough if the shuttle is there."
+              "updated": "2026-12-03",
+              "body": "Fixed 2026-11-30 (Majeric: 'I can't get in and out of it'): a 0.6 m step of collider stood across the doorway (the cabin's last floor box, 10 cm deep, measured off the iris's frame ring), the door's gap was 1.66 x 1.98 m for a 2 m astronaut (now 2.21 x 2.26 m, the real opening), and there was a 30 cm gap in the floor under the open iris (now a threshold box). Try: open the iris, walk down the stair and back up into the seat; parked and docked. Planet Workshop is enough if the shuttle is there.",
+              "notes": [
+                {
+                  "date": "2026-12-03",
+                  "text": "2026-12-03: standing up from the pilot's seat put the head into the roof and stuck the astronaut by the seat; Ship.StandUp now stands them on the floor under the seat. Get up from the seat and walk to the iris. Awaiting Majeric's look."
+                }
+              ]
             },
             {
               "id": "test-player-step-edges",
