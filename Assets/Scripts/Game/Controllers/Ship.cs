@@ -1206,6 +1206,13 @@ public class Ship : GravityObject
 		Vector3 back = -forward;
 		CapsuleCollider capsule = _pilot.GetComponent<CapsuleCollider>();
 		float halfLine = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
+		// The seat's point is the seated eye, not where a standing body's middle is: in the Small Shuttle it put the head
+		// into the roof and the astronaut stuck there (Majeric, 2026-12-03: "a collision with geometry near the seat").
+		// Stand on the floor under the seat instead.
+		if (Physics.SphereCast(seatPos, capsule.radius, -up, out RaycastHit floorHit, 3f, ~0, QueryTriggerInteraction.Ignore) && floorHit.distance > halfLine + StandUpMargin)
+		{
+			seatPos -= up * (floorHit.distance - halfLine - StandUpMargin);
+		}
 		for (float step = 0f; step <= 4f; step += 0.1f)
 		{
 			Vector3 centre = seatPos + back * step;
