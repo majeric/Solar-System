@@ -31,6 +31,7 @@ public class FarColliders : MonoBehaviour
 	private readonly List<Managed> _bodies = new();
 	private readonly List<Rigidbody> _movers = new();
 	private float _nextGather;
+	private int _remeasure;
 
 	/// How many bodies are in physics, of how many looked after (for the debug readouts)
 	public static int BodiesIn { get; private set; }
@@ -136,6 +137,14 @@ public class FarColliders : MonoBehaviour
 			}
 			known.Add(_bodies[i].Body);
 		}
+		// Colliders come and go under a body (streamed cells), so one body a gather is measured again
+		if (_bodies.Count > 0)
+		{
+			_remeasure = (_remeasure + 1) % _bodies.Count;
+			Managed again = _bodies[_remeasure];
+			again.Radius = RadiusOf(again.Body);
+			_bodies[_remeasure] = again;
+		}
 		foreach (Rigidbody body in all)
 		{
 			if (!body.isKinematic)
@@ -160,19 +169,36 @@ public class FarColliders : MonoBehaviour
 		}
 	}
 
-	/// A body's reach from its centre: a celestial body's radius, an Ark ring's ark's; 0 for anything not looked after
+	/// A body's reach from its centre: its radius (a celestial body's, an Ark ring's ark's) or its furthest collider's
+	/// bounds, whichever is further, as some carry colliders well past their surface (the Sun's reach is 1,400 km);
+	/// 0 for anything not looked after
 	private static float RadiusOf(Rigidbody body)
 	{
+		float radius;
 		CelestialBody celestial = body.GetComponent<CelestialBody>();
+		ArkRing ring = body.GetComponent<ArkRing>();
 		if (celestial)
 		{
-			return celestial.radius;
+			radius = celestial.radius;
 		}
-		ArkRing ring = body.GetComponent<ArkRing>();
-		if (ring && ring.Body)
+		else if (ring && ring.Body)
 		{
-			return ring.Body.radius;
+			radius = ring.Body.radius;
 		}
-		return 0;
+		else
+		{
+			return 0;
+		}
+		Vector3 centre = body.position;
+		foreach (Collider collider in body.GetComponentsInChildren<Collider>(true))
+		{
+			if (collider.attachedRigidbody != body)
+			{
+				continue;
+			}
+			Bounds bounds = collider.bounds;
+			radius = Mathf.Max(radius, (bounds.center - centre).magnitude + bounds.extents.magnitude);
+		}
+		return radius;
 	}
 }

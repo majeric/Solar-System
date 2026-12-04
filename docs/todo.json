@@ -9100,6 +9100,10 @@
             {
               "date": "2026-12-03",
               "text": "Built 2026-12-03: Game/FarColliders.cs takes a celestial body's (and each Ark ring's) colliders out of the simulation (Rigidbody.detectCollisions; casts still hit them) unless the camera or a dynamic body is within its reach + 5 km, or will be within 4 s at its relative speed; out again only past 1.5x. The Ark (named Unnamed in the scene, 4,295 colliders on four counter-spinning kinematic rings, built 2026-12-01) is the likeliest cause of the regression. A second part (reach from each body's colliders' bounds as well as its radius, since the Sun's colliders reach 1,400 km) is staged, waiting for play to stop. Compiled; not measured."
+            },
+            {
+              "date": "2026-12-03",
+              "text": "Second part applied 2026-12-03 (reach from colliders' bounds too). Measured once at the DualContourSolarSystem start, 20 s in, default step cap: main thread 18.4 ms average (max 25), GPU 6.3 ms; 544 of 6,669 colliders in the simulation, 1 of 19 bodies in. Not yet measured where the 4 fps was (flying near Sleeping Giant)."
             }
           ]
         },

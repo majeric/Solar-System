@@ -11650,7 +11650,10 @@ The development journal.
   its reach + 5 km, or will be within 4 s at its relative speed; out again only past 1.5x. The Ark (named Unnamed in
   the scene, 4,295 colliders on four counter-spinning kinematic rings, built 2026-12-01) is the likeliest cause of the
   regression. A second part (reach from each body's colliders' bounds as well as its radius, since the Sun's colliders
-  reach 1,400 km) is staged, waiting for play to stop. Compiled; not measured.
+  reach 1,400 km) is staged, waiting for play to stop. Compiled; not measured. Second part applied 2026-12-03 (reach
+  from colliders' bounds too). Measured once at the DualContourSolarSystem start, 20 s in, default step cap: main
+  thread 18.4 ms average (max 25), GPU 6.3 ms; 544 of 6,669 colliders in the simulation, 1 of 19 bodies in. Not yet
+  measured where the 4 fps was (flying near Sleeping Giant).
 - 2026-11-29: [awaiting your look] **The Planet Workshop's own tools take about 10 ms a frame** (Claude's suggestion,
   2026-11-29): Found profiling the standing view (2026-11-29, docs/frame-rate-governor-plan.md, 'The standing view
   profiled'). PlanetRenderLayers (Game/Workshop, only in the two workshop scenes) runs GetComponentsInChildren over
