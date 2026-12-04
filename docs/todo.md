@@ -2989,6 +2989,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     thinning away round the way and its verge as before, with no bed showing through a lane in patches and no bare gap
     where the bed used to reach. Also the seeded woods, river-bank grass and buildings' distant levels looking as they
     did (their code was changed to make less garbage, and proven unchanged by checks, so this is a glance).
+  - **test-performance-far-colliders. Far colliders: frame rate back, nothing falls through** [look] (2026-12-03): In
+    DualContourSolarSystem, fly as before (where the frame rate was ~4 fps). Look for: a steady frame rate; landing on
+    Sleeping Giant, Humble Abode, Fair Weather and boarding the Ark all still solid (the body's colliders come back as
+    you approach). Awaiting Majeric's look.
 
 94. *Performance:* **Stand-ins re-merge a whole 2 km area when a cell crosses the 1 km band** (Claude's suggestion,
     2026-11-20): Reviewer's finding on the cell loading build (2026-11-20), not measured: CitySkyline (Band, Unmerge,
@@ -11630,6 +11634,23 @@ The development journal.
 
 ### Performance
 
+- 2026-12-03: [awaiting your look] **Physics death spiral: ~4 fps in DualContourSolarSystem** (2026-12-03): Profiled
+  2026-12-03 while Majeric flew the Solarpunk Shuttle near Sleeping Giant: frames 270-360 ms, GPU 23 ms, render thread
+  1 ms. Unity ran 30 fixed steps a frame (fixedDeltaTime 0.01, maximumDeltaTime 0.333) and each step cost about 9.4
+  ms: PhysX 5.8 ms (contact-manager and lost-contact churn, SAP updates), WingLift.FixedUpdate 0.5 ms a call x2,
+  Ship.FixedUpdate 0.35 ms a call x3. A step costing almost the 10 ms it simulates never catches up after one slow
+  frame. Physics holds 6,452 colliders on ~20 moving kinematic bodies: the ring station (Unnamed + Rings 1-4, ~4,300),
+  Humble Abode 1,395, Fair Weather 1,345; mesh colliders total 10.6M triangles (Constant Companion's terrain tiles
+  9.7M, belt hills 0.9M). Options: cap steps per frame (lower maximumDeltaTime), keep far bodies' colliders out of
+  physics (perf-near-colliders), cheaper WingLift/Ship per step. Live check 2026-12-03: maximumDeltaTime 0.05 (at most
+  5 steps a frame) took the main thread from ~360 ms to 74 ms (about 13 fps; GPU 20 ms). Confirms the spiral; the
+  remaining cost is ~5 steps x 9.4 ms plus ~25 ms other, so the per-step cost still has to come down. Set at runtime
+  only, not saved. Built 2026-12-03: Game/FarColliders.cs takes a celestial body's (and each Ark ring's) colliders out
+  of the simulation (Rigidbody.detectCollisions; casts still hit them) unless the camera or a dynamic body is within
+  its reach + 5 km, or will be within 4 s at its relative speed; out again only past 1.5x. The Ark (named Unnamed in
+  the scene, 4,295 colliders on four counter-spinning kinematic rings, built 2026-12-01) is the likeliest cause of the
+  regression. A second part (reach from each body's colliders' bounds as well as its radius, since the Sun's colliders
+  reach 1,400 km) is staged, waiting for play to stop. Compiled; not measured.
 - 2026-11-29: [awaiting your look] **The Planet Workshop's own tools take about 10 ms a frame** (Claude's suggestion,
   2026-11-29): Found profiling the standing view (2026-11-29, docs/frame-rate-governor-plan.md, 'The standing view
   profiled'). PlanetRenderLayers (Game/Workshop, only in the two workshop scenes) runs GetComponentsInChildren over
