@@ -744,6 +744,8 @@ public static class TestSites
 	{
 		point = up = forward = Vector3.zero;
 		Ship ship = Ship.Main;
+		// A far body's colliders are out of physics and out of casts too: brought in before looking (FarColliders)
+		FarColliders.Hold(body.GetComponent<Rigidbody>());
 		for (float r = fromRadius; r <= toRadius; r += 2)
 		{
 			int steps = r <= 0 ? 1 : Mathf.CeilToInt(2 * Mathf.PI * r / 3);

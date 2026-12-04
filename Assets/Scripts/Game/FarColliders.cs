@@ -7,7 +7,9 @@ using UnityEngine;
 /// a step and tipped the game into a spiral of catch-up steps (to-do physics-death-spiral). A body is in physics while
 /// the camera, or any body the engine moves (dynamic, asleep or not), is within its radius and a margin, or will be
 /// within the next few seconds at its speed; it leaves only well past that. Rigidbody.detectCollisions is the switch:
-/// it takes the colliders out of the simulation, while ray and shape casts still hit them.
+/// it takes the colliders out of the simulation, and out of ray and shape casts too (measured 2026-12-04: a ray at the
+/// elevator's pad missed with it off and hit the deck with it on), so anything that looks for ground on a far body asks
+/// for it first (Hold).
 [DefaultExecutionOrder(-700)]
 public class FarColliders : MonoBehaviour
 {
@@ -29,6 +31,24 @@ public class FarColliders : MonoBehaviour
 	}
 
 	private readonly List<Managed> _bodies = new();
+	/// Bodies brought into physics by Hold, and until when (s, real time)
+	private static readonly Dictionary<Rigidbody, float> Held = new();
+
+	/// Brings a body's colliders into physics at once, for casts at it, and keeps them in for a few seconds (real time),
+	/// long enough for whatever is put there to come near it; the start's search for ground on a pad a million
+	/// kilometres from the astronaut found none without this (Majeric, 2026-12-04: "I start in the middle of space")
+	public static void Hold(Rigidbody body, float seconds = 5)
+	{
+		if (!body)
+		{
+			return;
+		}
+		Held[body] = Time.realtimeSinceStartup + seconds;
+		if (!body.detectCollisions)
+		{
+			body.detectCollisions = true;
+		}
+	}
 	private readonly List<Rigidbody> _movers = new();
 	private float _nextGather;
 	private int _remeasure;
@@ -98,6 +118,14 @@ public class FarColliders : MonoBehaviour
 	/// Whether the camera or any mover is within the body's reach (scaled by factor), now or within the lookahead
 	private bool Near(Managed m, Vector3 eye, float ahead, float factor)
 	{
+		if (Held.TryGetValue(m.Body, out float until))
+		{
+			if (Time.realtimeSinceStartup < until)
+			{
+				return true;
+			}
+			Held.Remove(m.Body);
+		}
 		Vector3 centre = m.Body.position;
 		float reach = (m.Radius + Margin) * factor;
 		if ((eye - centre).sqrMagnitude < reach * reach)
