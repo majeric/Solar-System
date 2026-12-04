@@ -307,12 +307,12 @@ public class SolarSystemScalerWindow : EditorWindow
 		}
 
 		Vector3[] vel = new Vector3[n];
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 		sb.AppendLine("Circularized orbits:");
 
 		List<int> Build(int node)
 		{
-			List<int> group = new List<int> { node };
+			List<int> group = new() { node };
 			foreach (int child in children[node].OrderBy(c => (pos[c] - pos[node]).sqrMagnitude))
 			{
 				List<int> sub = Build(child);
@@ -428,7 +428,7 @@ public class SolarSystemScalerWindow : EditorWindow
 
 			for (int i = 0; i < n; i++)
 			{
-				Vector3d a = new Vector3d();
+				Vector3d a = new();
 				for (int j = 0; j < n; j++)
 				{
 					if (i == j)
@@ -469,7 +469,7 @@ public class SolarSystemScalerWindow : EditorWindow
 			}
 		}
 
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 		sb.AppendLine($"Orbit validation: {(cancelled ? "CANCELLED, partial " : "")}{duration:F0} s at dt {dt}");
 		sb.AppendLine("Body → primary: initial dst, min/initial, max/initial");
 		bool ok = true;

@@ -74,7 +74,7 @@ namespace Heliopause.GeometryNodes
 			{
 				points[i] = centre + new Vector3(poly[i].x * cos + poly[i].y * sin, 0, -poly[i].x * sin + poly[i].y * cos);
 			}
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(points, true);
 			ctx.Set("Curve", new Geometry { Curves = curves });
 		}

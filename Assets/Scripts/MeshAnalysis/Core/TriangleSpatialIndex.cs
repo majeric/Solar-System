@@ -20,14 +20,14 @@ namespace Heliopause.MeshAnalysis
 
 		private readonly Double3[] mins, maxs;
 		private readonly int[] order;
-		private readonly List<Node> nodes = new List<Node>();
+		private readonly List<Node> nodes = new();
 
 		/// Boxes by item; items with Skip set are left out
 		public TriangleSpatialIndex(Double3[] boxMins, Double3[] boxMaxs, bool[] skip)
 		{
 			mins = boxMins;
 			maxs = boxMaxs;
-			List<int> kept = new List<int>(boxMins.Length);
+			List<int> kept = new(boxMins.Length);
 			for (int i = 0; i < boxMins.Length; i++)
 			{
 				if (skip == null || !skip[i])
@@ -44,7 +44,7 @@ namespace Heliopause.MeshAnalysis
 
 			double[] keys = new double[order.Length];
 			nodes.Add(new Node());
-			Stack<(int Node, int Start, int Count)> work = new Stack<(int, int, int)>();
+			Stack<(int Node, int Start, int Count)> work = new();
 			work.Push((0, 0, order.Length));
 			while (work.Count > 0)
 			{

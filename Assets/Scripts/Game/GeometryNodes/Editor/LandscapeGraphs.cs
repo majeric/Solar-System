@@ -67,11 +67,11 @@ namespace Heliopause.GeometryNodes.Editor
 				Prim(b, Ico(b, 0.07f), new Vector3(0, 0.52f, 0), c)));
 			Kits["Reeds"] = Kit("Reeds", (b, c) =>
 			{
-				List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> parts = new();
 				for (int k = 0; k < 6; k++)
 				{
 					float a = k * 1.05f;
-					Vector3 at = new Vector3(Mathf.Cos(a) * 0.12f * (k % 3), 0.7f, Mathf.Sin(a) * 0.12f * (k % 3));
+					Vector3 at = new(Mathf.Cos(a) * 0.12f * (k % 3), 0.7f, Mathf.Sin(a) * 0.12f * (k % 3));
 					parts.Add(Prim(b, Cyl(b, 4, 0.015f, 1.4f - 0.08f * k), at, c, Vector3.one, new Vector3(4 * (k - 3), 0, 3 * (k % 2))));
 				}
 
@@ -109,7 +109,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			Kits["Log"] = Kit("Log", (b, c) => Prim(b, Cyl(b, 7, 0.15f, 1.6f), new Vector3(0, 0.13f, 0), c, Vector3.one, new Vector3(0, 0, 90)));
 
-			List<(string, GeometryGraph)> biomes = new List<(string, GeometryGraph)>
+			List<(string, GeometryGraph)> biomes = new()
 			{
 				("Forest", Save("Forest", Forest)),
 				("Grassland", Save("Grassland", Grassland)),
@@ -130,7 +130,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				// Where each place stands: the Landscape graph's own inputs, wired to the places and the trails between them
 				// (defaults: the map's sites, where the terrain made each place's ground)
-				Dictionary<string, Vector2> sites = new Dictionary<string, Vector2>
+				Dictionary<string, Vector2> sites = new()
 				{
 					["City"] = LandscapeMap.CityCentre, ["Town"] = LandscapeMap.TownCentre, ["Village"] = LandscapeMap.VillageCentre,
 					["Ruins"] = LandscapeMap.RuinsSite, ["Stewardship"] = LandscapeMap.StewardshipSite,
@@ -208,7 +208,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef score = b.Node("Point/Hero Score").From(kerr, "Trees", "Points").From(Attr(b, "age"), "Attribute", "Score").Set("Edge Distance", 80f)
 				.From(trails, "Value", "Paths").Set("Path Distance", 60f).Label("Elder score: old, inland, near a trail");
 			GraphBuilder.NodeRef picked = b.Node("Point/Pick Heroes").From(score, "Points", "Points").From(score, "Score", "Score").Set("Count", 2).Set("Spacing", 180f).Label("The elders");
-			Pts heroes = new Pts(picked, "Heroes");
+			Pts heroes = new(picked, "Heroes");
 			// A clearing round each hero: no other tree within 12 m
 			GraphBuilder.NodeRef near = b.Node("Sample/Geometry Proximity").Setting("Target Element", "Points").From(picked, "Heroes", "Target");
 			GraphBuilder.NodeRef crowding = b.Node("Utility/Compare").Setting("Operation", "Less Than").Set("B", 12f).From(near, "Distance", "A");
@@ -300,7 +300,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			Pts rowsX = Rows(alongX, "Z");
 			Pts rowsZ = Rows(alongZ, "X");
-			Pts planted = new Pts(b.Node("Geometry/Join Geometry").From(rowsX.Node, rowsX.Port, "Geometry 1").From(rowsZ.Node, rowsZ.Port, "Geometry 2"), "Geometry");
+			Pts planted = new(b.Node("Geometry/Join Geometry").From(rowsX.Node, rowsX.Port, "Geometry 1").From(rowsZ.Node, rowsZ.Port, "Geometry 2"), "Geometry");
 			Pts Crop(LandscapeMap.Crop crop)
 			{
 				GraphBuilder.NodeRef test = b.Node("Utility/Compare").Setting("Operation", "Equal").Set("B", (float)(int)crop).From(Attr(b, "crop"), "Attribute", "A");
@@ -382,10 +382,10 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef banks = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(near.Node, near.Port, "Geometry").From(inBand, "Result", "Selection").Label("The banks");
 			GraphBuilder.NodeRef spots = b.Node("Point/Pick Heroes").Set("Count", 2).Set("Spacing", 120f).From(banks, "Selection", "Points")
 				.From(b.Node("Input/Random Value").Set("Seed", 148), "Value", "Score").Label("Hero: the boathouses");
-			Vector3 lake = new Vector3(LandscapeMap.LakeCentre.x, LandscapeMap.LakeLevel, LandscapeMap.LakeCentre.y);
+			Vector3 lake = new(LandscapeMap.LakeCentre.x, LandscapeMap.LakeLevel, LandscapeMap.LakeCentre.y);
 
 			// A waterfall from the mountainside to the lake's north shore
-			Vector2 lip = new Vector2(LandscapeMap.LakeCentre.x + 10, LandscapeMap.LakeCentre.y + LandscapeMap.LakeRadius + 38);
+			Vector2 lip = new(LandscapeMap.LakeCentre.x + 10, LandscapeMap.LakeCentre.y + LandscapeMap.LakeRadius + 38);
 			GraphBuilder.NodeRef fall = b.Node("Group/Node Group").Set("Graph", WaterGraph("Waterfall")).Set("Seed", 2)
 				.Set("Start", new Vector3(lip.x, LandscapeMap.Height(lip.x, lip.y) + 1, lip.y))
 				.Set("End", new Vector3(lip.x, LandscapeMap.LakeLevel, LandscapeMap.LakeCentre.y + LandscapeMap.LakeRadius - 4)).Set("Width", 7f).Label("Waterfall");
@@ -714,7 +714,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));

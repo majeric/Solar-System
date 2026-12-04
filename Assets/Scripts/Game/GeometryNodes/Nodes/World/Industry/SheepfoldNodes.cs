@@ -23,7 +23,7 @@ namespace Heliopause.GeometryNodes
 		public static Geometry Build(float radius, int seed)
 		{
 			radius = Mathf.Clamp(radius, 5, 20);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			float gap = Mathf.Asin(1.2f / radius);
 			float gate = Mathf.PI / 2;
 			p.WallArc(Vector3.zero, radius, gate + gap, gate + Mathf.PI * 2 - gap, 0.62f, 1.2f, IndustryPiece.Stone, IndustryPiece.StoneLight, 1);
@@ -34,14 +34,14 @@ namespace Heliopause.GeometryNodes
 			p.WallArc(Vector3.zero, inner, a0, a1, 0.5f, 1.0f, IndustryPiece.Stone, IndustryPiece.StoneDark, 300);
 			foreach (float a in new[] { a0, a1 })
 			{
-				Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+				Vector3 dir = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 				p.WallRun(dir * inner, dir * (radius - 0.3f), 0.5f, 1.0f, IndustryPiece.Stone);
 			}
 
 			// The gate: stone posts at the gap and a timber leaf, hung open by the seed
 			foreach (float side in new[] { -1f, 1f })
 			{
-				Vector3 at = new Vector3(side * 1.2f, 0, radius * Mathf.Cos(gap));
+				Vector3 at = new(side * 1.2f, 0, radius * Mathf.Cos(gap));
 				p.Solid(at + new Vector3(-0.3f, 0, -0.3f), at + new Vector3(0.3f, 1.6f, 0.3f), IndustryPiece.StoneLight);
 				p.Box(at + new Vector3(-0.36f, 1.6f, -0.36f), at + new Vector3(0.36f, 1.72f, 0.36f), IndustryPiece.StoneDark);
 			}
@@ -97,7 +97,7 @@ namespace Heliopause.GeometryNodes
 		{
 			width = Mathf.Clamp(width, 18, 80);
 			depth = Mathf.Clamp(depth, 16, 60);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			const float apron = 8;
 			float fieldZ0 = -depth / 2, fieldZ1 = depth / 2 - apron;
 			int cols = Mathf.Clamp(Mathf.RoundToInt(width / 6.5f), 2, 10);
@@ -157,7 +157,7 @@ namespace Heliopause.GeometryNodes
 				float x = -width / 2 + 2.6f + (heapZone - 5.2f) * (heaps == 1 ? 0.5f : k / (float)(heaps - 1));
 				float radius = 1.6f + 0.6f * p.H(70 + k);
 				float height = 1.3f + 0.7f * p.H(80 + k);
-				Vector3 c = new Vector3(x, 0.1f, apronZ0 + 4.6f);
+				Vector3 c = new(x, 0.1f, apronZ0 + 4.6f);
 				p.Cyl(c, radius, height, 8, IndustryPiece.Salt, radius * 0.12f);
 				p.Collide(c - new Vector3(radius * 0.8f, 0, radius * 0.8f), c + new Vector3(radius * 0.8f, height, radius * 0.8f));
 			}

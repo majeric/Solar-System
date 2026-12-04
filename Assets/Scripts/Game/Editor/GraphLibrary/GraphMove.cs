@@ -38,7 +38,7 @@ public static class GraphMove
 			Ensure(folder);
 		}
 
-		StringBuilder errors = new StringBuilder();
+		StringBuilder errors = new();
 		int moved = 0;
 		AssetDatabase.StartAssetEditing();
 		try
@@ -62,7 +62,7 @@ public static class GraphMove
 		}
 
 		// The folders the moves left empty, deepest first
-		List<string> removed = new List<string>();
+		List<string> removed = new();
 		foreach (string folder in moves.Select(m => Path.GetDirectoryName(m.From)!.Replace('\\', '/')).Distinct().OrderByDescending(f => f.Length))
 		{
 			string probe = folder;

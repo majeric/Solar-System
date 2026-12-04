@@ -13,11 +13,11 @@ public static class ModelCostBenchScene
 	public static string Create()
 	{
 		Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-		GameObject eye = new GameObject("Bench Camera") { tag = "MainCamera" };
+		GameObject eye = new("Bench Camera") { tag = "MainCamera" };
 		Camera camera = eye.AddComponent<Camera>();
 		camera.clearFlags = CameraClearFlags.SolidColor;
 		camera.backgroundColor = new Color(0.55f, 0.7f, 0.85f);
-		GameObject sun = new GameObject("Sun");
+		GameObject sun = new("Sun");
 		Light light = sun.AddComponent<Light>();
 		light.type = LightType.Directional;
 		light.shadows = LightShadows.Soft;

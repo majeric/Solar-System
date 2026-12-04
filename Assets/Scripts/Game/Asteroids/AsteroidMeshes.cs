@@ -20,7 +20,7 @@ namespace Asteroids
 
 		public static Rock Build(int seed)
 		{
-			Shape shape = new Shape(seed);
+			Shape shape = new(seed);
 			Icosphere(1, out List<Vector3> corners1, out List<int> faces1);
 			Icosphere(2, out List<Vector3> corners2, out List<int> faces2);
 
@@ -43,7 +43,7 @@ namespace Asteroids
 		/// A camera-facing quad for the far dots: the impostor shader places and sizes it, so only its UVs matter
 		public static Mesh Quad()
 		{
-			Mesh mesh = new Mesh { name = "Asteroid dot" };
+			Mesh mesh = new() { name = "Asteroid dot" };
 			mesh.SetVertices(new List<Vector3> { new(-0.5f, -0.5f, 0), new(0.5f, -0.5f, 0), new(0.5f, 0.5f, 0), new(-0.5f, 0.5f, 0) });
 			mesh.SetUVs(0, new List<Vector2> { new(0, 0), new(1, 0), new(1, 1), new(0, 1) });
 			mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
@@ -54,9 +54,9 @@ namespace Asteroids
 		private static Mesh Faceted(List<Vector3> corners, List<int> faces, Shape shape, float scale, int seed, string name)
 		{
 			int faceCount = faces.Count / 3;
-			List<Vector3> vertices = new List<Vector3>(faces.Count);
-			List<Vector3> normals = new List<Vector3>(faces.Count);
-			List<Color> colours = new List<Color>(faces.Count);
+			List<Vector3> vertices = new(faces.Count);
+			List<Vector3> normals = new(faces.Count);
+			List<Color> colours = new(faces.Count);
 			int[] triangles = new int[faces.Count];
 
 			// The radius range, to darken the hollows a little (craters and dips read without any texture)
@@ -105,7 +105,7 @@ namespace Asteroids
 				}
 			}
 
-			Mesh mesh = new Mesh { name = name };
+			Mesh mesh = new() { name = name };
 			mesh.SetVertices(vertices);
 			mesh.SetNormals(normals);
 			mesh.SetColors(colours);
@@ -116,12 +116,12 @@ namespace Asteroids
 
 		private static Mesh Welded(List<Vector3> corners, List<int> faces, Shape shape, float scale, string name)
 		{
-			List<Vector3> vertices = new List<Vector3>(corners.Count);
+			List<Vector3> vertices = new(corners.Count);
 			foreach (Vector3 c in corners)
 			{
 				vertices.Add(c * (shape.Radius(c) * scale));
 			}
-			Mesh mesh = new Mesh { name = name };
+			Mesh mesh = new() { name = name };
 			mesh.SetVertices(vertices);
 			mesh.SetTriangles(faces, 0);
 			mesh.RecalculateNormals();
@@ -154,8 +154,8 @@ namespace Asteroids
 
 			for (int s = 0; s < subdivisions; s++)
 			{
-				Dictionary<long, int> midpoints = new Dictionary<long, int>();
-				List<int> finer = new List<int>(faces.Count * 4);
+				Dictionary<long, int> midpoints = new();
+				List<int> finer = new(faces.Count * 4);
 				for (int f = 0; f < faces.Count; f += 3)
 				{
 					int a = faces[f];
@@ -199,7 +199,7 @@ namespace Asteroids
 			public Shape(int seed)
 			{
 				_seed = seed;
-				Random random = new Random(seed);
+				Random random = new(seed);
 				float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
 				Vector3 Direction()
 				{

@@ -89,7 +89,7 @@ namespace Asteroids
 		public static string SelfTest()
 		{
 			const double mu = Universe.gravitationalConstant * 1.51875e15;   // the sun
-			AsteroidOrbit orbit = new AsteroidOrbit
+			AsteroidOrbit orbit = new()
 			{
 				a = 1_300_000, e = 0.03, meanAnomaly0 = 1.1,
 				p = new Vector3d(1, 0, 0), q = new Vector3d(0, 0.9998, 0.02),

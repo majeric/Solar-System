@@ -36,7 +36,7 @@ namespace Layout
 		private static string Bake(string bodyName, string from)
 		{
 			LayoutSettings settings = LayoutSettingsAssets.For(bodyName);
-			StringBuilder report = new StringBuilder();
+			StringBuilder report = new();
 			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
 			bool started = string.IsNullOrEmpty(from);
 			void Step(string name, System.Func<string> step)

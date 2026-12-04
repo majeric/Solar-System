@@ -12,14 +12,14 @@ namespace Layout
 	{
 		/// The settlements built so far: none. Majeric had towns 28 and 31 taken out again (2026-11-03: "Can you remove those modern
 		/// buildings please"), so nothing is placed until they say so
-		private static readonly HashSet<int> PlanetTrial = new HashSet<int>();
+		private static readonly HashSet<int> PlanetTrial = new();
 
 		/// Every settlement of the planet is built (Majeric, 2026-11-21, on finding town 34 streets and plots with nothing on them:
 		/// "Build every settlement"), each by its kind: a village its earth houses, a town and a city their province's own buildings
 		/// (CityComposer). Before that only the pilots were: village 64, city 8 and towns 27 and 28. The kinds are read from the
 		/// settlements saved beside the cells, once, and again when they are saved again
-		private static readonly Dictionary<string, (System.DateTime written, SettlementKind[] kinds)> KindsRead = new Dictionary<string, (System.DateTime, SettlementKind[])>();
-		private static readonly object KindsLock = new object();
+		private static readonly Dictionary<string, (System.DateTime written, SettlementKind[] kinds)> KindsRead = new();
+		private static readonly object KindsLock = new();
 
 		/// What a settlement of a world is (the planet's, or the ring's since Majeric's "do the landscaping for Fairweather using the
 		/// same system", 2026-12-03), or null where it isn't known (no settlements saved, or no such settlement)
@@ -228,8 +228,8 @@ namespace Layout
 			};
 			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
-			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
-			List<(int plot, Vector2 a, Vector2 b, Vector2 inward)> houses = new List<(int, Vector2, Vector2, Vector2)>();
+			List<(Vector2 at, float radius)> taken = new();
+			List<(int plot, Vector2 a, Vector2 b, Vector2 inward)> houses = new();
 			for (int p = 0; p < plan.plots.Count; p++)
 			{
 				CellPlot plot = plan.plots[p];
@@ -244,7 +244,7 @@ namespace Layout
 				}
 				LaneFront(plan, plot, out Vector2 a, out Vector2 b);
 				float front = (b - a).magnitude;
-				Vector2 along = (b - a) / Mathf.Max(front, 0.01f), inward = new Vector2(-along.y, along.x);
+				Vector2 along = (b - a) / Mathf.Max(front, 0.01f), inward = new(-along.y, along.x);
 				inward *= Vector2.Dot(inward, middle - a) < 0 ? -1 : 1;
 				if (plot.ring == WorldStreets.Paddock)
 				{
@@ -321,7 +321,7 @@ namespace Layout
 			};
 			float wetness = plan.wetness < 0.34f ? 0.2f : plan.wetness < 0.67f ? 0.5f : 0.8f;
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
-			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			List<(Vector2 at, float radius)> taken = new();
 			CityComposer.Form? house = null;
 			for (int p = 0; p < plan.plots.Count; p++)
 			{
@@ -422,7 +422,7 @@ namespace Layout
 		{
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
 			const float Step = 6;
-			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			List<(Vector2 at, float radius)> taken = new();
 			Vector2 low = plan.corners[0], high = plan.corners[0];
 			foreach (Vector2 corner in plan.corners)
 			{
@@ -438,7 +438,7 @@ namespace Layout
 				{
 					for (float y = low.y; y <= high.y; y += Step)
 					{
-						Vector2 at = new Vector2(x, y);
+						Vector2 at = new(x, y);
 						if (!Room(plan, rules, at, radius) || taken.Exists(t => (t.at - at).magnitude < t.radius + radius + 2))
 						{
 							continue;

@@ -48,7 +48,7 @@ namespace DualContour
 					colours[i * 3 + j] = j == 1 ? new Color(0.9f, carried.x, carried.y, 0.92f) : new Color(0.3f, carried.x, carried.y, 0.6f);
 				}
 			}
-			Mesh mesh = new Mesh { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = uvs, colors = colours };
+			Mesh mesh = new() { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = uvs, colors = colours };
 			mesh.SetTriangles(Strip(points, normals, frame.Flat, n, 3), 0);
 			mesh.RecalculateBounds();
 			return mesh;
@@ -64,7 +64,7 @@ namespace DualContour
 			Vector3[] points = new Vector3[n];
 			Vector3[] normals = new Vector3[n];
 			Color[] colours = new Color[n];
-			List<int> indices = new List<int>(n);
+			List<int> indices = new(n);
 			for (int t = 0; t < n; t += 3)
 			{
 				for (int k = 0; k < 3; k++)
@@ -86,7 +86,7 @@ namespace DualContour
 				}
 				FaceUp(indices, points, frame.Flat ? normals[t] : points[t], t, t + 1, t + 2);
 			}
-			Mesh mesh = new Mesh { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = new Vector2[n], colors = colours };
+			Mesh mesh = new() { name = label, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = new Vector2[n], colors = colours };
 			mesh.SetTriangles(indices, 0);
 			mesh.RecalculateBounds();
 			return mesh;
@@ -102,7 +102,7 @@ namespace DualContour
 		/// A strip's triangles, each wound to face away from the planet's middle (or, flat, along its normals)
 		private static List<int> Strip(Vector3[] points, Vector3[] normals, bool flat, int rows, int across)
 		{
-			List<int> indices = new List<int>((rows - 1) * (across - 1) * 6);
+			List<int> indices = new((rows - 1) * (across - 1) * 6);
 			for (int i = 0; i < rows - 1; i++)
 			{
 				for (int j = 0; j < across - 1; j++)

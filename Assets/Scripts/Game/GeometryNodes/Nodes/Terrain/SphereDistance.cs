@@ -48,7 +48,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			float[] distance = new float[count];
-			List<(float key, int cell)> heap = new List<(float key, int cell)>();
+			List<(float key, int cell)> heap = new();
 			for (int c = 0; c < count; c++)
 			{
 				distance[c] = marked[c] ? 0 : cap;

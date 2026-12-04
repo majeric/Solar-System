@@ -181,8 +181,8 @@ namespace HumbleAbode
 				return null;
 			}
 			InstancePrototypes.Prototype prototype = library.prototypes[index];
-			MeshData mesh = new MeshData();
-			List<Color> colours = new List<Color>();
+			MeshData mesh = new();
+			List<Color> colours = new();
 			float top = 0;
 			foreach (InstancePrototypes.Part part in prototype.near)
 			{

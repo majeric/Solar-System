@@ -22,7 +22,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				EnsureFolder(Folder);
 			}
-			List<GeometryGraph> made = new List<GeometryGraph>();
+			List<GeometryGraph> made = new();
 			foreach ((string name, BridgeKit.Part part) in new[]
 			{
 				("Bridge", BridgeKit.Part.Bridge), ("Bridge Girder Span", BridgeKit.Part.GirderSpan), ("Bridge Pier", BridgeKit.Part.Pier), ("Bridge Abutment", BridgeKit.Part.Abutment),

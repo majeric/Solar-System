@@ -31,7 +31,7 @@ namespace Heliopause.GeometryNodes
 			float front0 = f.Depth / 2 - 0.8f;
 			float step = storeys > 1 ? Mathf.Clamp(ctx.Float("Step"), 0.3f, (front0 - zBack - 3.5f) / (storeys - 1)) : 0;
 			step = Mathf.Max(0.3f, step);
-			Color[] renders = { White, Cream, new Color(0.96f, 0.94f, 0.89f) };
+			Color[] renders = { White, Cream, new(0.96f, 0.94f, 0.89f) };
 			Color render = renders[Mathf.FloorToInt(f.Rnd(1) * 3) % 3];
 			PrismWriter wall = parts.Walls;
 

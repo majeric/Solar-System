@@ -105,7 +105,7 @@ public class MusicDirector : MonoBehaviour
 				continue;
 			}
 
-			GameObject go = new GameObject("Music " + (i + 1));
+			GameObject go = new("Music " + (i + 1));
 			go.transform.SetParent(transform, false);
 			AudioSource deck = go.AddComponent<AudioSource>();
 			deck.playOnAwake = false;
@@ -288,7 +288,7 @@ public class MusicDirector : MonoBehaviour
 			return Title;
 		}
 
-		List<string> choices = new List<string>();
+		List<string> choices = new();
 		foreach (string path in list)
 		{
 			if (GameAudio.Clip(path) && (path != _lastPath || list.Length == 1))

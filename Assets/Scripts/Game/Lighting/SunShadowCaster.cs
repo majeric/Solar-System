@@ -45,7 +45,7 @@ public class SunShadowCaster : MonoBehaviour
 	private bool _gated;
 	private CelestialBody[] _bodies;
 	private CelestialBodyGenerator[] _generators;
-	private readonly List<Renderer> _standIns = new List<Renderer>();
+	private readonly List<Renderer> _standIns = new();
 
 	/// The sun's directional light as it was set, whatever a near camera on a night side has made of it
 	public float FullIntensity => _directionalIntensity;
@@ -114,7 +114,7 @@ public class SunShadowCaster : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Sun Share");
+		GameObject go = new("Sun Share");
 		go.transform.SetParent(transform, false);
 		_share = go.AddComponent<Light>();
 		_share.type = LightType.Directional;
@@ -240,7 +240,7 @@ public class SunShadowCaster : MonoBehaviour
 			}
 			renderer.forceRenderingOff = true;
 			_standIns.Add(renderer);
-			RenderParams draw = new RenderParams(renderer.sharedMaterial)
+			RenderParams draw = new(renderer.sharedMaterial)
 			{
 				camera = cam, layer = renderer.gameObject.layer, worldBounds = renderer.bounds, receiveShadows = false,
 				shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, renderingLayerMask = BodiesLayerMask | 1,

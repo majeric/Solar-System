@@ -10,15 +10,15 @@ namespace Layout
 	{
 		public const string Bamboo = "Wood_Bamboo", Mangrove = "Wood_Mangrove";
 
-		private static readonly Color Culm = new Color(0.56f, 0.62f, 0.26f, 0), BambooLeaf = new Color(0.36f, 0.56f, 0.18f, 1);
-		private static readonly Color Root = new Color(0.30f, 0.23f, 0.17f, 0), MangroveLeaf = new Color(0.13f, 0.31f, 0.17f, 1);
+		private static readonly Color Culm = new(0.56f, 0.62f, 0.26f, 0), BambooLeaf = new(0.36f, 0.56f, 0.18f, 1);
+		private static readonly Color Root = new(0.30f, 0.23f, 0.17f, 0), MangroveLeaf = new(0.13f, 0.31f, 0.17f, 1);
 
 		private class Facets
 		{
-			public readonly List<Vector3> vertices = new List<Vector3>();
-			public readonly List<Vector3> normals = new List<Vector3>();
-			public readonly List<Color> colours = new List<Color>();
-			public readonly List<int> triangles = new List<int>();
+			public readonly List<Vector3> vertices = new();
+			public readonly List<Vector3> normals = new();
+			public readonly List<Color> colours = new();
+			public readonly List<int> triangles = new();
 
 			public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color colour)
 			{
@@ -83,7 +83,7 @@ namespace Layout
 				{
 					Vector3 At(Vector3 v) => centre + Vector3.Scale(v, size);
 					float shade = 0.92f + 0.16f * Mathf.Repeat(triangles.Count * 0.37f + seed * 0.61f, 1);
-					Color tinted = new Color(colour.r * shade, colour.g * shade, colour.b * shade, colour.a);
+					Color tinted = new(colour.r * shade, colour.g * shade, colour.b * shade, colour.a);
 					if (up)
 					{
 						Triangle(At(p), At(r), At(q), tinted);
@@ -97,7 +97,7 @@ namespace Layout
 
 			public Mesh Mesh(string name)
 			{
-				Mesh mesh = new Mesh { name = name };
+				Mesh mesh = new() { name = name };
 				mesh.SetVertices(vertices);
 				mesh.SetNormals(normals);
 				mesh.SetColors(colours);
@@ -111,13 +111,13 @@ namespace Layout
 		public static void MakeBamboo(out Mesh near, out Mesh far)
 		{
 			const int Culms = 7;
-			Facets facets = new Facets();
+			Facets facets = new();
 			for (int c = 0; c < Culms; c++)
 			{
 				float turn = c * 2.4f;
 				Vector3 lean = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * (0.05f + 0.022f * c);
 				float tall = 0.72f + 0.28f * Mathf.Repeat(c * 0.618f, 1);
-				List<Vector3> points = new List<Vector3>();
+				List<Vector3> points = new();
 				for (int k = 0; k <= 3; k++)
 				{
 					float t = k / 3f;
@@ -131,7 +131,7 @@ namespace Layout
 				}
 			}
 			near = facets.Mesh("Bamboo Clump");
-			Facets stand = new Facets();
+			Facets stand = new();
 			stand.Lump(Vector3.up * 0.62f, new Vector3(0.2f, 0.38f, 0.2f), BambooLeaf, 1);
 			stand.Stem(new[] { Vector3.zero, Vector3.up * 0.35f }, 0.06f, 0.05f, 3, Culm);
 			far = stand.Mesh("Bamboo Clump Far");
@@ -141,22 +141,22 @@ namespace Layout
 		public static void MakeMangrove(out Mesh near, out Mesh far)
 		{
 			const int Roots = 7;
-			Facets facets = new Facets();
+			Facets facets = new();
 			Vector3 fork = Vector3.up * 0.3f;
 			facets.Stem(new[] { fork, Vector3.up * 0.62f }, 0.035f, 0.022f, 5, Root);
 			for (int r = 0; r < Roots; r++)
 			{
 				float turn = r * 2 * Mathf.PI / Roots + 0.3f;
-				Vector3 out1 = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn));
+				Vector3 out1 = new(Mathf.Cos(turn), 0, Mathf.Sin(turn));
 				float reach = 0.26f + 0.07f * (r % 3);
-				List<Vector3> points = new List<Vector3> { fork + Vector3.down * 0.02f, fork + out1 * reach * 0.42f + Vector3.up * 0.0f, out1 * reach * 0.82f + Vector3.up * 0.14f, out1 * reach + Vector3.down * 0.06f };
+				List<Vector3> points = new() { fork + Vector3.down * 0.02f, fork + out1 * reach * 0.42f + Vector3.up * 0.0f, out1 * reach * 0.82f + Vector3.up * 0.14f, out1 * reach + Vector3.down * 0.06f };
 				facets.Stem(points, 0.016f, 0.009f, 3, Root);
 			}
 			facets.Lump(Vector3.up * 0.76f, new Vector3(0.46f, 0.2f, 0.46f), MangroveLeaf, 1);
 			facets.Lump(new Vector3(0.2f, 0.84f, 0.12f), new Vector3(0.26f, 0.15f, 0.26f), MangroveLeaf, 2);
 			facets.Lump(new Vector3(-0.16f, 0.82f, -0.2f), new Vector3(0.28f, 0.14f, 0.28f), MangroveLeaf, 3);
 			near = facets.Mesh("Mangrove");
-			Facets stand = new Facets();
+			Facets stand = new();
 			stand.Lump(Vector3.up * 0.76f, new Vector3(0.52f, 0.24f, 0.52f), MangroveLeaf, 1);
 			stand.Stem(new[] { Vector3.zero, Vector3.up * 0.6f }, 0.16f, 0.04f, 3, Root);
 			far = stand.Mesh("Mangrove Far");
@@ -170,18 +170,18 @@ namespace Layout
 		{
 			const int Fronds = 6;
 			Color leaf = HumbleAbode.WildPalette.Map("PalmTree", new Color(0.82f, 0.96f, 0.74f, 1));
-			Color under = new Color(leaf.r * 0.8f, leaf.g * 0.8f, leaf.b * 0.8f, 1);
+			Color under = new(leaf.r * 0.8f, leaf.g * 0.8f, leaf.b * 0.8f, 1);
 			Color trunk = HumbleAbode.WildPalette.Map("PalmTree", new Color(1, 0.81f, 0.77f, 1));
 			trunk.a = 0;
-			Facets facets = new Facets();
-			Vector3 top = new Vector3(crown.x, height * 0.8f, crown.y);
-			Vector3 middle = new Vector3(crown.x * 0.3f - crown.y * 0.06f, height * 0.4f, crown.y * 0.3f + crown.x * 0.06f);
+			Facets facets = new();
+			Vector3 top = new(crown.x, height * 0.8f, crown.y);
+			Vector3 middle = new(crown.x * 0.3f - crown.y * 0.06f, height * 0.4f, crown.y * 0.3f + crown.x * 0.06f);
 			facets.Stem(new[] { Vector3.zero, middle, top }, height * 0.026f, height * 0.015f, 3, trunk);
 			float phase = variant * 0.52f;
 			for (int f = 0; f < Fronds; f++)
 			{
 				float turn = phase + f * 2 * Mathf.PI / Fronds + 0.15f * Mathf.Sin(f * 2.3f + variant);
-				Vector3 out1 = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)), side = new Vector3(-out1.z, 0, out1.x);
+				Vector3 out1 = new(Mathf.Cos(turn), 0, Mathf.Sin(turn)), side = new(-out1.z, 0, out1.x);
 				float reach = spread * (0.9f + 0.1f * Mathf.Repeat(f * 0.618f + variant * 0.31f, 1));
 				Vector3 mid = top + out1 * reach * 0.55f + Vector3.up * height * 0.2f;
 				Vector3 tip = top + out1 * reach + Vector3.down * height * 0.1f;

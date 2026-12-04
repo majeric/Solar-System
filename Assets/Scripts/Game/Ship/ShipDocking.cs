@@ -13,8 +13,6 @@ public class ShipDocking : MonoBehaviour
 	/// HUD shows and the ports line up with
 	public static ShipDocking Instance => Ship.Flown ? Ship.Flown.GetComponent<ShipDocking>() : null;
 
-	public KeyCode viewKey = KeyCode.V;
-	public KeyCode undockKey = KeyCode.K;
 
 	private Ship _ship;
 
@@ -71,11 +69,11 @@ public class ShipDocking : MonoBehaviour
 
 		if (_ship.IsPiloted && Time.timeScale > 0)
 		{
-			if (Input.GetKeyDown(viewKey))
+			if (GameInput.DockingView.WasPressedThisFrame())
 			{
 				SetView(!_ship.AftView);
 			}
-			if (Input.GetKeyDown(undockKey))
+			if (GameInput.Undock.WasPressedThisFrame())
 			{
 				AirlockPort holding = Holding;
 				if (holding)

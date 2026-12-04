@@ -38,7 +38,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				EnsureFolder(Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Waterfall"] = Make(Folder, "Waterfall", Waterfall, save),
 				["Jetty"] = Make(Folder, "Jetty", Jetty, save),
@@ -75,7 +75,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				// Out at the lip's speed, down as the square of the way: a curve from Start to End, its height eased in
 				GraphBuilder.NodeRef line = p.Node("Curve/Curve Line").FromInput("Start", "Start").FromInput("End", "End").Set("Resolution", 12);
-				F t = new F(p.Node("Input/Spline Parameter"), "Factor");
+				F t = new(p.Node("Input/Spline Parameter"), "Factor");
 				GraphBuilder.NodeRef s = p.Node("Utility/Separate XYZ").FromInput("Start", "Vector");
 				GraphBuilder.NodeRef e = p.Node("Utility/Separate XYZ").FromInput("End", "Vector");
 				F drop = Math(p, "Subtract", new F(e, "Y"), new F(s, "Y"));

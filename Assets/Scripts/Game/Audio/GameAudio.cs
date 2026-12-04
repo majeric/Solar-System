@@ -104,7 +104,7 @@ public class GameAudio : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Game Audio");
+		GameObject go = new("Game Audio");
 		DontDestroyOnLoad(go);
 		go.AddComponent<GameAudio>();
 	}
@@ -154,7 +154,7 @@ public class GameAudio : MonoBehaviour
 
 	private AudioSource AddFlatSource(string name, bool ignorePause)
 	{
-		GameObject go = new GameObject(name);
+		GameObject go = new(name);
 		go.transform.SetParent(transform, false);
 		AudioSource source = go.AddComponent<AudioSource>();
 		source.playOnAwake = false;
@@ -268,7 +268,7 @@ public class GameAudio : MonoBehaviour
 	/// world (menus, workshops) everything is heard openly.
 	public static Surroundings.Hearing Hear(Vector3 point, Rigidbody solid = null)
 	{
-		Surroundings.Hearing open = new Surroundings.Hearing { gain = 1, cutoff = OpenCutoff };
+		Surroundings.Hearing open = new() { gain = 1, cutoff = OpenCutoff };
 		if (!Instance || !Instance._world || !Instance._ear.valid)
 		{
 			return open;
@@ -470,7 +470,7 @@ public class GameAudio : MonoBehaviour
 
 		if (_voices.Count < MaxVoices || oldest == null)
 		{
-			GameObject go = new GameObject("Voice " + _voices.Count);
+			GameObject go = new("Voice " + _voices.Count);
 			go.transform.SetParent(transform, false);
 			AudioSource source = go.AddComponent<AudioSource>();
 			source.playOnAwake = false;
@@ -480,7 +480,7 @@ public class GameAudio : MonoBehaviour
 			source.dopplerLevel = 0;
 			AudioLowPassFilter filter = go.AddComponent<AudioLowPassFilter>();
 			filter.cutoffFrequency = OpenCutoff;
-			Voice fresh = new Voice { source = source, filter = filter };
+			Voice fresh = new() { source = source, filter = filter };
 			_voices.Add(fresh);
 			return fresh;
 		}

@@ -240,7 +240,7 @@ namespace Heliopause.GeometryNodes
 			{
 				GraphBuilder.NodeRef scopeBase = Cyl(p, "Mesh/Cone", 12, 0.55f, 0.35f, V(0, -3.2f, 9.35f + 0.175f), Vector3.zero, Dark, top: 0.5f).Label("Telescope base");
 				Vector3 tilt = new Vector3(0, 1, 0.5f).normalized;
-				Vector3 tubeStart = new Vector3(0, 9.7f, 3.2f);
+				Vector3 tubeStart = new(0, 9.7f, 3.2f);
 				GraphBuilder.NodeRef scopeTube = Cyl(p, "Mesh/Cylinder", 10, 0.28f, 1.3f, tubeStart + tilt * 0.65f, new Vector3(26.57f, 0, 0), Hull).Label("Telescope tube");
 				GraphBuilder.NodeRef scopeCap = Cyl(p, "Mesh/Cone", 10, 0.28f, 0.1f, tubeStart + tilt * 1.35f, new Vector3(26.57f, 0, 0), Black, top: 0.24f).Label("Telescope cap");
 				return Join(p, scopeBase, scopeTube, scopeCap);
@@ -391,7 +391,7 @@ namespace Heliopause.GeometryNodes
 		/// The anchors as Anchor nodes (no geometry, only named points)
 		private static GraphBuilder.NodeRef Anchors(GraphBuilder b, (string Name, Vector3 At, Quaternion Turn)[] anchors)
 		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			foreach ((string name, Vector3 at, Quaternion turn) in anchors)
 			{
 				parts.Add(b.Node("Geometry/Anchor").Set("Name", name).Set("Translation", at).Set("Rotation", turn.eulerAngles).Label(name));
@@ -408,7 +408,7 @@ namespace Heliopause.GeometryNodes
 			const float radius = DoorRadius / ShipScale, ap = radius + 0.02f;
 			float tz = FloorZ + radius;
 			float z = -(TailY + DoorY) / 2;
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> parts = new()
 			{
 				ColliderBox(b, "COL_Transom_L", new Vector3(3.6f - ap, 6.2f, 0.3f), new Vector3((3.6f + ap) / 2, 6.5f, z), 0), ColliderBox(b, "COL_Transom_R", new Vector3(3.6f - ap, 6.2f, 0.3f), new Vector3(-(3.6f + ap) / 2, 6.5f, z), 0), ColliderBox(b, "COL_Transom_T", new Vector3(2 * ap, 9.6f - (tz + ap), 0.3f), new Vector3(0, (9.6f + tz + ap) / 2, z), 0), ColliderBox(b, "COL_Transom_B", new Vector3(2 * ap, FloorZ - 0.02f - 3.4f, 0.3f), new Vector3(0, (FloorZ - 0.02f + 3.4f) / 2, z), 0),
 			};
@@ -416,7 +416,7 @@ namespace Heliopause.GeometryNodes
 			{
 				float a = 45f * k + 22.5f;
 				float r = a * Mathf.Deg2Rad;
-				Vector3 centre = new Vector3(-Mathf.Cos(r) * (ap + 0.25f), tz + Mathf.Sin(r) * (ap + 0.25f), z);
+				Vector3 centre = new(-Mathf.Cos(r) * (ap + 0.25f), tz + Mathf.Sin(r) * (ap + 0.25f), z);
 				parts.Add(ColliderBox(b, "COL_DoorFrame_" + k, new Vector3(1.1f * radius / Aperture, 0.5f, 0.3f), centre, 90 - a));
 			}
 
@@ -524,7 +524,7 @@ namespace Heliopause.GeometryNodes
 
 		private static GraphBuilder.NodeRef CeilingLights(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			foreach (Vector2 run in CeilingRuns)
 			{
 				foreach (float side in new[] { -1f, 1f })
@@ -583,7 +583,7 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef Overhead(GraphBuilder b)
 		{
 			// The inner skin's outline in the xz plane (z = -y), so the swept rectangle's width runs radially; turned up
-			StringBuilder outline = new StringBuilder();
+			StringBuilder outline = new();
 			foreach (string pair in InnerSection.Split(';'))
 			{
 				string[] xy = pair.Split(',');
@@ -599,7 +599,7 @@ namespace Heliopause.GeometryNodes
 			GraphBuilder.NodeRef ring = b.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(path, "Curve", "Curve").From(section, "Curve", "Profile Curve");
 			GraphBuilder.NodeRef upright = b.Node("Geometry/Transform").Set("Rotation", new Vector3(90, 0, 0)).From(ring, "Mesh", "Geometry").Label("A rib, round the inner skin");
 			GraphBuilder.NodeRef ribColour = Paint(b, upright, "Geometry", Dark);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			foreach (float z in RibZ)
 			{
 				parts.Add(b.Node("Geometry/Transform").Set("Translation", new Vector3(0, SectionCentre, z)).From(ribColour, "Geometry", "Geometry").Label("Rib"));
@@ -624,7 +624,7 @@ namespace Heliopause.GeometryNodes
 
 		private static GraphBuilder.NodeRef HullBand(GraphBuilder b, Vector4 band)
 		{
-			Vector2 z = new Vector2(band.x, band.y);
+			Vector2 z = new(band.x, band.y);
 
 			string Scaled(string section, float k, float ky = -1)
 			{
@@ -632,7 +632,7 @@ namespace Heliopause.GeometryNodes
 				{
 					ky = k;
 				}
-				StringBuilder points = new StringBuilder();
+				StringBuilder points = new();
 				foreach (string pair in section.Split(';'))
 				{
 					string[] xy = pair.Split(',');
@@ -691,7 +691,7 @@ namespace Heliopause.GeometryNodes
 		/// joystick on the right, a throttle in its slot on the left
 		private static GraphBuilder.NodeRef PilotArmrests(GraphBuilder b, bool controls)
 		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			// The armrests' tops 0.22 m over the cushion; the controls on them, as they were on the old seat's
 			float armTop = PilotCushionTop + 0.22f, z = PilotCushionZ;
 			foreach (float side in new[] { -1f, 1f })
@@ -750,7 +750,7 @@ namespace Heliopause.GeometryNodes
 		{
 			// Outline point (z, y) goes in at (-y, 0, z): filled facing +y, thickened along +y, then turned -90 about z
 			// (which carries (x, y, z) to (y, -x, z)) and moved back half the width
-			StringBuilder points = new StringBuilder();
+			StringBuilder points = new();
 			foreach (string pair in outline.Split(';'))
 			{
 				string[] zy = pair.Split(',');
@@ -788,7 +788,7 @@ namespace Heliopause.GeometryNodes
 			GraphBuilder.NodeRef profile = b.Node("Curve/Curve From Points").Set("Points", TankProfile).Label("Tank profile (r, 0, z)");
 			GraphBuilder.NodeRef tank = b.Node("Mesh/Revolve").Set("Segments", 32).From(profile, "Curve", "Profile").Label("Tank");
 			GraphBuilder.NodeRef tankColour = b.Node("Mesh/Set Color").FromInput("Tank Colour", "Color").From(tank, "Mesh", "Geometry");
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { tankColour };
+			List<GraphBuilder.NodeRef> parts = new() { tankColour };
 			foreach (string strap in StrapProfiles)
 			{
 				GraphBuilder.NodeRef band = b.Node("Mesh/Revolve").Set("Segments", 32).From(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", strap), "Curve", "Profile").Label("Strap");
@@ -882,7 +882,7 @@ namespace Heliopause.GeometryNodes
 			GraphBuilder.NodeRef block = b.Node("Mesh/Cube").Set("Size", new Vector3(5.4f, 2.58f, 1.15f));
 			GraphBuilder.NodeRef blockAt = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, 4.07f, 8.335f)).From(block, "Mesh", "Geometry").Label("Console block");
 			// The slope: a box whose face lies on the plane through the face's bottom edge, leaning back ConsoleSlope
-			Vector3 normal = new Vector3(0, Mathf.Sin(ConsoleSlope * Mathf.Deg2Rad), -Mathf.Cos(ConsoleSlope * Mathf.Deg2Rad));
+			Vector3 normal = new(0, Mathf.Sin(ConsoleSlope * Mathf.Deg2Rad), -Mathf.Cos(ConsoleSlope * Mathf.Deg2Rad));
 			GraphBuilder.NodeRef cutter = b.Node("Mesh/Cube").Set("Size", new Vector3(8, 8, 2));
 			GraphBuilder.NodeRef cutterAt = b.Node("Geometry/Transform").Set("Rotation", new Vector3(ConsoleSlope, 0, 0)).Set("Translation", ConsoleFaceBottom + normal).From(cutter, "Mesh", "Geometry").Label("Slope cutter");
 			GraphBuilder.NodeRef sloped = b.Node("Mesh/Boolean").Setting("Operation", "Difference").From(blockAt, "Geometry", "Mesh A").From(cutterAt, "Geometry", "Mesh B").Label("Slope the face to the seat");
@@ -898,11 +898,11 @@ namespace Heliopause.GeometryNodes
 
 		private static GraphBuilder.NodeRef PilotControls(GraphBuilder b)
 		{
-			Vector3 slope = new Vector3(-(90 - ConsoleSlope), 0, 0);
+			Vector3 slope = new(-(90 - ConsoleSlope), 0, 0);
 			GraphBuilder.NodeRef Plate(Vector3 size, Vector3 at) => Paint(b, b.Node("Geometry/Transform").Set("Rotation", slope).Set("Translation", at).From(b.Node("Mesh/Cube").Set("Size", size), "Mesh", "Geometry"), "Geometry", Controls);
 			GraphBuilder.NodeRef Dial(float radius, float depth, Vector3 at) => Cyl(b, "Mesh/Cylinder", 12, radius, depth, at, slope, Controls);
 			GraphBuilder.NodeRef Ball(Vector3 radii, Vector3 at) => Paint(b, b.Node("Geometry/Transform").Set("Scale", radii).Set("Translation", at).From(b.Node("Mesh/UV Sphere").Set("Segments", 12).Set("Rings", 6).Set("Radius", 1f), "Mesh", "Geometry"), "Geometry", Controls);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> parts = new()
 			{
 				Plate(new Vector3(1.08f, 0.084f, 0.63f), new Vector3(0, 5.08f, 8.48f)).Label("Central panel"),
 				Plate(new Vector3(0.19f, 0.115f, 0.584f), new Vector3(1.57f, 5.02f, 8.47f)),
@@ -966,7 +966,7 @@ namespace Heliopause.GeometryNodes
 			GraphBuilder.NodeRef Handle(float degrees)
 			{
 				const float length = 0.33f;
-				Vector3 hinge = new Vector3(x, 5.91f, z - 0.05f);
+				Vector3 hinge = new(x, 5.91f, z - 0.05f);
 				float a = degrees * Mathf.Deg2Rad;
 				Vector3 centre = hinge + new Vector3(0, Mathf.Sin(a), -Mathf.Cos(a)) * (length / 2);
 				GraphBuilder.NodeRef cube = b.Node("Mesh/Cube").Set("Size", new Vector3(0.06f, 0.025f, length));
@@ -1011,13 +1011,13 @@ namespace Heliopause.GeometryNodes
 			// Each section's drop below the one above: (Length - one section) shared by the other four, 0..0.85 m
 			GraphBuilder.NodeRef per = b.Node("Utility/Math").Setting("Operation", "Multiply Add").FromInput("Length", "A").Set("B", 1f / (sections - 1)).Set("C", -LadderSection / (sections - 1));
 			GraphBuilder.NodeRef perClamped = b.Node("Utility/Clamp").From(per, "Value", "Value").Set("Min", 0f).Set("Max", LadderSection - overlap).Label("Drop per section");
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			for (int k = 0; k < sections; k++)
 			{
 				float tx = 0.035f - 0.004f * k;
 				float tz = 0.03f - 0.003f * k;
 				float r = 0.02f - 0.0015f * k;
-				List<GraphBuilder.NodeRef> pieces = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> pieces = new();
 				foreach (float side in new[] { -1f, 1f })
 				{
 					pieces.Add(Box(b, new Vector3(tx * 2, LadderSection, tz * 2), new Vector3(side * width / 2, -LadderSection / 2, 0), Dark));
@@ -1118,11 +1118,11 @@ namespace Heliopause.GeometryNodes
 		{
 			float y = (FloorTopMetres + overFloor) / ShipScale - SectionCentre;
 			// The section's right half, sorted bottom to top (it is listed round the loop)
-			List<Vector2> half = new List<Vector2>();
+			List<Vector2> half = new();
 			foreach (string pair in InnerSection.Split(';'))
 			{
 				string[] xy = pair.Split(',');
-				Vector2 point = new Vector2(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
+				Vector2 point = new(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
 				if (point.x >= 0)
 				{
 					half.Add(point);
@@ -1159,7 +1159,7 @@ namespace Heliopause.GeometryNodes
 			GraphBuilder.NodeRef desk = Box(b, new Vector3(deskDepth, 0.04f, length), new Vector3(side * deskX, deskTop - 0.02f, z), Terminal).Label("Desk");
 			// The desk on two brackets at its ends, against the wall: the chair goes under it (a cabinet under it left the
 			// chair in the aisle)
-			List<GraphBuilder.NodeRef> brackets = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> brackets = new();
 			foreach (float end in new[] { -1f, 1f })
 			{
 				brackets.Add(Box(b, new Vector3(0.3f, 0.3f, 0.03f), new Vector3(side * (deskWall - 0.15f), deskTop - 0.04f - 0.15f, z + end * (length / 2 - 0.05f)), Terminal).Label("Desk bracket"));
@@ -1171,7 +1171,7 @@ namespace Heliopause.GeometryNodes
 			GraphBuilder.NodeRef panel = Box(b, new Vector3(0.06f, 0.44f, length - 0.2f), new Vector3(side * screenWall, screenY, z), Dark, new Vector3(0, 0, -side * StationScreenTilt)).Label("Screen panel");
 			GraphBuilder.NodeRef screen = Box(b, new Vector3(0.01f, 0.34f, length - 0.34f), new Vector3(side * (screenWall - 0.036f), screenY, z), Screen, new Vector3(0, 0, -side * StationScreenTilt)).Label("Screen");
 			GraphBuilder.NodeRef tray = Box(b, new Vector3(0.2f, 0.025f, 0.5f), new Vector3(side * (deskWall - deskDepth + 0.12f), deskTop + 0.012f, z - 0.15f), Dark).Label("Keyboard tray");
-			List<GraphBuilder.NodeRef> knobs = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> knobs = new();
 			for (int k = 0; k < 4; k++)
 			{
 				knobs.Add(Cyl(b, "Mesh/Cylinder", 8, 0.03f, 0.04f, new Vector3(side * (deskWall - deskDepth + 0.1f), deskTop + 0.02f, z + 0.18f + 0.1f * k), Vector3.zero, k % 2 == 0 ? Black : White));
@@ -1198,7 +1198,7 @@ namespace Heliopause.GeometryNodes
 		{
 			const float length = 1.0f, deskDepth = 0.4f;
 			float floor = FloorTopMetres;
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			if (name == "Comms")
 			{
 				// A radio stack at the back of the desk's far end, amber dials towards the aisle
@@ -1216,14 +1216,14 @@ namespace Heliopause.GeometryNodes
 			{
 				// The eyepiece on an arm from the wall beside the screen's near end, at the seated eye; stars on the
 				// screen (a star chart)
-				Vector3 eyepiece = new Vector3(side * (seatX + 0.32f), floor + 1.15f, z - length / 2 + 0.06f);
+				Vector3 eyepiece = new(side * (seatX + 0.32f), floor + 1.15f, z - length / 2 + 0.06f);
 				parts.Add(b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(side * (WallAt(1.3f) - 0.02f), floor + 1.3f, z - length / 2 + 0.06f)).Set("End", eyepiece).Set("Thickness", 0.02f).Set("Sides", 6).Set("Color", HullSupport).Label("Eyepiece arm"));
 				parts.Add(Box(b, new Vector3(0.12f, 0.09f, 0.09f), eyepiece, Black).Label("Eyepiece"));
 				float tilt = StationScreenTilt * Mathf.Deg2Rad;
-				Vector3 up = new Vector3(side * Mathf.Sin(tilt), Mathf.Cos(tilt), 0);
-				Vector3 towardSeat = new Vector3(-side * Mathf.Cos(tilt), Mathf.Sin(tilt), 0);
-				Vector3 centre = new Vector3(side * screenFace, screenY, z);
-				List<GraphBuilder.NodeRef> stars = new List<GraphBuilder.NodeRef>();
+				Vector3 up = new(side * Mathf.Sin(tilt), Mathf.Cos(tilt), 0);
+				Vector3 towardSeat = new(-side * Mathf.Cos(tilt), Mathf.Sin(tilt), 0);
+				Vector3 centre = new(side * screenFace, screenY, z);
+				List<GraphBuilder.NodeRef> stars = new();
 				for (int i = 0; i < 24; i++)
 				{
 					float u = (GeoRandom.Value(i, 71) - 0.5f) * (length - 0.4f);
@@ -1246,7 +1246,7 @@ namespace Heliopause.GeometryNodes
 					parts.Add(Cyl(b, "Mesh/Cylinder", 12, 0.06f, 0.02f, new Vector3(side * (wall - 0.05f), gaugeY, z + dz), new Vector3(0, 0, 90), Dark).Label("Gauge"));
 					parts.Add(Cyl(b, "Mesh/Cylinder", 12, 0.045f, 0.022f, new Vector3(side * (wall - 0.055f), gaugeY, z + dz), new Vector3(0, 0, 90), White).Label("Gauge face"));
 				}
-				List<GraphBuilder.NodeRef> stripes = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> stripes = new();
 				for (int k = 0; k < 10; k++)
 				{
 					stripes.Add(Box(b, new Vector3(0.01f, 0.03f, length / 10), new Vector3(side * (deskWall - deskDepth - 0.005f), deskTop - 0.02f, z - length / 2 + (k + 0.5f) * length / 10), k % 2 == 0 ? HazardYellow : Black));
@@ -1267,7 +1267,7 @@ namespace Heliopause.GeometryNodes
 			float bottom = floor + 0.85f;
 			float wall = WallAt(0.85f + height / 2) - 0.02f;
 			float x = wall - depth / 2, z = -3.0f * ShipScale;
-			List<GraphBuilder.NodeRef> boards = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> boards = new()
 			{
 				Box(b, new Vector3(board, height, width), new Vector3(wall - board / 2, bottom + height / 2, z), Dark).Label("Back"),
 			};
@@ -1338,7 +1338,7 @@ namespace Heliopause.GeometryNodes
 			GraphBuilder.NodeRef AtZ(GraphBuilder.NodeRef x, float y, float dz) => b.Node("Utility/Combine XYZ").From(x, "Value", "X").Set("Y", y).From(b.Node("Utility/Math").Setting("Operation", "Add").FromInput("Z", "A").Set("B", dz), "Value", "Z");
 			GraphBuilder.NodeRef traySize = b.Node("Utility/Combine XYZ").Set("X", 0.35f).Set("Y", 0.03f).Set("Z", 0.6f);
 			GraphBuilder.NodeRef tray = PartAt(traySize, AtZ(X(1.6f), StationDeskTop + 0.015f, -0.25f), Dark).Label("Keyboard tray");
-			List<GraphBuilder.NodeRef> knobs = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> knobs = new();
 			for (int k = 0; k < 5; k++)
 			{
 				GraphBuilder.NodeRef knob = b.Node("Mesh/Cylinder").Set("Vertices", 8).Set("Radius", 0.035f).Set("Depth", 0.05f);
@@ -1511,7 +1511,7 @@ namespace Heliopause.GeometryNodes
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));

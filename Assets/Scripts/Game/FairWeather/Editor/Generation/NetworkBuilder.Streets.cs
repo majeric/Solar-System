@@ -107,13 +107,13 @@ namespace FairWeather.Generation
 			{
 				foreach ((int side, float s0, float s1) in _blocks)
 				{
-					List<float> crossings = new List<float> { s0 };
+					List<float> crossings = new() { s0 };
 					float s = s0 + Range(new Vector2(25, 45));
 					while (s < s1 - 25)
 					{
 						if (!_rampFeet.Any(r => r.side == side && Within(s, r.s0 - 6, r.s1 + 6)))
 						{
-							List<Vector2> points = new List<Vector2>();
+							List<Vector2> points = new();
 							for (float a = Space.PathOuter; a <= Space.HalfWidth - 8; a += 6)
 							{
 								Use use = UseAt(s, side * a);
@@ -197,13 +197,13 @@ namespace FairWeather.Generation
 						float endA = p.y + dir * length;
 						endA = side * Mathf.Clamp(Mathf.Abs(endA), Space.PathOuter + 16, Space.HalfWidth - 14);
 						float bend = Range(new Vector2(-14, 14));
-						Vector2 end = new Vector2(p.x + bend, endA);
+						Vector2 end = new(p.x + bend, endA);
 						if (UseAt(end.x, end.y) != Use.Suburb || Mathf.Abs(endA - p.y) < 20)
 						{
 							continue;
 						}
 						string name = Names.Close(_rng, CellAt(end.x, end.y).name);
-						Vector2 start = new Vector2(p.x, p.y + dir * _set.suburbStreetWidth / 2);
+						Vector2 start = new(p.x, p.y + dir * _set.suburbStreetWidth / 2);
 						Networks.Route close = CurveRoute(Kind.Close, name, _set.closeWidth, start, new Vector2(p.x, (p.y + endA) / 2), end);
 						if (close != null)
 						{
@@ -220,7 +220,7 @@ namespace FairWeather.Generation
 				{
 					foreach (int side in new[] { 1, -1 })
 					{
-						List<Vector2> run = new List<Vector2>();
+						List<Vector2> run = new();
 						void Flush()
 						{
 							if (run.Count >= 4)

@@ -67,8 +67,8 @@ namespace Heliopause.GeometryNodes
 				spandrel = 0;
 			}
 
-			PrismWriter w = new PrismWriter();
-			CurveData roofCurves = new CurveData();
+			PrismWriter w = new();
+			CurveData roofCurves = new();
 			float top = y0 + floors * h + slab;
 			foreach (List<Vector2> poly in BuildingOps.Outlines(ctx.GeometryRead("Footprint")))
 			{
@@ -158,7 +158,7 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i < bays; i++)
 			{
 				float s0 = i * bay;
-				List<Vector2> block = new List<Vector2>();
+				List<Vector2> block = new();
 				Along(wall, behind, lengths, s0, out Vector2 o0, out Vector2 b0, out int k0);
 				Along(wall, behind, lengths, s0 + pierLength, out Vector2 o1, out Vector2 b1, out int k1);
 				block.Add(o0);
@@ -177,7 +177,7 @@ namespace Heliopause.GeometryNodes
 
 				block.Add(b0);
 				// A pier that starts or ends within a few centimetres of a corner would carry a sliver edge: drop the near repeats
-				List<Vector2> clean = new List<Vector2>(block.Count);
+				List<Vector2> clean = new(block.Count);
 				foreach (Vector2 point in block)
 				{
 					if (clean.Count == 0 || (point - clean[clean.Count - 1]).sqrMagnitude > 4e-4f)

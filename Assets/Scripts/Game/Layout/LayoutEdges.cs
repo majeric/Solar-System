@@ -40,7 +40,7 @@ namespace Layout
 		private const float Step = 4;
 
 		/// A merge, named for the profiler
-		private static readonly ProfilerMarker MergeMarker = new ProfilerMarker("LayoutEdges.Merge");
+		private static readonly ProfilerMarker MergeMarker = new("LayoutEdges.Merge");
 
 		/// A border's runs are built in stretches no longer than this (m)
 		private const float LongestStretch = 48;
@@ -58,7 +58,7 @@ namespace Layout
 
 		/// How far each of the pieces just composed is moved up (or, negative, down) to stand on the ground under itself: 0 for a piece
 		/// that is part of its building. Empty when none moves
-		private readonly List<float> townDrops = new List<float>();
+		private readonly List<float> townDrops = new();
 
 		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 		private const string GraphFolder = "Assets/GeometryNodes/Boundaries";
@@ -91,12 +91,12 @@ namespace Layout
 		private GeometryGraph portalGraph;
 
 		/// The turnouts, by their names (RailGraphs.Turnouts), each evaluated once and copied
-		private readonly Dictionary<string, GeometryGraph> turnoutGraphs = new Dictionary<string, GeometryGraph>();
+		private readonly Dictionary<string, GeometryGraph> turnoutGraphs = new();
 		private Material[] boreMaterials;
 		private Material[] portalMaterials;
 
 		/// Which bores are drawn and which lamps lit, by the camera
-		private readonly BoreLamps boreLamps = new BoreLamps();
+		private readonly BoreLamps boreLamps = new();
 
 		/// The cities' towers' stand-ins past the edges' reach, made once the planet is ready
 		private CitySkyline skyline;
@@ -213,7 +213,7 @@ namespace Layout
 		private static Material[] townSlots;
 
 		/// The town building being laid, as parts of the kit, and the box a building is walked into
-		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new List<Heliopause.GeometryNodes.TownPiece>();
+		private readonly List<Heliopause.GeometryNodes.TownPiece> townPieces = new();
 		private GameObject townSolid;
 
 		/// The object the last Run made
@@ -236,8 +236,8 @@ namespace Layout
 
 		/// The join tiles, drawn instanced (LayoutTiles)
 		private LayoutTiles tiles;
-		private readonly SolarFlowers flowers = new SolarFlowers();
-		private readonly WindRotors windRotors = new WindRotors();
+		private readonly SolarFlowers flowers = new();
+		private readonly WindRotors windRotors = new();
 		private const float BridgeHump = 0.05f, MostHump = 1.5f, LaneBridgeDepth = 0.5f, PierFrom = 20;
 
 		/// A level crossing's panels along the lane (m), and how far their tops stand over the ballast (RailGraphs)
@@ -253,7 +253,7 @@ namespace Layout
 		internal const float LaneBridgeEdge = 0.4f;
 
 		/// A town crossing on the edge between two cells is built by the one this tiny step off it falls in
-		private static readonly Vector3 OwnerNudge = new Vector3(0.013f, 0.007f, 0.011f);
+		private static readonly Vector3 OwnerNudge = new(0.013f, 0.007f, 0.011f);
 
 		/// The viaduct's deck under the top of its ballast (RailGraphs.DeckDepth), and how far a pier stands into the ground
 		internal const float DeckDepth = 1.3f, PierSink = 1.5f;
@@ -262,20 +262,20 @@ namespace Layout
 		private string lastStep = "";
 
 		/// Each tree's and signpost's built objects, made once and copied (inactive, under Templates)
-		private readonly Dictionary<string, GameObject> templates = new Dictionary<string, GameObject>();
+		private readonly Dictionary<string, GameObject> templates = new();
 		/// Each tree's and signpost's kind in the tiles, drawn instanced (-1 if its graph failed)
-		private readonly Dictionary<string, int> featureKits = new Dictionary<string, int>();
+		private readonly Dictionary<string, int> featureKits = new();
 
 		/// What each kind of feature builds, kept for the kinds whose model carries ground marks (GroundFit: what its own
 		/// definition says must meet the ground). Each placing of such a kind is fitted to the ground under it and drawn as
 		/// a kind of its own (featureKits, "... on its ground in cell/number"); the rest are one kind however often placed
-		private readonly Dictionary<string, GeometryOutput> groundOutputs = new Dictionary<string, GeometryOutput>();
+		private readonly Dictionary<string, GeometryOutput> groundOutputs = new();
 
 		/// The join tiles' world graphs, in TileKit.All's order, and their kinds in each look they've been wanted in (a street's in its
 		/// province's stone, a tile meeting ways of several types): each made once, the first time a tile wants it
 		private GeometryGraph[] tileGraphs;
-		private readonly Dictionary<string, int> tileLooks = new Dictionary<string, int>();
-		private readonly Dictionary<string, GeometryGraph> featureGraphs = new Dictionary<string, GeometryGraph>();
+		private readonly Dictionary<string, int> tileLooks = new();
+		private readonly Dictionary<string, GeometryGraph> featureGraphs = new();
 		private Transform templateHolder;
 
 		/// The copies of the templates, taken back when a cell goes and handed out again (by template)
@@ -284,12 +284,12 @@ namespace Layout
 		/// A built cell's ways, and each of its walls, hedges and fences by itself, merged into a mesh per material once
 		/// they have dissolved in (MergeAfter seconds after they are done), the merged meshes reshaped for the next when one goes
 		private const float MergeAfter = 2;
-		private readonly MergedMeshes merger = new MergedMeshes();
+		private readonly MergedMeshes merger = new();
 
 
 		/// Where the build time goes, in total (ms): reading the plan, the ground, paths, walls and fences, hedges, features
 		private readonly double[] spent = new double[6];
-		private readonly System.Diagnostics.Stopwatch part = new System.Diagnostics.Stopwatch();
+		private readonly System.Diagnostics.Stopwatch part = new();
 
 		private void Spent(int what)
 		{
@@ -371,7 +371,7 @@ namespace Layout
 					turnoutGraphs[TurnoutName(radius, side)] = FeatureGraph($"World/Rail/{TurnoutName(radius, side)}");
 				}
 			}
-			GameObject tileColliders = new GameObject("Tile Colliders") { layer = gameObject.layer };
+			GameObject tileColliders = new("Tile Colliders") { layer = gameObject.layer };
 			tileColliders.transform.SetParent(transform, false);
 			tileColliders.SetActive(false);
 			tileGraphs = new GeometryGraph[Heliopause.GeometryNodes.TileKit.All.Length];
@@ -424,7 +424,7 @@ namespace Layout
 				{
 					continue;
 				}
-				CurveData warm = new CurveData();
+				CurveData warm = new();
 				warm.AddSpline(new List<Vector3> { Vector3.zero, Vector3.forward * 4 }, false);
 				graph.Build(new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = warm } });
 			}
@@ -647,11 +647,11 @@ namespace Layout
 			int count = plan.corners.Length;
 
 			// Every piece as points along it, their directions asked of the planet's height pass in one go
-			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = new List<(string, EdgeKind, int, int, float)>();
-			List<Vector3> directions = new List<Vector3>();
-			List<(string what, LaneCrossing kind, int from, int count, float width, float track)> crossings = new List<(string, LaneCrossing, int, int, float, float)>();
-			List<(Vector3 start, Vector3 end, float verge)> crossingWays = new List<(Vector3, Vector3, float)>();
-			List<Vector3> deadEnds = new List<Vector3>();
+			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = new();
+			List<Vector3> directions = new();
+			List<(string what, LaneCrossing kind, int from, int count, float width, float track)> crossings = new();
+			List<(Vector3 start, Vector3 end, float verge)> crossingWays = new();
+			List<Vector3> deadEnds = new();
 			void Along(Vector2 a, Vector2 b, string what, EdgeKind kind)
 			{
 				float length = (b - a).magnitude;
@@ -779,9 +779,9 @@ namespace Layout
 					float laneStart = ends.x, laneEnd = total - ends.y;
 					// Broken at every crossing, which is a piece of its own: a bridge where it leaves the ground (over a river or a
 					// cutting), a level crossing's panels over the rails on the level
-					List<(float start, float end)> gaps = new List<(float, float)>();
-					List<(float start, float end)> refusedGaps = new List<(float, float)>();
-					List<(int crossing, float start, float end)> builtGaps = new List<(int, float, float)>();
+					List<(float start, float end)> gaps = new();
+					List<(float start, float end)> refusedGaps = new();
+					List<(int crossing, float start, float end)> builtGaps = new();
 					foreach (CellCrossing crossing in plan.crossings)
 					{
 						if (crossing.edge != k)
@@ -889,9 +889,9 @@ namespace Layout
 				// Broken, verges too, at every crossing, which is a piece of its own as wide as the way and its verges: a bridge
 				// over a river, a level crossing's panels over the rails on the level (over a tunnel or under a viaduct there
 				// is nothing to do). The crossing is built by the cell its middle lies in
-				List<(float start, float end)> gaps = new List<(float, float)>();
-				List<(float start, float end)> refusedGaps = new List<(float, float)>();
-				List<(int crossing, float start, float end)> builtGaps = new List<(int, float, float)>();
+				List<(float start, float end)> gaps = new();
+				List<(float start, float end)> refusedGaps = new();
+				List<(int crossing, float start, float end)> builtGaps = new();
 				foreach (WayCrossings.Meeting meeting in WayCrossings.Along(plan, from, to))
 				{
 					if (meeting.structure)
@@ -1061,7 +1061,7 @@ namespace Layout
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
 			// on its bed where the plan's ground edit sets its height (a cutting, a bank or the level), otherwise on a viaduct
 			// or in a tunnel (told apart once the ground is known). Its points go after the features' among the directions
-			List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<(int at, int point)> piers)> rails = new List<(string, int, int, float[], bool, bool, List<(int, int)>)>();
+			List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<(int at, int point)> piers)> rails = new();
 			foreach (CellPiece piece in plan.pieces)
 			{
 				if (!WorldCorridors.IsRailway(piece.kind) || piece.track == null || piece.editHeight == null)
@@ -1091,7 +1091,7 @@ namespace Layout
 					if (end > start)
 					{
 						float[] runHeights = new float[end - start + 1];
-						List<(int at, int point)> piers = new List<(int, int)>();
+						List<(int at, int point)> piers = new();
 						for (int k = start; k <= end; k++)
 						{
 							runHeights[k - start] = piece.track[k];
@@ -1114,7 +1114,7 @@ namespace Layout
 			}
 			// A crossing left with no way running straight on at an end (what would meet it was cut away by something else)
 			// isn't built: the way stops short of it there and the other side
-			List<Vector3> stretchEnds = new List<Vector3>();
+			List<Vector3> stretchEnds = new();
 			for (int p = 0; p + 2 < pieces.Count; p++)
 			{
 				if (pieces[p].kind == EdgeKind.Lane && pieces[p].what != "" && !pieces[p].what.StartsWith("Verge") && pieces[p + 1].what == "" && pieces[p + 2].what == "")
@@ -1138,7 +1138,7 @@ namespace Layout
 					crossingWays.RemoveAt(i);
 				}
 			}
-			Prepared prepared = new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
+			Prepared prepared = new() { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
 			if (index)
 			{
 				Index(prepared);
@@ -1161,7 +1161,7 @@ namespace Layout
 			// Read and laid out on a worker (its own reader), waited for a frame at a time
 			// (its neighbours' too: their paths reach over its ground)
 			int[] around = Neighbours(cell);
-			List<(int cell, Prepared prepared)> others = new List<(int, Prepared)>();
+			List<(int cell, Prepared prepared)> others = new();
 			System.Threading.Tasks.Task<Prepared> task = System.Threading.Tasks.Task.Run(() =>
 			{
 				lock (workerReader)
@@ -1267,15 +1267,15 @@ namespace Layout
 			yield return null;
 			part.Restart();
 			// The strips are laid on the fine ground once all are known (on a worker)
-			List<(string label, Color colour, int[] lines, int n, Vector3[] directions)> strips = new List<(string, Color, int[], int, Vector3[])>();
-			HashSet<string> laidWays = new HashSet<string>();
+			List<(string label, Color colour, int[] lines, int n, Vector3[] directions)> strips = new();
+			HashSet<string> laidWays = new();
 			for (int p = 0; p < pieces.Count; p++)
 			{
 				(string what, EdgeKind kind, int from, int n, float length) = pieces[p];
 				if (kind == EdgeKind.Lane)
 				{
 					// A strip is its lines of points one after another (a way's three, a verge's two), the first named
-					List<int> lines = new List<int> { from };
+					List<int> lines = new() { from };
 					while (p + 1 < pieces.Count && pieces[p + 1].what == "")
 					{
 						lines.Add(pieces[++p].from);
@@ -1305,8 +1305,8 @@ namespace Layout
 			float bodyRadius = body.radius;
 			float bodyScale = host.Scale;
 			// (the river bridges' points, kept off the viaduct's deck and built from the bridge kit: LayoutEdges.RailBridges)
-			Dictionary<CellSpot, RailBridgeParts> railBridges = new Dictionary<CellSpot, RailBridgeParts>();
-			Dictionary<(CellPiece, int), (Vector3 rail, Vector3 ground)> railSeen = new Dictionary<(CellPiece, int), (Vector3, Vector3)>();
+			Dictionary<CellSpot, RailBridgeParts> railBridges = new();
+			Dictionary<(CellPiece, int), (Vector3 rail, Vector3 ground)> railSeen = new();
 			// (laid out here, stretch by stretch, and built each by itself as the window or a train asks: LayoutEdges.Rail)
 			state.rail = SurveyRail(prepared, directionArray, points, railBridges, railSeen, bodyRadius, bodyScale);
 			// The river bridges whose middle this cell holds, from the bridge kit
@@ -1503,7 +1503,7 @@ namespace Layout
 		private IEnumerator BuildFeature(int cell, int group, GameObject holder, CellPlan plan, int f, Vector3 at)
 		{
 			CellFeature feature = plan.features[f];
-			Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
+			Vector2 facing = new(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 			Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), host.Surface.Up(at));
 			Vector3 up = host.Surface.Up(at);
 			string label = FeatureLabel(feature, f);
@@ -1547,8 +1547,8 @@ namespace Layout
 				if (village && ground && !skyTower)
 				{
 					Matrix4x4 standsAt = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one);
-					List<int> standing = new List<int>();
-					List<Vector3> feet = new List<Vector3>();
+					List<int> standing = new();
+					List<Vector3> feet = new();
 					for (int i = 0; i < townPieces.Count; i++)
 					{
 						if (Heliopause.GeometryNodes.VillageKit.StandsOnGround(townPieces[i]))
@@ -1676,12 +1676,12 @@ namespace Layout
 				if (!featureKits.ContainsKey(fittedKey))
 				{
 					Matrix4x4 stands = Matrix4x4.TRS(at, Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(up, Vector3.up), up), Vector3.one * feature.scale);
-					List<(int Index, Vector3[] Vertices, List<Vector4> Marks)> toFit = new List<(int, Vector3[], List<Vector4>)>();
+					List<(int Index, Vector3[] Vertices, List<Vector4> Marks)> toFit = new();
 					for (int m = 0; m < marked.Meshes.Count; m++)
 					{
 						if (GroundFit.HasMarks(marked.Meshes[m].Mesh))
 						{
-							List<Vector4> marks = new List<Vector4>();
+							List<Vector4> marks = new();
 							marked.Meshes[m].Mesh.GetUVs(GroundFit.Channel, marks);
 							toFit.Add((m, marked.Meshes[m].Mesh.vertices, marks));
 						}
@@ -1710,7 +1710,7 @@ namespace Layout
 					}
 					else
 					{
-						GeometryOutput onGround = new GeometryOutput();
+						GeometryOutput onGround = new();
 						onGround.Meshes.AddRange(marked.Meshes);
 						onGround.Instances.AddRange(marked.Instances);
 						onGround.Colliders.AddRange(marked.Colliders);
@@ -1835,7 +1835,7 @@ namespace Layout
 		/// paving where the street met the river walk)
 		public static List<int> Ears(IList<Vector2> polygon)
 		{
-			List<int> left = new List<int>();
+			List<int> left = new();
 			for (int i = 0; i < polygon.Count; i++)
 			{
 				if (left.Count == 0 || (polygon[i] - polygon[left[left.Count - 1]]).sqrMagnitude > 1e-8f)
@@ -1853,7 +1853,7 @@ namespace Layout
 				area += Cross(polygon[left[i]], polygon[left[(i + 1) % left.Count]]);
 			}
 			float sense = area >= 0 ? 1 : -1;
-			List<int> triangles = new List<int>();
+			List<int> triangles = new();
 			while (left.Count > 3)
 			{
 				bool clipped = false;
@@ -2058,7 +2058,7 @@ namespace Layout
 				{
 					continue;
 				}
-				List<int> lines = new List<int> { from };
+				List<int> lines = new() { from };
 				while (p + 1 < pieces.Count && pieces[p + 1].what == "")
 				{
 					lines.Add(pieces[++p].from);
@@ -2120,9 +2120,9 @@ namespace Layout
 		private static List<(string label, LayoutCellGround.GroundSurface.Laid laid)> LayStrips(LayoutCellGround.GroundSurface surface,
 			List<(string label, Color colour, int[] lines, int n, Vector3[] directions)> strips)
 		{
-			List<(string, LayoutCellGround.GroundSurface.Laid)> laid = new List<(string, LayoutCellGround.GroundSurface.Laid)>();
-			List<Vector3> triangles = new List<Vector3>();
-			List<Vector4> attributes = new List<Vector4>();
+			List<(string, LayoutCellGround.GroundSurface.Laid)> laid = new();
+			List<Vector3> triangles = new();
+			List<Vector4> attributes = new();
 			foreach ((string label, Color colour, int[] lines, int n, Vector3[] directions) in strips)
 			{
 				triangles.Clear();
@@ -2134,7 +2134,7 @@ namespace Layout
 					int first = lines[0];
 					Vector3 node = directions[first], up = node.normalized;
 					Vector3 east = Vector3.Cross(up, Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right).normalized, north = Vector3.Cross(east, up);
-					List<Vector2> outline = new List<Vector2>();
+					List<Vector2> outline = new();
 					for (int i = 1; i < n; i++)
 					{
 						Vector3 d = directions[first + i] - node;
@@ -2222,13 +2222,13 @@ namespace Layout
 				normals[i] = toBody.MultiplyVector(laid.normals[i]).normalized;
 				colours[i] = laid.attributes[i];
 			}
-			Mesh mesh = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			Mesh mesh = new() { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.vertices = vertices;
 			mesh.normals = normals;
 			mesh.colors = colours;
 			mesh.SetTriangles(laid.triangles, 0);
 			mesh.RecalculateBounds();
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
+			GameObject go = new(label) { layer = holder.gameObject.layer };
 			go.transform.SetParent(holder, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -2329,7 +2329,7 @@ namespace Layout
 			{
 				return Heroes.Inputs(feature);
 			}
-			Dictionary<string, object> inputs = new Dictionary<string, object>();
+			Dictionary<string, object> inputs = new();
 			if (feature.kind != CellFeatureKind.SolarStem && !Moves(feature.kind))
 			{
 				inputs["Seed"] = variant + 1;
@@ -2555,11 +2555,11 @@ namespace Layout
 				last = count - 1;
 				return;
 			}
-			List<Vector3> deckList = new List<Vector3>();
+			List<Vector3> deckList = new();
 			if (first > 0)
 			{
 				Vector3 start = DeckCrossing(line[first - 1], clear[first - 1], line[first], clear[first]);
-				List<Vector3> approach = new List<Vector3>();
+				List<Vector3> approach = new();
 				for (int i = 0; i < first; i++)
 				{
 					approach.Add(line[i]);
@@ -2575,7 +2575,7 @@ namespace Layout
 			if (last < count - 1)
 			{
 				Vector3 end = DeckCrossing(line[last], clear[last], line[last + 1], clear[last + 1]);
-				List<Vector3> approach = new List<Vector3> { end };
+				List<Vector3> approach = new() { end };
 				for (int i = last + 1; i < count; i++)
 				{
 					approach.Add(line[i]);
@@ -2601,7 +2601,7 @@ namespace Layout
 		/// in the same frames, and the second waits on the first's job rather than starting its own (two were made, and one
 		/// left with nothing pointing at it). A job, not a flag: work the loader abandons is never stepped again, and a flag
 		/// would stay set
-		private readonly Dictionary<string, GraphJob> templateJobs = new Dictionary<string, GraphJob>();
+		private readonly Dictionary<string, GraphJob> templateJobs = new();
 
 		private GraphJob TemplateJob(string name, GeometryGraph graph, Dictionary<string, object> inputs)
 		{
@@ -2817,14 +2817,14 @@ namespace Layout
 			Vector3 upThere = host.Surface.Up(middle);
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(points[from + count - 1] - points[from], upThere), upThere);
 			Quaternion inverse = Quaternion.Inverse(frame);
-			List<Vector3> local = new List<Vector3>(count);
+			List<Vector3> local = new(count);
 			for (int i = 0; i < count; i++)
 			{
 				local.Add(inverse * (points[from + i] - middle));
 			}
-			CurveData curve = new CurveData();
+			CurveData curve = new();
 			curve.AddSpline(local, false);
-			Dictionary<string, object> inputs = new Dictionary<string, object>
+			Dictionary<string, object> inputs = new()
 			{
 				["Curve"] = new Geometry { Curves = curve },
 				["Seed"] = Mathf.Abs(label.GetHashCode()) % 1000,
@@ -2857,7 +2857,7 @@ namespace Layout
 			{
 				yield break;
 			}
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
+			GameObject go = new(label) { layer = holder.gameObject.layer };
 			go.transform.SetParent(holder, false);
 			go.transform.localPosition = middle;
 			go.transform.localRotation = frame;

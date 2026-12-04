@@ -77,7 +77,7 @@ namespace FairWeather
 			for (int f = 1; f < b.floors; f++)
 			{
 				float turn = Range(-28, 28);
-				Vector2 shift = new Vector2(Range(-0.3f, 0.3f) * hx, Range(-0.35f, 0.1f) * hy);
+				Vector2 shift = new(Range(-0.3f, 0.3f) * hx, Range(-0.35f, 0.1f) * hy);
 				List<Vector2> upper = _rng.NextDouble() < 0.5
 					? Capsule(hx * Range(0.7f, 0.95f), hy * Range(0.55f, 0.75f), 6, shift.x, shift.y, turn)
 					: Superellipse(hx * Range(0.65f, 0.9f), hy * Range(0.6f, 0.8f), Range(2.2f, 3), 22, shift.x, shift.y, turn);
@@ -96,7 +96,7 @@ namespace FairWeather
 
 			// A covered terrace: a thin white disc on two slender posts off one side
 			int side = _rng.NextDouble() < 0.5 ? -1 : 1;
-			Vector2 c = new Vector2(side * (hx + 1.5f), hy * 0.3f);
+			Vector2 c = new(side * (hx + 1.5f), hy * 0.3f);
 			Prism(Superellipse(3.2f, 2.6f, 2, 16, c.x, c.y), Buildings.FloorHeight - 0.45f, Buildings.FloorHeight - 0.2f, tint, tint, tint);
 			Frustum(0.08f, 0.08f, 0, Buildings.FloorHeight - 0.45f, 6, tint, null, c.x + side * 2.2f, c.y + 1.5f);
 			Frustum(0.08f, 0.08f, 0, Buildings.FloorHeight - 0.45f, 6, tint, null, c.x + side * 2.2f, c.y - 1.5f);
@@ -119,8 +119,8 @@ namespace FairWeather
 				Color tint = Color.Lerp(White, WarmWhite, Range(0, 0.8f));
 				// The unit's slice of the curved band
 				int n = 4;
-				List<Vector2> outer = new List<Vector2>();
-				List<Vector2> inner = new List<Vector2>();
+				List<Vector2> outer = new();
+				List<Vector2> inner = new();
 				for (int k = 0; k <= n; k++)
 				{
 					float x = x0 + width * k / n;
@@ -131,7 +131,7 @@ namespace FairWeather
 				}
 
 				outer.Reverse();
-				List<Vector2> slice = new List<Vector2>(outer);
+				List<Vector2> slice = new(outer);
 				slice.AddRange(inner);
 				Floors(slice, 0, floors, tint, Glass, 0.45f, 0.25f, true, 0.6f);
 				float mid = x0 + width / 2;

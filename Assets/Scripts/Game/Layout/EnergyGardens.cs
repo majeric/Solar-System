@@ -52,12 +52,12 @@ namespace Layout
 		/// Turns the best cells near towns and cities over to energy gardens
 		public static void Place(LandUse[] uses, float[] reach, int[] from, WorldCells cells, WorldClimate climate, WorldRivers rivers, WorldSettlements settlements, WorldRoutes routes)
 		{
-			HashSet<int> railway = new HashSet<int>();
+			HashSet<int> railway = new();
 			foreach (Route route in routes.Routes)
 			{
 				railway.UnionWith(route.cells);
 			}
-			List<(float score, int cell, bool wind)> found = new List<(float, int, bool)>();
+			List<(float score, int cell, bool wind)> found = new();
 			for (int c = 0; c < uses.Length; c++)
 			{
 				LandUse use = uses[c];
@@ -81,7 +81,7 @@ namespace Layout
 				found.Add(((wind ? 0.5f : 1 - slope / SolarSlope) + 1 - reach[c] / MostReach, c, wind));
 			}
 			found.Sort((a, b) => a.score != b.score ? b.score.CompareTo(a.score) : a.cell.CompareTo(b.cell));
-			List<int> chosen = new List<int>();
+			List<int> chosen = new();
 			foreach ((float _, int cell, bool wind) in found)
 			{
 				bool clear = chosen.Count < MostSites && !wind;
@@ -100,7 +100,7 @@ namespace Layout
 		/// Each site's parts, in the middle of its cell where the claims and the cell's edges leave room
 		public static void Furnish(List<CellPlan> plans, WorldCells cells, WorldLandUse landUse, ClaimRules rules)
 		{
-			List<int> solar = new List<int>();
+			List<int> solar = new();
 			for (int c = 0; c < plans.Count; c++)
 			{
 				if (plans[c].use == LandUse.EnergyGardens && !Windy(cells, c))
@@ -120,7 +120,7 @@ namespace Layout
 				Vector3 toEquator = Vector3.ProjectOnPlane(new Vector3(0, -Mathf.Sign(plan.seed.y), 0), plan.surface.Up(plan.seed));
 				Vector2 facing = new Vector2(Vector3.Dot(toEquator, east), Vector3.Dot(toEquator, north)).normalized;
 				float angle = Mathf.Atan2(facing.y, facing.x);
-				Vector2 across = new Vector2(-facing.y, facing.x);
+				Vector2 across = new(-facing.y, facing.x);
 				if (Windy(cells, c))
 				{
 					Add(plan, CellFeatureKind.WindTurbine, across * (-TurbinesApart / 2), TurbineRoom, angle, rules);
@@ -204,10 +204,10 @@ namespace Layout
 			float rise = heights.HeightAt(plan.ToWorld(middle)) - around;
 			plan.surface.Frame(plan.seed, out Vector3 east, out Vector3 north);
 			Vector3 toEquator = Vector3.ProjectOnPlane(new Vector3(0, -Mathf.Sign(plan.seed.y), 0), plan.surface.Up(plan.seed));
-			Vector2 facing = new Vector2(Vector3.Dot(toEquator, east), Vector3.Dot(toEquator, north));
+			Vector2 facing = new(Vector3.Dot(toEquator, east), Vector3.Dot(toEquator, north));
 			facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector2.up;
 			float angle = Mathf.Atan2(facing.y, facing.x);
-			Vector2 across = new Vector2(-facing.y, facing.x);
+			Vector2 across = new(-facing.y, facing.x);
 			int before = plan.features.Count;
 			// (the tall turbines: never beside a place, Majeric, 2026-11-22: "remove the large turbine from the villiage recipe")
 			if (planet && !beside && rise >= MeadowRise)
@@ -244,7 +244,7 @@ namespace Layout
 		/// The ground a cell's energy parts keep clear of planting, as (where, how far): asked once a cell, before its plants are added
 		public static List<(Vector2 at, float room)> PartsRoom(CellPlan plan)
 		{
-			List<(Vector2, float)> parts = new List<(Vector2, float)>();
+			List<(Vector2, float)> parts = new();
 			foreach (CellFeature feature in plan.features)
 			{
 				float room = feature.kind == CellFeatureKind.SolarStem ? feature.scale * HeadRadius + LiveTuning.Panels.plantingRoom :
@@ -309,7 +309,7 @@ namespace Layout
 			}
 		}
 
-		private static readonly object RulesLock = new object();
+		private static readonly object RulesLock = new();
 		private static ClaimRules rules;
 
 		public static bool Fits(CellPlan plan, Vector2 at, float room, ClaimRules rules)

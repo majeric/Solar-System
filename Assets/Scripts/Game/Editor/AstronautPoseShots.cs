@@ -16,7 +16,7 @@ public static class AstronautPoseShots
 	private static readonly int SeatId = Animator.StringToHash("Seat");
 	private static readonly int SpeedId = Animator.StringToHash("Speed");
 
-	private static readonly Dictionary<string, Transform> Figures = new Dictionary<string, Transform>();
+	private static readonly Dictionary<string, Transform> Figures = new();
 
 	private static PlayerController Player => GameWorld.CurrentOrScene.Player;
 

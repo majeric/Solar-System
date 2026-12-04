@@ -15,21 +15,21 @@ namespace Heliopause.MeshAnalysis
 			Z = z;
 		}
 
-		public static readonly Double3 Zero = new Double3(0, 0, 0);
+		public static readonly Double3 Zero = new(0, 0, 0);
 
-		public static Double3 operator +(Double3 a, Double3 b) => new Double3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
-		public static Double3 operator -(Double3 a, Double3 b) => new Double3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
-		public static Double3 operator -(Double3 a) => new Double3(-a.X, -a.Y, -a.Z);
-		public static Double3 operator *(Double3 a, double s) => new Double3(a.X * s, a.Y * s, a.Z * s);
-		public static Double3 operator /(Double3 a, double s) => new Double3(a.X / s, a.Y / s, a.Z / s);
+		public static Double3 operator +(Double3 a, Double3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+		public static Double3 operator -(Double3 a, Double3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+		public static Double3 operator -(Double3 a) => new(-a.X, -a.Y, -a.Z);
+		public static Double3 operator *(Double3 a, double s) => new(a.X * s, a.Y * s, a.Z * s);
+		public static Double3 operator /(Double3 a, double s) => new(a.X / s, a.Y / s, a.Z / s);
 
 		public static double Dot(Double3 a, Double3 b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
 
-		public static Double3 Cross(Double3 a, Double3 b) => new Double3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X);
+		public static Double3 Cross(Double3 a, Double3 b) => new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X);
 
-		public static Double3 Min(Double3 a, Double3 b) => new Double3(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Min(a.Z, b.Z));
+		public static Double3 Min(Double3 a, Double3 b) => new(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Min(a.Z, b.Z));
 
-		public static Double3 Max(Double3 a, Double3 b) => new Double3(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), Math.Max(a.Z, b.Z));
+		public static Double3 Max(Double3 a, Double3 b) => new(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), Math.Max(a.Z, b.Z));
 
 		public double SqrLength => X * X + Y * Y + Z * Z;
 

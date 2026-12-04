@@ -37,7 +37,7 @@ public class BuildProbe : MonoBehaviour
 
 	public static void Run(string sites, string folder)
 	{
-		GameObject go = new GameObject("Build Probe");
+		GameObject go = new("Build Probe");
 		DontDestroyOnLoad(go);
 		BuildProbe probe = go.AddComponent<BuildProbe>();
 		probe._sites = sites.Split(',');
@@ -101,7 +101,7 @@ public class BuildProbe : MonoBehaviour
 	/// Renderers under each child of each root, largest first
 	private static string Census()
 	{
-		Dictionary<string, int> counts = new Dictionary<string, int>();
+		Dictionary<string, int> counts = new();
 		foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
 		{
 			Transform t = r.transform;
@@ -115,7 +115,7 @@ public class BuildProbe : MonoBehaviour
 			counts[name] = n + 1;
 		}
 
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 		foreach (KeyValuePair<string, int> pair in counts.OrderByDescending(p => p.Value).Take(25))
 		{
 			sb.Append(pair.Key).Append('=').Append(pair.Value).Append(' ');

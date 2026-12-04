@@ -20,7 +20,7 @@ namespace Heliopause.GeometryNodes
 
 		private sealed class Groups
 		{
-			public readonly List<int> OfFace = new List<int>();
+			public readonly List<int> OfFace = new();
 			public int Current;
 			public int Depth;
 			public int Last;
@@ -34,7 +34,7 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		private static readonly ConditionalWeakTable<PrismWriter, Groups> States = new ConditionalWeakTable<PrismWriter, Groups>();
+		private static readonly ConditionalWeakTable<PrismWriter, Groups> States = new();
 
 		/// Starts one solid: its faces move together, apart from every other solid's
 		public static void Begin(PrismWriter w)
@@ -80,10 +80,10 @@ namespace Heliopause.GeometryNodes
 			MeshData m = w.Finish(null);
 			g.Sync(m.FaceCount);
 			Color[] colours = m.FaceAttrs.Get("color").Colors();
-			List<Face> faces = new List<Face>(m.FaceCount);
+			List<Face> faces = new(m.FaceCount);
 			for (int f = 0; f < m.FaceCount; f++)
 			{
-				List<Vector3> pts = new List<Vector3>(m.FaceSize[f]);
+				List<Vector3> pts = new(m.FaceSize[f]);
 				for (int i = 0; i < m.FaceSize[f]; i++)
 				{
 					pts.Add(m.Positions[m.Corner(f, i)]);
@@ -93,7 +93,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			Stitch(faces);
-			PrismWriter held = new PrismWriter();
+			PrismWriter held = new();
 			foreach (Face face in faces)
 			{
 				int k = face.Group == 0 ? 0 : face.Group % 4095 + 1;
@@ -109,8 +109,8 @@ namespace Heliopause.GeometryNodes
 			held.CloseHoles(1e-4f);
 			MeshData closed = held.Finish(null);
 			Color[] closedColours = closed.FaceAttrs.Get("color").Colors();
-			PrismWriter again = new PrismWriter();
-			List<Vector3> corners = new List<Vector3>();
+			PrismWriter again = new();
+			List<Vector3> corners = new();
 			for (int f = 0; f < closed.FaceCount; f++)
 			{
 				corners.Clear();
@@ -129,7 +129,7 @@ namespace Heliopause.GeometryNodes
 		private static void Stitch(List<Face> faces)
 		{
 			const float Along = 2e-5f;
-			Dictionary<int, List<Face>> byGroup = new Dictionary<int, List<Face>>();
+			Dictionary<int, List<Face>> byGroup = new();
 			foreach (Face face in faces)
 			{
 				if (!byGroup.TryGetValue(face.Group, out List<Face> list))
@@ -142,7 +142,7 @@ namespace Heliopause.GeometryNodes
 
 			foreach (List<Face> list in byGroup.Values)
 			{
-				Dictionary<(long, long, long), Vector3> unique = new Dictionary<(long, long, long), Vector3>();
+				Dictionary<(long, long, long), Vector3> unique = new();
 				foreach (Face face in list)
 				{
 					foreach (Vector3 p in face.Points)
@@ -162,7 +162,7 @@ namespace Heliopause.GeometryNodes
 
 				foreach (Face face in list)
 				{
-					List<Vector3> result = new List<Vector3>(face.Points.Count);
+					List<Vector3> result = new(face.Points.Count);
 					bool changed = false;
 					int n = face.Points.Count;
 					for (int e = 0; e < n; e++)
@@ -235,7 +235,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			centre /= points.Count;
-			List<Vector3> low = new List<Vector3>(points.Count);
+			List<Vector3> low = new(points.Count);
 			for (int i = points.Count - 1; i >= 0; i--)
 			{
 				low.Add(points[i] + back);
@@ -270,7 +270,7 @@ namespace Heliopause.GeometryNodes
 
 		private static void Write(PrismWriter w, IList<Vector3> points, Vector3 facing, Color colour, bool mark)
 		{
-			List<Vector3> pts = new List<Vector3>(points.Count);
+			List<Vector3> pts = new(points.Count);
 			foreach (Vector3 p in points)
 			{
 				if (pts.Count == 0 || (pts[pts.Count - 1] - p).sqrMagnitude > 1e-8f)
@@ -348,7 +348,7 @@ namespace Heliopause.GeometryNodes
 				return;
 			}
 
-			List<int> idx = new List<int>(n);
+			List<int> idx = new(n);
 			for (int i = 0; i < n; i++)
 			{
 				idx.Add(i);

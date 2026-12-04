@@ -50,25 +50,25 @@ namespace Heliopause.GeometryNodes
 			float[] sides = ctx.Setting("Sides") switch { "Left" => new[] { 1f }, "Right" => new[] { -1f }, _ => new[] { 1f, -1f } };
 			float halfWidth = Mathf.Max(0, ctx.Float("Width") / 2);
 			float setback = ctx.Float("Setback");
-			Vector2 half = new Vector2(Mathf.Max(0.5f, ctx.Float("Length")) / 2, Mathf.Max(0.5f, ctx.Float("Depth")) / 2);
+			Vector2 half = new(Mathf.Max(0.5f, ctx.Float("Length")) / 2, Mathf.Max(0.5f, ctx.Float("Depth")) / 2);
 			float gapMin = ctx.Float("Gap Min");
 			float gapMax = Mathf.Max(gapMin, ctx.Float("Gap Max"));
 			float maxRise = ctx.Float("Max Rise");
 			float pushBack = Mathf.Max(0, ctx.Float("Push Back"));
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
+			WayNode.GroundSampler ground = new(ctx);
 			// Each way at its own width (a way network's, WayNode.WidthAttribute), else Width: plots set back from its
 			// edge, and keep clear of every way, these and Keep Clear's
 			List<List<Vector3>> lines = Lines(ctx.GeometryRead("Curve").Curves, halfWidth * 2, out List<float> ownWidths);
-			List<List<Vector3>> clear = new List<List<Vector3>>(lines);
+			List<List<Vector3>> clear = new(lines);
 			List<float> reaches = ownWidths.Select(w => w / 2).ToList();
 			clear.AddRange(Lines(ctx.GeometryRead("Keep Clear").Curves, halfWidth * 2, out List<float> widths));
 			reaches.AddRange(widths.Select(w => w / 2));
-			List<List<Vector2>> area = new List<List<Vector2>>();
+			List<List<Vector2>> area = new();
 			MeshData areaMesh = ctx.GeometryRead("Area").Mesh;
 			for (int f = 0; areaMesh != null && f < areaMesh.FaceCount; f++)
 			{
-				List<Vector2> poly = new List<Vector2>();
+				List<Vector2> poly = new();
 				for (int i = 0; i < areaMesh.FaceSize[f]; i++)
 				{
 					poly.Add(Plan(areaMesh.Positions[areaMesh.Corner(f, i)]));
@@ -76,8 +76,8 @@ namespace Heliopause.GeometryNodes
 				area.Add(poly);
 			}
 
-			List<Plot> plots = new List<Plot>();
-			List<float> heights = new List<float>();
+			List<Plot> plots = new();
+			List<float> heights = new();
 			int draw = 0;
 			for (int l = 0; l < lines.Count; l++)
 			{
@@ -102,7 +102,7 @@ namespace Heliopause.GeometryNodes
 						At(line, mid, out Vector3 point, out Vector2 tangent);
 						Vector2 normal = new Vector2(-tangent.y, tangent.x) * side;
 						// Stepped back a metre at a time, up to Push Back, until it clears the other ways
-						Plot plot = new Plot { Front = -normal, Half = half };
+						Plot plot = new() { Front = -normal, Half = half };
 						float y = 0f;
 						bool fits = false;
 						for (float back = 0f; back <= pushBack && !fits; back += 1)
@@ -125,8 +125,8 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			MeshData mesh = new MeshData();
-			PointCloud centres = new PointCloud();
+			MeshData mesh = new();
+			PointCloud centres = new();
 			Vector3[] rotations = new Vector3[plots.Count];
 			int[] ids = new int[plots.Count];
 			for (int i = 0; i < plots.Count; i++)
@@ -160,7 +160,7 @@ namespace Heliopause.GeometryNodes
 			out float y)
 		{
 			y = ground.Height(plot.Centre, fallback);
-			Vector2 side = new Vector2(plot.Front.y, -plot.Front.x);
+			Vector2 side = new(plot.Front.y, -plot.Front.x);
 			float low = float.MaxValue;
 			float high = float.MinValue;
 			for (int i = -2; i <= 2; i++)
@@ -234,7 +234,7 @@ namespace Heliopause.GeometryNodes
 
 		private static Vector2[] Corners(Plot p)
 		{
-			Vector2 side = new Vector2(p.Front.y, -p.Front.x);
+			Vector2 side = new(p.Front.y, -p.Front.x);
 			return new[]
 			{
 				p.Centre + side * p.Half.x + p.Front * p.Half.y, p.Centre - side * p.Half.x + p.Front * p.Half.y,
@@ -276,12 +276,12 @@ namespace Heliopause.GeometryNodes
 		/// The curves as polylines (a cyclic one closed), and each one's width (WayNode.Widths: its own, else fallback)
 		private static List<List<Vector3>> Lines(CurveData c, float fallback, out List<float> widths)
 		{
-			List<List<Vector3>> list = new List<List<Vector3>>();
+			List<List<Vector3>> list = new();
 			widths = new List<float>();
 			float[] given = WayNode.Widths(c, fallback);
 			for (int s = 0; c != null && s < c.SplineCount; s++)
 			{
-				List<Vector3> line = new List<Vector3>();
+				List<Vector3> line = new();
 				for (int i = 0; i < c.SplineSize[s]; i++)
 				{
 					line.Add(c.Point(s, i));

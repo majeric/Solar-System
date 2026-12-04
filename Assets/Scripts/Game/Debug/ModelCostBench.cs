@@ -32,7 +32,7 @@ public class ModelCostBench : MonoBehaviour
 		public long triangles;
 		public int materials;
 		public Bounds bounds;
-		public readonly List<(Mesh mesh, int submesh, Material material, Matrix4x4 local)> parts = new List<(Mesh, int, Material, Matrix4x4)>();
+		public readonly List<(Mesh mesh, int submesh, Material material, Matrix4x4 local)> parts = new();
 	}
 
 	private struct Timing
@@ -41,8 +41,8 @@ public class ModelCostBench : MonoBehaviour
 	}
 
 	private readonly List<(Mesh mesh, int submesh, Material material, Matrix4x4[] first, Matrix4x4[] second)> drawing =
-		new List<(Mesh, int, Material, Matrix4x4[], Matrix4x4[])>();
-	private readonly Dictionary<Material, Material> instanced = new Dictionary<Material, Material>();
+		new();
+	private readonly Dictionary<Material, Material> instanced = new();
 	private readonly FrameTiming[] timings = new FrameTiming[1];
 	private Camera view;
 
@@ -55,7 +55,7 @@ public class ModelCostBench : MonoBehaviour
 		string path = $"Snapshots/model-costs-{filter.Replace('/', '-').Replace(' ', '-')}.tsv";
 		System.IO.Directory.CreateDirectory("Snapshots");
 		List<Entry> entries = filter == "woods" ? FromLibrary() : FromGraphs(filter);
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 		sb.AppendLine($"# {filter}: {entries.Count} levels, {Copies} copies each, ms for every 1,000 copies over an empty frame");
 		sb.AppendLine("model\tlevel\ttriangles\tdraws a batch\tmaterials\tmain thread\trender thread\tgpu\tframe");
 		System.IO.File.WriteAllText(path, sb.ToString());
@@ -113,7 +113,7 @@ public class ModelCostBench : MonoBehaviour
 				Matrix4x4[] first = new Matrix4x4[Copies / 2], second = new Matrix4x4[Copies / 2];
 				for (int i = 0; i < Copies; i++)
 				{
-					Vector3 at = new Vector3((i % Side - Side * 0.5f) * spacing, 0, (i / Side - Side * 0.5f) * spacing);
+					Vector3 at = new((i % Side - Side * 0.5f) * spacing, 0, (i / Side - Side * 0.5f) * spacing);
 					(i < Copies / 2 ? first : second)[i % (Copies / 2)] = Matrix4x4.Translate(at) * local;
 				}
 				drawing.Add((mesh, submesh, Instanced(material), first, second));
@@ -144,10 +144,10 @@ public class ModelCostBench : MonoBehaviour
 
 	private void Update()
 	{
-		Bounds all = new Bounds(Vector3.zero, Vector3.one * (Side * spacing * 2 + 200));
+		Bounds all = new(Vector3.zero, Vector3.one * (Side * spacing * 2 + 200));
 		foreach ((Mesh mesh, int submesh, Material material, Matrix4x4[] first, Matrix4x4[] second) in drawing)
 		{
-			RenderParams rp = new RenderParams(material) { worldBounds = all, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true };
+			RenderParams rp = new(material) { worldBounds = all, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true };
 			Graphics.RenderMeshInstanced(rp, mesh, submesh, first);
 			Graphics.RenderMeshInstanced(rp, mesh, submesh, second);
 		}
@@ -174,7 +174,7 @@ public class ModelCostBench : MonoBehaviour
 	/// The instance library's models (the woods' trees and bushes among them): each one's near parts, and its far ones
 	private static List<Entry> FromLibrary()
 	{
-		List<Entry> entries = new List<Entry>();
+		List<Entry> entries = new();
 		string[] found = UnityEditor.AssetDatabase.FindAssets("t:InstancePrototypes");
 		if (found.Length == 0)
 		{
@@ -186,8 +186,8 @@ public class ModelCostBench : MonoBehaviour
 			Entry near = null;
 			foreach ((string level, List<FairWeather.InstancePrototypes.Part> parts) in new[] { ("near", prototype.near), ("far", prototype.far) })
 			{
-				Entry entry = new Entry { model = prototype.name, level = level };
-				HashSet<Material> materials = new HashSet<Material>();
+				Entry entry = new() { model = prototype.name, level = level };
+				HashSet<Material> materials = new();
 				foreach (FairWeather.InstancePrototypes.Part part in parts)
 				{
 					if (!part.mesh)
@@ -214,7 +214,7 @@ public class ModelCostBench : MonoBehaviour
 	/// every distance, or the one model of a graph that came out without levels
 	private static List<Entry> FromGraphs(string filter)
 	{
-		List<Entry> entries = new List<Entry>();
+		List<Entry> entries = new();
 		foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:GeometryGraph", new[] { "Assets/GeometryNodes" }))
 		{
 			string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
@@ -230,7 +230,7 @@ public class ModelCostBench : MonoBehaviour
 				continue;
 			}
 			GeometryOutput output = GeometryOutput.From(result, realiseInstances: false);
-			List<GeometryOutput.MeshPart> meshes = new List<GeometryOutput.MeshPart>(output.Meshes);
+			List<GeometryOutput.MeshPart> meshes = new(output.Meshes);
 			foreach ((string _, List<GeometryOutput.MeshPart> parts) in output.Parts)
 			{
 				meshes.AddRange(parts);
@@ -244,8 +244,8 @@ public class ModelCostBench : MonoBehaviour
 			bool levels = false;
 			for (int level = 0; level < 3; level++)
 			{
-				Entry entry = new Entry { model = name, level = GeometryOutput.LevelNames[level].ToLowerInvariant() };
-				HashSet<int> materials = new HashSet<int>();
+				Entry entry = new() { model = name, level = GeometryOutput.LevelNames[level].ToLowerInvariant() };
+				HashSet<int> materials = new();
 				bool own = false;
 				foreach (GeometryOutput.MeshPart part in meshes)
 				{

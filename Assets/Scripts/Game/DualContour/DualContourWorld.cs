@@ -115,17 +115,17 @@ namespace DualContour
 		public class Round
 		{
 			public Vector3 centre;
-			public readonly HashSet<Vector3Int> wanted = new HashSet<Vector3Int>();
-			public readonly List<(Vector3Int box, float[] density, int faces)> fills = new List<(Vector3Int, float[], int)>();
-			public readonly List<PlannedBuilding> buildings = new List<PlannedBuilding>();
-			public readonly List<PlannedCrossing> crossings = new List<PlannedCrossing>();
-			public readonly List<PlannedSpan> spans = new List<PlannedSpan>();
-			public readonly HashSet<int> cells = new HashSet<int>();
+			public readonly HashSet<Vector3Int> wanted = new();
+			public readonly List<(Vector3Int box, float[] density, int faces)> fills = new();
+			public readonly List<PlannedBuilding> buildings = new();
+			public readonly List<PlannedCrossing> crossings = new();
+			public readonly List<PlannedSpan> spans = new();
+			public readonly HashSet<int> cells = new();
 
 			/// What carries the railways, further than the ground reaches: the cells within that reach, and their piers,
 			/// arches and towers (their decks are among the spans)
-			public readonly HashSet<int> carried = new HashSet<int>();
-			public readonly List<PlannedBuilding> carriedBuildings = new List<PlannedBuilding>();
+			public readonly HashSet<int> carried = new();
+			public readonly List<PlannedBuilding> carriedBuildings = new();
 
 			/// How long the plans took and the densities took (ms), and how many boxes were worked out
 			public double plansMs, fillsMs;
@@ -154,9 +154,9 @@ namespace DualContour
 		/// defining the tunnel walls. That's spawned and recycled as necessary"): the layout's own Rail Bore, a length at
 		/// a time, made as a length comes within LiningReach and taken away past LiningGone
 		private List<BoreRun> boreRuns;
-		private readonly Dictionary<long, GameObject> linings = new Dictionary<long, GameObject>();
-		private readonly HashSet<long> liningsAsked = new HashSet<long>();
-		private readonly BoreLamps boreLamps = new BoreLamps();
+		private readonly Dictionary<long, GameObject> linings = new();
+		private readonly HashSet<long> liningsAsked = new();
+		private readonly BoreLamps boreLamps = new();
 		private GeometryGraph boreGraph;
 
 		/// The layout's track on its bed, swept along the line in the open as LayoutEdges lays it
@@ -171,31 +171,31 @@ namespace DualContour
 
 		/// The ways' crossings: a bridge or a level crossing's panels, the layout's own graphs swept along the deck, made
 		/// as one comes within LiningReach and taken away past LiningGone, as the linings are
-		private readonly List<PlannedCrossing> crossings = new List<PlannedCrossing>();
-		private readonly Dictionary<long, GameObject> crossingsStanding = new Dictionary<long, GameObject>();
-		private readonly HashSet<long> crossingsAsked = new HashSet<long>();
+		private readonly List<PlannedCrossing> crossings = new();
+		private readonly Dictionary<long, GameObject> crossingsStanding = new();
+		private readonly HashSet<long> crossingsAsked = new();
 		private GeometryGraph bridgeKitGraph, laneBridgeGraph, levelCrossingGraph;
 
 		/// What carries the railways over the ground (GroundShapes.Viaducts): a viaduct's deck, the track up to it, a river
 		/// bridge's girder and abutments, each the layout's own graph swept along its points, made and taken away as the
 		/// crossings are. The piers and arches under them are tiles of their cells, with the buildings
-		private readonly List<PlannedSpan> spans = new List<PlannedSpan>();
-		private readonly Dictionary<long, GameObject> spansStanding = new Dictionary<long, GameObject>();
-		private readonly HashSet<long> spansAsked = new HashSet<long>();
+		private readonly List<PlannedSpan> spans = new();
+		private readonly Dictionary<long, GameObject> spansStanding = new();
+		private readonly HashSet<long> spansAsked = new();
 		private GeometryGraph deckGraph, girderGraph, abutmentGraph;
 
 		/// The bores' mouths (Majeric, 2026-11-23: "And the tunnel entrance model"): the layout's own Rail Hill Portal,
 		/// made once for each width and copied to each portal within reach, as the linings come and go
-		private readonly Dictionary<string, GameObject> portalTemplates = new Dictionary<string, GameObject>();
-		private readonly Dictionary<string, GraphJob> portalJobs = new Dictionary<string, GraphJob>();
-		private readonly Dictionary<int, GameObject> portalsStanding = new Dictionary<int, GameObject>();
-		private readonly HashSet<int> portalsAsked = new HashSet<int>();
+		private readonly Dictionary<string, GameObject> portalTemplates = new();
+		private readonly Dictionary<string, GraphJob> portalJobs = new();
+		private readonly Dictionary<int, GameObject> portalsStanding = new();
+		private readonly HashSet<int> portalsAsked = new();
 		private GeometryGraph portalGraph;
 		private Material[] portalMaterials;
 		private Transform portalTemplateHolder;
 		private Vector3[] lakeMiddles;
 		private float[] lakeReaches;
-		private readonly Dictionary<int, GameObject[]> lakesDrawn = new Dictionary<int, GameObject[]>();
+		private readonly Dictionary<int, GameObject[]> lakesDrawn = new();
 		private Material waterMaterial, groundMaterial;
 
 		/// The ring's cells' ground tints (RingGroundTints), worked out as the world loads, and their texture
@@ -205,17 +205,17 @@ namespace DualContour
 		/// The ring's old floor drawn in this ground's look past its reach (Celestial/Ring Contoured, RING_OLD_FLOOR), and each
 		/// of its renderers' own material, given back when this world goes
 		private Material floorMaterial;
-		private readonly Dictionary<Renderer, Material> floorMaterials = new Dictionary<Renderer, Material>();
+		private readonly Dictionary<Renderer, Material> floorMaterials = new();
 		private GroundMesher mesher;
 		private Transform ground, waters, solids;
-		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new Dictionary<Vector3Int, GroundChunk>();
-		private readonly ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
-		private readonly HashSet<int> plannedCells = new HashSet<int>();
+		private readonly Dictionary<Vector3Int, GroundChunk> chunks = new();
+		private readonly ConcurrentBag<float[]> densities = new();
+		private readonly HashSet<int> plannedCells = new();
 
 		/// The cells whose railways' carrying has been planned, those whose piers stand now, and each one's piers
-		private readonly HashSet<int> carriedPlanned = new HashSet<int>();
-		private readonly HashSet<int> carriedStanding = new HashSet<int>();
-		private readonly Dictionary<int, List<PlannedBuilding>> carriedByCell = new Dictionary<int, List<PlannedBuilding>>();
+		private readonly HashSet<int> carriedPlanned = new();
+		private readonly HashSet<int> carriedStanding = new();
+		private readonly Dictionary<int, List<PlannedBuilding>> carriedByCell = new();
 		private long vertices, triangles;
 
 		private Vector3 centre;
@@ -227,32 +227,32 @@ namespace DualContour
 
 		/// The ring's old floor, and which of its chunks stand down under this world's ground (MoveHole)
 		private FairWeather.FairWeatherTerrain terrain;
-		private readonly HashSet<int> hiddenTerrain = new HashSet<int>();
+		private readonly HashSet<int> hiddenTerrain = new();
 
 		// Buildings
 		private LayoutTiles tiles;
 
 		/// The solar gardens' heads, turned to the sun each frame
-		private SolarFlowers flowers = new SolarFlowers();
-		private WindRotors windRotors = new WindRotors();
-		private readonly Dictionary<string, int> kits = new Dictionary<string, int>();
-		private readonly Dictionary<int, List<PlannedBuilding>> buildingsByCell = new Dictionary<int, List<PlannedBuilding>>();
-		private readonly Dictionary<int, List<GameObject>> solidsByCell = new Dictionary<int, List<GameObject>>();
+		private SolarFlowers flowers = new();
+		private WindRotors windRotors = new();
+		private readonly Dictionary<string, int> kits = new();
+		private readonly Dictionary<int, List<PlannedBuilding>> buildingsByCell = new();
+		private readonly Dictionary<int, List<GameObject>> solidsByCell = new();
 
 		/// A cell's hedges, walls and fences as they stand, and the cells whose buildings, planting and borders have been
 		/// asked for (taken away with the cell and asked for again when it comes back within reach)
-		private readonly Dictionary<int, List<GameObject>> bordersByCell = new Dictionary<int, List<GameObject>>();
-		private readonly HashSet<int> standingCells = new HashSet<int>();
+		private readonly Dictionary<int, List<GameObject>> bordersByCell = new();
+		private readonly HashSet<int> standingCells = new();
 		private GeometryGraph wallGraph, gardenGraph, hedgeGraph;
-		private readonly Queue<PlannedBuilding> toBuild = new Queue<PlannedBuilding>();
+		private readonly Queue<PlannedBuilding> toBuild = new();
 
 		/// How many of each cell's things wait in the queue, and the cell of the one being made now (-1: none). A far
 		/// stand-in gives way by its own cell's things alone: asked of the whole queue, every stand-in in view came back
 		/// over its real thing whenever anything anywhere was being made, which on a train is all the time (Majeric's
 		/// snapshot K9W3: "the surface of the track bounces back and forth between solid mass and the track itself")
-		private readonly Dictionary<int, int> queued = new Dictionary<int, int>();
+		private readonly Dictionary<int, int> queued = new();
 		private int makingCell = -1;
-		private readonly List<TownPiece> pieces = new List<TownPiece>();
+		private readonly List<TownPiece> pieces = new();
 		private int buildingCount;
 		private bool building;
 
@@ -298,9 +298,9 @@ namespace DualContour
 			{
 				return;
 			}
-			GameObject holder = new GameObject("Dual Contour World");
+			GameObject holder = new("Dual Contour World");
 			Instance = holder.AddComponent<DualContourWorld>();
-			GameObject ringHolder = new GameObject("Dual Contour Ring");
+			GameObject ringHolder = new("Dual Contour Ring");
 			Ring = ringHolder.AddComponent<DualContourWorld>();
 			Ring.onRing = true;
 		}
@@ -661,7 +661,7 @@ namespace DualContour
 				groundMaterial = new Material(contoured) { name = onRing ? "Contoured Ring Ground" : "Contoured Ground", hideFlags = HideFlags.DontSave };
 				// (the copy puts nought in everything the planet's material hasn't got, the bed's colours and sizes among
 				// them, which drew the beds black: those are put back as the shader has them)
-				Material fresh = new Material(contoured) { hideFlags = HideFlags.DontSave };
+				Material fresh = new(contoured) { hideFlags = HideFlags.DontSave };
 				Material planet = onRing ? terrain.GroundMaterial : PlanetMaterial();
 				if (planet)
 				{
@@ -814,7 +814,7 @@ namespace DualContour
 			}
 			float size = recipe.BoxSize, over = size * 0.075f;
 			Vector3 low = new Vector3(box.x, box.y, box.z) * size - Vector3.one * over;
-			Bounds bounds = new Bounds(recipe.Frame.ToSurface(low), Vector3.zero);
+			Bounds bounds = new(recipe.Frame.ToSurface(low), Vector3.zero);
 			for (int corner = 1; corner < 8; corner++)
 			{
 				Vector3 offset = new Vector3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1) * (size + 2 * over);
@@ -825,7 +825,7 @@ namespace DualContour
 
 		private static Transform Holder(string label, Transform parent, int layer)
 		{
-			GameObject holder = new GameObject(label) { layer = layer, hideFlags = HideFlags.DontSave };
+			GameObject holder = new(label) { layer = layer, hideFlags = HideFlags.DontSave };
 			holder.transform.SetParent(parent, false);
 			return holder.transform;
 		}
@@ -866,7 +866,7 @@ namespace DualContour
 			Said($"round {rounds + 1} begun, {chunks.Count} pieces of ground standing");
 			float reach = Reach;
 			// What stands already, and which faces its surface leaves by: followed, not worked out again
-			Dictionary<Vector3Int, int> standing = new Dictionary<Vector3Int, int>(chunks.Count);
+			Dictionary<Vector3Int, int> standing = new(chunks.Count);
 			foreach (KeyValuePair<Vector3Int, GroundChunk> pair in chunks)
 			{
 				standing[pair.Key] = pair.Value.Faces;
@@ -902,7 +902,7 @@ namespace DualContour
 			{
 				return;
 			}
-			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			GroundRecipe.Scratch scratch = new();
 			lock (ground.Gate)
 			{
 				for (int i = 0; i < directions.Length; i++)
@@ -930,11 +930,11 @@ namespace DualContour
 		private static Round Working(GroundRecipe recipe, WorldCells cells, CellPack.Reader reader, HashSet<int> plannedCells, ConcurrentBag<float[]> densities, Vector3 at,
 			float reach, Dictionary<Vector3Int, int> standing, HashSet<int> carriedPlanned, float carriedReach)
 		{
-			Round result = new Round { centre = at };
+			Round result = new() { centre = at };
 			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
 
 			// The cells within reach, and a way past it: their buildings, and plots in the recipe before any density is asked
-			HashSet<Vector3Int> changed = new HashSet<Vector3Int>();
+			HashSet<Vector3Int> changed = new();
 			GroundFrame frame = recipe.Frame;
 			// (on the ring's chart, along it and across it; nothing past its walls)
 			Vector3 up = frame.Up(at);
@@ -953,7 +953,7 @@ namespace DualContour
 					}
 				}
 			}
-			List<LayoutEdges.Prepared> newlyPlanned = new List<LayoutEdges.Prepared>();
+			List<LayoutEdges.Prepared> newlyPlanned = new();
 			foreach (int cell in result.cells)
 			{
 				if (plannedCells.Add(cell))
@@ -980,7 +980,7 @@ namespace DualContour
 				standing.Remove(box);
 			}
 			// (every plot and way of these cells is in the recipe now, so a building's ground is what it will be)
-			GroundRecipe.Scratch mine = new GroundRecipe.Scratch();
+			GroundRecipe.Scratch mine = new();
 			foreach (LayoutEdges.Prepared prepared in newlyPlanned)
 			{
 				result.crossings.AddRange(GroundShapes.Crossings(prepared, recipe, mine, changed));
@@ -1040,8 +1040,8 @@ namespace DualContour
 
 			// From the box holding the ground under the view, and its neighbours in case that ground lies in a face
 			Vector3 start = frame.Lift(frame.Foot(at), recipe.RadiusAt(at, mine));
-			HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
-			List<Vector3Int> wave = new List<Vector3Int>();
+			HashSet<Vector3Int> seen = new();
+			List<Vector3Int> wave = new();
 			Vector3Int first = recipe.Box(start);
 			for (int i = -1; i < 6; i++)
 			{
@@ -1053,7 +1053,7 @@ namespace DualContour
 			float box2 = recipe.BoxSize / 2;
 			float limit = reach + recipe.BoxSize;
 			int length = GroundMesher.DensityLength(Cells);
-			using ThreadLocal<GroundRecipe.Scratch> scratch = new ThreadLocal<GroundRecipe.Scratch>(() => new GroundRecipe.Scratch());
+			using ThreadLocal<GroundRecipe.Scratch> scratch = new(() => new GroundRecipe.Scratch());
 			while (wave.Count > 0)
 			{
 				result.worked += wave.Count;
@@ -1218,7 +1218,7 @@ namespace DualContour
 			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
 			float angle = Mathf.Max(Reach - HoleShort, 60) / recipe.BaseRadius;
 			float tangent = Mathf.Tan(angle), cosine = Mathf.Cos(angle);
-			TerrainHoles.Hole moved = new TerrainHoles.Hole
+			TerrainHoles.Hole moved = new()
 			{
 				centre = up,
 				east = east,
@@ -1273,7 +1273,7 @@ namespace DualContour
 		{
 			s = space.Wrap(s);
 			float inner = reach - space.ChunkLength;
-			HashSet<int> covered = new HashSet<int>();
+			HashSet<int> covered = new();
 			for (int c = 0; c < space.Chunks; c++)
 			{
 				float from = space.Delta(s, space.ChunkStart(c)), to = from + space.ChunkLength;
@@ -1326,7 +1326,7 @@ namespace DualContour
 		/// The chunks the round no longer wants, let go now the planet's own ground is back under them
 		private void LetGo()
 		{
-			List<Vector3Int> gone = new List<Vector3Int>();
+			List<Vector3Int> gone = new();
 			vertices = 0;
 			triangles = 0;
 			foreach (KeyValuePair<Vector3Int, GroundChunk> pair in chunks)
@@ -1349,7 +1349,7 @@ namespace DualContour
 			Said($"round done in {roundWatch.Elapsed.TotalSeconds:F1} s: {gone.Count} pieces let go, {chunks.Count} kept; the planet's cut {(holeCut ? "answered" : "NOT answered (taken as idle)")}");
 
 			// Buildings of cells well out of reach
-			List<int> far = new List<int>();
+			List<int> far = new();
 			foreach (int cell in buildingsByCell.Keys)
 			{
 				if (!applied.cells.Contains(cell) && standingCells.Contains(cell))
@@ -1632,7 +1632,7 @@ namespace DualContour
 			{
 				if (!portalJobs.TryGetValue(label, out GraphJob job))
 				{
-					Dictionary<string, object> inputs = new Dictionary<string, object> { ["Apart"] = apart, ["Twin"] = twin, ["Stone"] = PathStyle.Stone(null) };
+					Dictionary<string, object> inputs = new() { ["Apart"] = apart, ["Twin"] = twin, ["Stone"] = PathStyle.Stone(null) };
 					portalJobs[label] = job = GraphJob.Start(portalGraph, inputs, Matrix4x4.identity, realise: true);
 				}
 				while (!job.IsDone)
@@ -1687,14 +1687,14 @@ namespace DualContour
 			Vector3 up = recipe.Frame.SurfaceUp(crossing.middle);
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(crossing.deck[crossing.deck.Length - 1] - crossing.deck[0], up), up);
 			Quaternion inverse = Quaternion.Inverse(frame);
-			List<Vector3> local = new List<Vector3>(crossing.deck.Length);
+			List<Vector3> local = new(crossing.deck.Length);
 			foreach (Vector3 point in crossing.deck)
 			{
 				local.Add(inverse * (point - crossing.middle));
 			}
-			CurveData curve = new CurveData();
+			CurveData curve = new();
 			curve.AddSpline(local, false);
-			Dictionary<string, object> inputs = new Dictionary<string, object>(crossing.inputs)
+			Dictionary<string, object> inputs = new(crossing.inputs)
 			{
 				["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(crossing.label.GetHashCode()) % 1000,
 				["Width"] = level ? crossing.width : crossing.width - 2 * crossing.verge,
@@ -1717,7 +1717,7 @@ namespace DualContour
 				}
 				yield break;
 			}
-			GameObject go = new GameObject(crossing.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+			GameObject go = new(crossing.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
 			go.transform.SetParent(liningHolder, false);
 			go.transform.localPosition = crossing.middle;
 			go.transform.localRotation = frame;
@@ -1739,14 +1739,14 @@ namespace DualContour
 			}
 			Quaternion frame = Quaternion.LookRotation(along, up);
 			Quaternion inverse = Quaternion.Inverse(frame);
-			List<Vector3> local = new List<Vector3>(span.points.Length);
+			List<Vector3> local = new(span.points.Length);
 			foreach (Vector3 point in span.points)
 			{
 				local.Add(inverse * (point - span.middle));
 			}
-			CurveData curve = new CurveData();
+			CurveData curve = new();
 			curve.AddSpline(local, false);
-			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(span.label.GetHashCode()) % 1000 };
+			Dictionary<string, object> inputs = new() { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(span.label.GetHashCode()) % 1000 };
 			if (span.width > 0)
 			{
 				inputs["Width"] = span.width;
@@ -1773,7 +1773,7 @@ namespace DualContour
 				}
 				yield break;
 			}
-			GameObject go = new GameObject(span.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+			GameObject go = new(span.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
 			go.transform.SetParent(liningHolder, false);
 			go.transform.localPosition = span.middle;
 			go.transform.localRotation = frame;
@@ -1862,14 +1862,14 @@ namespace DualContour
 			Vector3 up = recipe.Frame.SurfaceUp(run.middle);
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(run.points[run.points.Length - 1] - run.points[0], up), up);
 			Quaternion inverse = Quaternion.Inverse(frame);
-			List<Vector3> local = new List<Vector3>(run.points.Length);
+			List<Vector3> local = new(run.points.Length);
 			foreach (Vector3 point in run.points)
 			{
 				local.Add(inverse * (point - run.middle));
 			}
-			CurveData curve = new CurveData();
+			CurveData curve = new();
 			curve.AddSpline(local, false);
-			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = (int)(run.key % 1000) };
+			Dictionary<string, object> inputs = new() { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = (int)(run.key % 1000) };
 			GraphJob job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
 			while (!job.IsDone)
 			{
@@ -1884,7 +1884,7 @@ namespace DualContour
 				}
 				yield break;
 			}
-			GameObject go = new GameObject(run.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
+			GameObject go = new(run.label) { layer = liningHolder.gameObject.layer, hideFlags = HideFlags.DontSave };
 			go.transform.SetParent(liningHolder, false);
 			go.transform.localPosition = run.middle;
 			go.transform.localRotation = frame;
@@ -1904,7 +1904,7 @@ namespace DualContour
 				Destroy(mesh);
 				return null;
 			}
-			GameObject go = new GameObject(mesh.name) { layer = waters.gameObject.layer, hideFlags = HideFlags.DontSave };
+			GameObject go = new(mesh.name) { layer = waters.gameObject.layer, hideFlags = HideFlags.DontSave };
 			go.transform.SetParent(waters, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer drawn = go.AddComponent<MeshRenderer>();
@@ -1952,14 +1952,14 @@ namespace DualContour
 					}
 					Quaternion frame = Quaternion.LookRotation(along, planned.up);
 					Quaternion inverse = Quaternion.Inverse(frame);
-					List<Vector3> local = new List<Vector3>(planned.run.Length);
+					List<Vector3> local = new(planned.run.Length);
 					foreach (Vector3 point in planned.run)
 					{
 						local.Add(inverse * (point - planned.at));
 					}
-					CurveData curve = new CurveData();
+					CurveData curve = new();
 					curve.AddSpline(local, false);
-					Dictionary<string, object> lineInputs = new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(planned.label.GetHashCode()) % 1000 };
+					Dictionary<string, object> lineInputs = new() { ["Curve"] = new Geometry { Curves = curve }, ["Seed"] = Mathf.Abs(planned.label.GetHashCode()) % 1000 };
 					if (planned.border == EdgeKind.Fence)
 					{
 						// (a timber fence: the garden wall's run, thin and in timber, without piers, as LayoutEdges.Run asks it)
@@ -1976,7 +1976,7 @@ namespace DualContour
 					{
 						continue;
 					}
-					GameObject line = new GameObject($"{planned.label}, cell {planned.cell}") { layer = solids.gameObject.layer, hideFlags = HideFlags.DontSave };
+					GameObject line = new($"{planned.label}, cell {planned.cell}") { layer = solids.gameObject.layer, hideFlags = HideFlags.DontSave };
 					line.transform.SetParent(solids, false);
 					line.transform.localPosition = planned.at;
 					line.transform.localRotation = frame;
@@ -2034,7 +2034,7 @@ namespace DualContour
 						string partKey = $"Viaduct {part} in {ColorUtility.ToHtmlStringRGB(planned.stone)}";
 						if (!kits.ContainsKey(partKey))
 						{
-							GraphResult partResult = new GraphResult { Geometry = ViaductKit.Build(part, planned.stone, true) };
+							GraphResult partResult = new() { Geometry = ViaductKit.Build(part, planned.stone, true) };
 							kits[partKey] = tiles.AddKit(partKey, GeometryOutput.From(partResult, realiseInstances: false, middleLevel: false), true, null, true);
 							yield return null;
 						}
@@ -2305,7 +2305,7 @@ namespace DualContour
 				pieces.Clear();
 				float height = LayoutEdges.Compose(feature, planned.village, pieces);
 				bool skyTower = LayoutEdges.IsSkyTower(feature, planned.village);
-				List<TownPiece> mine = new List<TownPiece>(pieces);
+				List<TownPiece> mine = new(pieces);
 				if (planned.levelled)
 				{
 					// (the ground comes up to the floor all round, so nothing has to reach down to it)
@@ -2349,7 +2349,7 @@ namespace DualContour
 					}
 				}
 
-				GameObject solid = new GameObject($"{(planned.village ? "Village" : "Town")} Building, cell {planned.cell}") { layer = solids.gameObject.layer, hideFlags = HideFlags.DontSave };
+				GameObject solid = new($"{(planned.village ? "Village" : "Town")} Building, cell {planned.cell}") { layer = solids.gameObject.layer, hideFlags = HideFlags.DontSave };
 				solid.transform.SetParent(solids, false);
 				solid.transform.localPosition = at;
 				solid.transform.localRotation = turned;

@@ -134,8 +134,8 @@ namespace FairWeather
 			{
 				float t0 = Mathf.PI * k / 16;
 				float t1 = Mathf.PI * (k + 1) / 16;
-				Vector3 p0 = new Vector3(-r * 0.4f * Mathf.Cos(t0), Mathf.Sin(t0 * 2) * 0.6f, height * Mathf.Sin(t0));
-				Vector3 p1 = new Vector3(-r * 0.4f * Mathf.Cos(t1), Mathf.Sin(t1 * 2) * 0.6f, height * Mathf.Sin(t1));
+				Vector3 p0 = new(-r * 0.4f * Mathf.Cos(t0), Mathf.Sin(t0 * 2) * 0.6f, height * Mathf.Sin(t0));
+				Vector3 p1 = new(-r * 0.4f * Mathf.Cos(t1), Mathf.Sin(t1 * 2) * 0.6f, height * Mathf.Sin(t1));
 				float w = 0.35f + 0.25f * Mathf.Sin(t0);
 				Vector3 c = P(new Vector2((p0.x + p1.x) / 2, (p0.y + p1.y) / 2), (p0.z + p1.z) / 2 + 0.35f);
 				Vector3 along = (_x * (p1.x - p0.x) + _y * (p1.y - p0.y) + _z * (p1.z - p0.z));

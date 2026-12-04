@@ -53,7 +53,7 @@ namespace World
 		/// the brief for an envelope, a plot region for the town and civic graphs
 		public static Dictionary<string, object> Parameters(string piece, float width, float depth, int storeys, int seed)
 		{
-			Dictionary<string, object> p = new Dictionary<string, object> { ["Seed"] = seed };
+			Dictionary<string, object> p = new() { ["Seed"] = seed };
 			switch (piece)
 			{
 				case "Envelope Hall":
@@ -83,12 +83,12 @@ namespace World
 		/// A plot as For Each Region hands it over: a face facing up, width along x, depth along z, and its outline
 		public static Geometry Plot(float width, float depth)
 		{
-			List<Vector3> corners = new List<Vector3>
+			List<Vector3> corners = new()
 			{
 				new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, 0, -depth / 2),
 				new Vector3(width / 2, 0, depth / 2), new Vector3(-width / 2, 0, depth / 2),
 			};
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int[] ids = new int[4];
 			for (int k = 0; k < 4; k++)
 			{
@@ -96,7 +96,7 @@ namespace World
 			}
 
 			mesh.AddFace(ids[3], ids[2], ids[1], ids[0]);
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(corners, true);
 			return new Geometry { Mesh = mesh, Curves = curves };
 		}

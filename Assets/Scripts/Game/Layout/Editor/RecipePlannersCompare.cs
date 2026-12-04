@@ -27,9 +27,9 @@ namespace Layout
 		private static int done, at, planned, farmed, settled, differing;
 		private static float seconds;
 		private static bool wasOn;
-		private static readonly System.Diagnostics.Stopwatch Timer = new System.Diagnostics.Stopwatch();
-		private static readonly List<string> Differences = new List<string>();
-		private static readonly Dictionary<string, int> ByWhat = new Dictionary<string, int>();
+		private static readonly System.Diagnostics.Stopwatch Timer = new();
+		private static readonly List<string> Differences = new();
+		private static readonly Dictionary<string, int> ByWhat = new();
 
 		[MenuItem("Heliopause/World/Compare Recipe Planners")]
 		private static void Menu()
@@ -125,7 +125,7 @@ namespace Layout
 			int count = reader.Count;
 			reader.Dispose();
 			reader = null;
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			text.AppendLine($"{body}: {differing} of {done} cells differ between the first planners and the recipe planners ({ended}; {done} of {count} cells, " +
 				$"{Timer.Elapsed.TotalSeconds:0.0} s; nothing saved)");
 			text.AppendLine($"  {planned} cells had something planned: {farmed} with a farm's plan, {settled} with plots");
@@ -179,7 +179,7 @@ namespace Layout
 		private static List<string> Planned(int cell, bool recipes, out bool farm, out bool plots)
 		{
 			RecipePlanners.On = recipes;
-			List<string> lines = new List<string>();
+			List<string> lines = new();
 			CellPlan plan = reader.Read(cell);
 			int spots = plan.spots.Count;
 			plots = plan.plots.Count > 0;

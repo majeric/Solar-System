@@ -39,19 +39,19 @@ namespace Layout
 			}
 
 			// What runs along each edge, by the two cells it parts
-			Dictionary<(int, int), EdgeKind> edgeKinds = new Dictionary<(int, int), EdgeKind>();
+			Dictionary<(int, int), EdgeKind> edgeKinds = new();
 			foreach (CellEdge edge in lanes.Edges)
 			{
 				edgeKinds[(Mathf.Min(edge.left, edge.right), Mathf.Max(edge.left, edge.right))] = edge.kind;
 			}
 
-			List<CellPlan> plans = new List<CellPlan>(cells.Count);
+			List<CellPlan> plans = new(cells.Count);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				BakeProgress.Report(c, cells.Count, "cutting cells");
 				// A ring's wall cell, its corners all the way round, holds nothing a plan could say (other cells have 10 at most)
 				int corners = cells.CornerCount(c) > 32 ? 0 : cells.CornerCount(c);
-				CellPlan plan = new CellPlan
+				CellPlan plan = new()
 				{
 					cell = c, surface = cells.Surface, seed = cells.Seeds[c], corners = new Vector2[corners], neighbours = new int[corners], edges = new EdgeKind[corners], use = landUse.Uses[c],
 					cover = cover.Covers[c], shore = shore.Kinds[c], band = climate.Bands[c], wetness = climate.Wetness[c], usable = claims.Usable[c],
@@ -86,7 +86,7 @@ namespace Layout
 				{
 					Corridor corridor = corridors.Corridors[l];
 					int n = edit.points.Length;
-					CellPiece piece = new CellPiece
+					CellPiece piece = new()
 					{
 						kind = corridor.kind, margin = corridor.kind == ClaimKind.River ? claims.Settings.RiverBank : claims.Settings.RailwayMargin, firstPoint = first, points = new Vector2[n],
 						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height, editCeiling = edit.ceiling, bore = edit.bore,
@@ -188,7 +188,7 @@ namespace Layout
 			GiveLanesToTowns(cells, lanes, streets, plans);
 			// (a lane coming into a town at one of its ways' nodes is solved with the town's ways there, one patch for all)
 			LaneSettings laneSettings = LayoutSettingsAssets.For(bodyName).lanes;
-			Dictionary<(int corner, int other), float> laneTrims = new Dictionary<(int, int), float>();
+			Dictionary<(int corner, int other), float> laneTrims = new();
 			// (and a lane with a town's way along part of it is cut there, its cut end solved with the town's ways at that node)
 			List<LaneCover> covers = LaneCovers(cells, lanes, cellPaths);
 			Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> laneArms = LaneArms(cells, lanes, plans);
@@ -202,7 +202,7 @@ namespace Layout
 				CellPlan plan = plans[c];
 				foreach (StreetPath path in cellPaths[c] ?? new List<StreetPath>())
 				{
-					CellPath way = new CellPath { kind = path.kind, a = plan.ToLocal(path.a), b = plan.ToLocal(path.b), width = path.width };
+					CellPath way = new() { kind = path.kind, a = plan.ToLocal(path.a), b = plan.ToLocal(path.b), width = path.width };
 					(Vector3Int a, Vector3Int b) = (NodeKey(path.a, plans), NodeKey(path.b, plans));
 					if (wayEnds.TryGetValue((a, b), out float[] ends))
 					{
@@ -299,7 +299,7 @@ namespace Layout
 				(railNodes[owner] ??= new List<LaneNode>()).Add(node);
 			}
 			// The river bridges so far by the nodes of their lanes: a lane running along a river doesn't cross it twice in a row
-			Dictionary<Vector3Int, List<Vector3>> bridgedAt = new Dictionary<Vector3Int, List<Vector3>>();
+			Dictionary<Vector3Int, List<Vector3>> bridgedAt = new();
 			foreach (CellPlan plan in plans)
 			{
 				plan.squareSine = squareSine;
@@ -432,11 +432,11 @@ namespace Layout
 			LaneSettings settings, ClaimRules rules, Dictionary<(int corner, int other), float> townTrims, TilePicks picks)
 		{
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
-			List<int> none = new List<int>();
+			List<int> none = new();
 			// How many lanes meet at each node (a corner, or a merged junction: WorldLanes.Merged, counted at its
 			// lowest-numbered corner), and the lowest-numbered cell round it
-			Dictionary<Vector3Int, int> lanesAtNode = new Dictionary<Vector3Int, int>();
-			Dictionary<Vector3Int, int> firstCorner = new Dictionary<Vector3Int, int>();
+			Dictionary<Vector3Int, int> lanesAtNode = new();
+			Dictionary<Vector3Int, int> firstCorner = new();
 			foreach (CellEdge edge in lanes.Edges)
 			{
 				if (edge.kind == EdgeKind.Lane && !lanes.Collapsed(edge))
@@ -449,12 +449,12 @@ namespace Layout
 					}
 				}
 			}
-			Dictionary<int, int> lanesAt = new Dictionary<int, int>();
+			Dictionary<int, int> lanesAt = new();
 			foreach (KeyValuePair<Vector3Int, int> entry in lanesAtNode)
 			{
 				lanesAt[firstCorner[entry.Key]] = entry.Value;
 			}
-			Dictionary<int, int> ownerAt = new Dictionary<int, int>();
+			Dictionary<int, int> ownerAt = new();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				for (int k = 0; k < cells.CornerCount(c); k++)
@@ -470,7 +470,7 @@ namespace Layout
 			// Where lanes meet (Junctions, Majeric 2026-10-28: "work on path intersections"): each lane's end at each of its
 			// corners, and the patch at a corner where two or more meet, owned by the lowest-numbered cell round it
 			// (by node: corners merged into one junction share it, and a lane merged away is in none)
-			Dictionary<Vector3Int, List<(int e, int corner)>> lanesOf = new Dictionary<Vector3Int, List<(int, int)>>();
+			Dictionary<Vector3Int, List<(int e, int corner)>> lanesOf = new();
 			for (int e = 0; e < lanes.Edges.Length; e++)
 			{
 				if (lanes.Edges[e].kind != EdgeKind.Lane || lanes.Collapsed(lanes.Edges[e]))
@@ -495,10 +495,10 @@ namespace Layout
 			}
 			float half = settings.LaneWidth / 2;
 			float radius = plans.Count > 0 ? plans[0].surface.Level(plans[0].seed) : 1;
-			Dictionary<(int, int), float> endAt = new Dictionary<(int, int), float>();
-			List<Vector2> directions = new List<Vector2>();
-			List<float> halves = new List<float>();
-			List<Vector2> outline = new List<Vector2>();
+			Dictionary<(int, int), float> endAt = new();
+			List<Vector2> directions = new();
+			List<float> halves = new();
+			List<Vector2> outline = new();
 			foreach (KeyValuePair<Vector3Int, List<(int e, int corner)>> entry in lanesOf)
 			{
 				// Where the lanes come into a town at one of its ways' nodes, the town's patch takes them (TownJunctions)
@@ -598,8 +598,8 @@ namespace Layout
 				}
 				for (int k = 0; k < count; k++)
 				{
-					System.Random random = new System.Random(c * 7919 + k * 104729 + 17);
-					EdgeSide side = new EdgeSide();
+					System.Random random = new(c * 7919 + k * 104729 + 17);
+					EdgeSide side = new();
 					if (plan.edges[k] == EdgeKind.Lane && own != EdgeKind.None)
 					{
 						side.kind = own;
@@ -636,7 +636,7 @@ namespace Layout
 					{
 						continue;
 					}
-					System.Random roll = new System.Random(corner * 31 + 5);
+					System.Random roll = new(corner * 31 + 5);
 					double chance = roll.NextDouble();
 					CellFeatureKind? kind = meeting >= 3 ? chance < 0.5 ? CellFeatureKind.Signpost : chance < 0.85 ? CellFeatureKind.Tree : null : chance < 0.25 ? CellFeatureKind.Tree : null;
 					if (kind == null)
@@ -679,7 +679,7 @@ namespace Layout
 		{
 			const float Sample = 0.5f, Clear = 1, Shortest = 3;
 			float length = (end - start).magnitude;
-			List<Vector2> kept = new List<Vector2>();
+			List<Vector2> kept = new();
 			foreach (Vector2 run in runs)
 			{
 				float from = run.x * length;
@@ -727,7 +727,7 @@ namespace Layout
 		/// Every lane between the same two nodes as one of a town's ways gives way to it (WorldLanes.GiveWayToTown)
 		private static void GiveLanesToTowns(WorldCells cells, WorldLanes lanes, WorldStreets streets, List<CellPlan> plans)
 		{
-			HashSet<(Vector3Int, Vector3Int)> ways = new HashSet<(Vector3Int, Vector3Int)>();
+			HashSet<(Vector3Int, Vector3Int)> ways = new();
 			foreach (StreetPath path in streets.Paths)
 			{
 				Vector3Int a = NodeKey(path.a, plans);
@@ -765,8 +765,8 @@ namespace Layout
 		/// GiveLanesToTowns takes only a lane whose way runs between the same two nodes, and an edge path in pieces is not that)
 		private static List<LaneCover> LaneCovers(WorldCells cells, WorldLanes lanes, List<StreetPath>[] cellPaths)
 		{
-			List<LaneCover> covers = new List<LaneCover>();
-			List<(float start, float end, Vector3 startAt, Vector3 endAt)> runs = new List<(float, float, Vector3, Vector3)>();
+			List<LaneCover> covers = new();
+			List<(float start, float end, Vector3 startAt, Vector3 endAt)> runs = new();
 			foreach (CellEdge edge in lanes.Edges)
 			{
 				if (edge.kind != EdgeKind.Lane || lanes.Collapsed(edge) || edge.left < 0 || edge.right < 0)
@@ -897,7 +897,7 @@ namespace Layout
 
 		private static Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> LaneArms(WorldCells cells, WorldLanes lanes, List<CellPlan> plans)
 		{
-			Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>> arms = new Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>>();
+			Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>> arms = new();
 			foreach (CellEdge edge in lanes.Edges)
 			{
 				if (edge.kind != EdgeKind.Lane || lanes.Collapsed(edge))
@@ -921,9 +921,9 @@ namespace Layout
 			Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> laneArms, float laneHalf, Dictionary<(int corner, int other), float> laneTrims)
 		{
 			float radius = plans.Count > 0 ? plans[0].surface.Level(plans[0].seed) : 1;
-			Dictionary<Vector3Int, List<(StreetPath path, bool atA)>> nodes = new Dictionary<Vector3Int, List<(StreetPath, bool)>>();
-			Dictionary<Vector3Int, HashSet<int>> cellsAt = new Dictionary<Vector3Int, HashSet<int>>();
-			HashSet<(Vector3Int, Vector3Int)> seen = new HashSet<(Vector3Int, Vector3Int)>();
+			Dictionary<Vector3Int, List<(StreetPath path, bool atA)>> nodes = new();
+			Dictionary<Vector3Int, HashSet<int>> cellsAt = new();
+			HashSet<(Vector3Int, Vector3Int)> seen = new();
 			for (int c = 0; c < cellPaths.Length; c++)
 			{
 				foreach (StreetPath path in cellPaths[c] ?? new List<StreetPath>())
@@ -953,10 +953,10 @@ namespace Layout
 				}
 			}
 
-			Dictionary<(Vector3Int, Vector3Int), float[]> ends = new Dictionary<(Vector3Int, Vector3Int), float[]>();
-			List<Vector2> directions = new List<Vector2>();
-			List<float> halves = new List<float>();
-			List<Vector2> outline = new List<Vector2>();
+			Dictionary<(Vector3Int, Vector3Int), float[]> ends = new();
+			List<Vector2> directions = new();
+			List<float> halves = new();
+			List<Vector2> outline = new();
 			foreach (KeyValuePair<Vector3Int, List<(StreetPath path, bool atA)>> node in nodes)
 			{
 				List<(StreetPath path, bool atA)> ways = node.Value;
@@ -978,7 +978,7 @@ namespace Layout
 				}
 				float[] lefts = new float[directions.Count];
 				float[] rights = new float[directions.Count];
-				List<(int left, int right, Vector2 meet)> corners = new List<(int, int, Vector2)>();
+				List<(int left, int right, Vector2 meet)> corners = new();
 				float[] trims = Junctions.Solve(directions, halves, outline, lefts, rights, corners);
 				for (int i = 0; arms != null && i < arms.Count; i++)
 				{
@@ -1019,7 +1019,7 @@ namespace Layout
 					// (the patch in its leading way's look, and the corners where two town ways' edges meet outside it filled with
 					// their edge, a kerb or a planted verge, so an edge runs on round a corner unbroken; a lane's side is the ground)
 					PathKind lead = Leading(ways.ConvertAll(w => w.path.kind));
-					List<(PathKind kind, Vector2[] shape)> pieces = new List<(PathKind, Vector2[])> { (lead, null) };
+					List<(PathKind kind, Vector2[] shape)> pieces = new() { (lead, null) };
 					foreach ((int left, int right, Vector2 meet) in corners)
 					{
 						if (left < ways.Count && right < ways.Count)
@@ -1050,7 +1050,7 @@ namespace Layout
 				}
 			}
 			// Either way round: b to a has its ends and verges swapped
-			List<(Vector3Int, Vector3Int)> forward = new List<(Vector3Int, Vector3Int)>();
+			List<(Vector3Int, Vector3Int)> forward = new();
 			foreach (KeyValuePair<(Vector3Int, Vector3Int), float[]> entry in ends)
 			{
 				if (entry.Value != null)
@@ -1086,7 +1086,7 @@ namespace Layout
 		private static Vector2[] EdgeCorner(Vector2 left, Vector2 right, Vector2 meet)
 		{
 			float verge = LayoutEdges.VergeWidth;
-			Vector2 outLeft = new Vector2(-left.y, left.x), outRight = new Vector2(right.y, -right.x);
+			Vector2 outLeft = new(-left.y, left.x), outRight = new(right.y, -right.x);
 			Vector2 a = meet + outLeft * verge, b = meet + outRight * verge;
 			// a + left s = b + right t
 			float det = left.x * -right.y + right.x * left.y;
@@ -1133,7 +1133,7 @@ namespace Layout
 			{
 				return "Not written yet.";
 			}
-			using CellPack.Reader reader = new CellPack.Reader(path);
+			using CellPack.Reader reader = new(path);
 			long largest = 0;
 			int largestCell = 0;
 			long total = new System.IO.FileInfo(path).Length;

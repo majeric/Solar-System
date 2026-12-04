@@ -62,11 +62,11 @@ public sealed class PlanetRenderTiles
 
 	private static readonly VertexAttributeDescriptor[] TileLayout =
 	{
-		new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
-		new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
-		new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
-		new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
-		new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
+		new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+		new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
+		new(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
+		new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+		new(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
 	};
 
 	/// The hidden cells' texture is this many texels wide (a texel a cell: its two times, GroundFade)
@@ -171,7 +171,7 @@ public sealed class PlanetRenderTiles
 			{
 				tile.fine.mesh = BuildMesh(tile.fine, fineVertices, drop, tile.name);
 				tile.coarse.mesh = BuildMesh(tile.coarse, roughVertices, drop, tile.name + " (coarse)");
-				GameObject tileObject = new GameObject(tile.name) { layer = layer };
+				GameObject tileObject = new(tile.name) { layer = layer };
 				tileObject.transform.SetParent(_group.transform, false);
 				tile.filter = tileObject.AddComponent<MeshFilter>();
 				tile.filter.sharedMesh = tile.fine.mesh;
@@ -434,7 +434,7 @@ public sealed class PlanetRenderTiles
 
 	private static Level ReadLevel(Mesh mesh, Vector3[] vertices, int[] triangles)
 	{
-		Level level = new Level { source = mesh, vertices = vertices, triangles = triangles, layout = mesh.GetVertexAttributes() };
+		Level level = new() { source = mesh, vertices = vertices, triangles = triangles, layout = mesh.GetVertexAttributes() };
 		level.localMap = new int[level.vertices.Length];
 		System.Array.Fill(level.localMap, -1);
 		return level;
@@ -608,7 +608,7 @@ public sealed class PlanetRenderTiles
 			map[global] = -1;
 		}
 
-		Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+		Mesh mesh = new() { name = meshName, hideFlags = HideFlags.DontSave };
 		mesh.SetVertexBufferParams(vertexCount, TileLayout);
 		mesh.SetVertexBufferData(_vertexBuffer, 0, 0, vertexCount);
 		IndexFormat format = vertexCount < 65535 ? IndexFormat.UInt16 : IndexFormat.UInt32;

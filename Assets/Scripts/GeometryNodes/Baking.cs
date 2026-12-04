@@ -143,7 +143,7 @@ namespace GeometryNodes
 		public Dictionary<int, Matrix4x4> Run(IDictionary<string, object> parameters)
 		{
 			Dictionary<string, object>[] outputs = new Dictionary<string, object>[_slots];
-			PieceTracking tracking = new PieceTracking { Pose = true };
+			PieceTracking tracking = new() { Pose = true };
 			double time = parameters != null && parameters.TryGetValue(SceneTimeNode.Key, out object t) ? SceneTimeNode.Seconds(t) : 0;
 			foreach (int slot in _timeSlots)
 			{
@@ -160,7 +160,7 @@ namespace GeometryNodes
 			{
 				Step step = _steps[i];
 				step.Evaluator.Tracking = tracking;
-				NodeContext ctx = new NodeContext(step.Node, step.Evaluator);
+				NodeContext ctx = new(step.Node, step.Evaluator);
 				for (int k = 0; k < step.Ports.Length; k++)
 				{
 					string port = step.Ports[k];
@@ -232,7 +232,7 @@ namespace GeometryNodes
 					return;
 				}
 				string[] ports = node.Inputs.Select(p => p.Name).ToArray();
-				Step step = new Step
+				Step step = new()
 				{
 					Node = node, Evaluator = Copy(evaluator), Ports = ports, Constants = new object[ports.Length], FromStep = new int[ports.Length],
 					FromPort = new string[ports.Length], Connected = new bool[ports.Length], Live = new bool[ports.Length],
@@ -321,7 +321,7 @@ namespace GeometryNodes
 		/// live: the inputs treated as Live (default: the graph's; a renderer may bake some of them as constants)
 		public static GraphResult Run(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, PieceTracking tracking, IEnumerable<string> live = null)
 		{
-			GraphEvaluator evaluator = new GraphEvaluator { LocalToWorld = localToWorld, Tracking = tracking, LiveInputs = new HashSet<string>(live ?? LiveInputs(graph)) };
+			GraphEvaluator evaluator = new() { LocalToWorld = localToWorld, Tracking = tracking, LiveInputs = new HashSet<string>(live ?? LiveInputs(graph)) };
 			return evaluator.Run(graph, parameters);
 		}
 
@@ -330,8 +330,8 @@ namespace GeometryNodes
 		{
 			Stopwatch watch = Stopwatch.StartNew();
 			parameters ??= new Dictionary<string, object>();
-			BakedGraph baked = new BakedGraph { LiveInputs = (live ?? LiveInputs(graph)).ToArray() };
-			PieceTracking tracking = new PieceTracking();
+			BakedGraph baked = new() { LiveInputs = (live ?? LiveInputs(graph)).ToArray() };
+			PieceTracking tracking = new();
 			GraphResult result = Run(graph, parameters, localToWorld, tracking, baked.LiveInputs);
 			baked.Errors.AddRange(result.Errors);
 			baked.Problems.AddRange(tracking.Problems);
@@ -356,7 +356,7 @@ namespace GeometryNodes
 		/// Records a pose as a PosePlan to replay (its Invalid says why when it can't be flattened)
 		public static PosePlan Flatten(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, IEnumerable<string> live = null)
 		{
-			PieceTracking tracking = new PieceTracking { Pose = true, Recorder = new PosePlan.Recorder() };
+			PieceTracking tracking = new() { Pose = true, Recorder = new PosePlan.Recorder() };
 			GraphResult result = Run(graph, parameters, localToWorld, tracking, live);
 			PosePlan plan = tracking.Recorder.Plan;
 			if (!result.Ok)
@@ -370,7 +370,7 @@ namespace GeometryNodes
 		/// part's arithmetic, not the graph's geometry
 		public static Dictionary<int, Matrix4x4> Pose(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, List<string> problems = null, IEnumerable<string> live = null)
 		{
-			PieceTracking tracking = new PieceTracking { Pose = true };
+			PieceTracking tracking = new() { Pose = true };
 			GraphResult result = Run(graph, parameters, localToWorld, tracking, live);
 			if (problems != null)
 			{
@@ -388,7 +388,7 @@ namespace GeometryNodes
 			{
 				into.Problems.Add("A moving piece is used twice with different transforms (mirrored or copied after it moves)");
 			}
-			Geometry frozen = new Geometry { Points = g.Points, Curves = g.Curves, Instances = g.Instances, ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
+			Geometry frozen = new() { Points = g.Points, Curves = g.Curves, Instances = g.Instances, ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
 			frozen.Colliders.AddRange(g.Colliders.Where(c => c.Piece == 0));
 			frozen.Lights.AddRange(g.Lights);
 			frozen.Anchors.AddRange(g.Anchors.Where(a => a.Piece == 0));
@@ -397,13 +397,13 @@ namespace GeometryNodes
 			frozen.Mesh = m?.KeepFaces(tags.Select(t => t == 0).ToArray());
 			frozen.Mesh?.FaceAttrs.Remove(Geometry.PieceAttribute);
 			into.Static = frozen;
-			HashSet<int> known = new HashSet<int>();
+			HashSet<int> known = new();
 			foreach (KeyValuePair<int, Matrix4x4> kv in g.Pieces ?? new Dictionary<int, Matrix4x4>())
 			{
 				known.Add(kv.Key);
 				bool[] keep = tags.Select(t => t == kv.Key).ToArray();
 				Matrix4x4 back = kv.Value.inverse;
-				Geometry piece = new Geometry { ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
+				Geometry piece = new() { ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
 				foreach (IColliderData c in g.Colliders)
 				{
 					if (c.Piece == kv.Key)
@@ -447,7 +447,7 @@ namespace GeometryNodes
 		/// where a full evaluation does, for both sets of values
 		private static void Check(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, BakedGraph baked)
 		{
-			Dictionary<string, object> moved = new Dictionary<string, object>(parameters);
+			Dictionary<string, object> moved = new(parameters);
 			foreach (string name in baked.LiveInputs)
 			{
 				GraphParameter p = graph.Input(name);
@@ -464,8 +464,8 @@ namespace GeometryNodes
 				moved[name] = Nudged(p, parameters.TryGetValue(name, out object v) && v != null ? v : p.defaultValue.Value);
 			}
 
-			PieceTracking tracking = new PieceTracking();
-			BakedGraph other = new BakedGraph();
+			PieceTracking tracking = new();
+			BakedGraph other = new();
 			GraphResult result = Run(graph, moved, localToWorld, tracking, baked.LiveInputs);
 			Split(result.Geometry, tracking, other);
 			if (!Same(baked.Static, other.Static))

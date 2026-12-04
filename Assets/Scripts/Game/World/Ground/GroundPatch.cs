@@ -146,7 +146,7 @@ namespace World
 		private IEnumerator BuildSteps(bool cut)
 		{
 			Stopwatch total = Stopwatch.StartNew();
-			Stopwatch main = new Stopwatch();
+			Stopwatch main = new();
 			double worst = 0;
 			void StartTimer()
 			{
@@ -161,7 +161,7 @@ namespace World
 			StartTimer();
 			Frame = new PatchFrame(Edit.centre, Edit.east, _body.radius);
 			Rect bounds = Edit.Bounds();
-			Rect hole = new Rect(bounds.xMin - Blend, bounds.yMin - Blend, bounds.width + 2 * Blend, bounds.height + 2 * Blend);
+			Rect hole = new(bounds.xMin - Blend, bounds.yMin - Blend, bounds.width + 2 * Blend, bounds.height + 2 * Blend);
 			// The edit must sit where the fine ground is all its own: inside Edge + Blend of the hole's edge
 			hole = new Rect(hole.xMin - Edge, hole.yMin - Edge, hole.width + 2 * Edge, hole.height + 2 * Edge);
 			float outerArea = (hole.width + 2 * Edge) * (hole.height + 2 * Edge);
@@ -246,8 +246,8 @@ namespace World
 				}
 				ground.Graded = (float[])ground.True.Clone();
 				Rect area = ground.CoarseArea;
-				CoarseSurface renderSurface = new CoarseSurface(nearVertices, nearNormals, nearShading, nearTriangles, ground.Frame, area);
-				CoarseSurface physicsSurface = new CoarseSurface(colliderVertices, colliderNormals, colliderShading, colliderTriangles, ground.Frame, area);
+				CoarseSurface renderSurface = new(nearVertices, nearNormals, nearShading, nearTriangles, ground.Frame, area);
+				CoarseSurface physicsSurface = new(colliderVertices, colliderNormals, colliderShading, colliderTriangles, ground.Frame, area);
 				ground.ReadCoarse(renderSurface, physicsSurface, scale);
 				(Vector3[] vertices, Vector3[] normals, Vector4[] tangents, Vector4[] shadingData, int[] triangles) r = ground.RenderData();
 				(Vector3[] colliderVerts, int[] _) = ground.ColliderData();
@@ -295,11 +295,11 @@ namespace World
 			StartTimer();
 			Mesh render = MakeMesh(Edit.name + " Ground", arrays.render, RenderLayout, arrays.triangles, arrays.renderBounds);
 			_owned.Add(render);
-			GameObject groundObject = new GameObject(Edit.name + " Ground") { layer = _generator.gameObject.layer };
+			GameObject groundObject = new(Edit.name + " Ground") { layer = _generator.gameObject.layer };
 			groundObject.transform.SetParent(_generator.transform, false);
 			groundObject.AddComponent<MeshFilter>().sharedMesh = render;
 			groundObject.AddComponent<MeshRenderer>().sharedMaterial = _generator.TerrainMaterial;
-			GameObject colliderObject = new GameObject(Edit.name + " Ground Collider") { layer = _generator.gameObject.layer };
+			GameObject colliderObject = new(Edit.name + " Ground Collider") { layer = _generator.gameObject.layer };
 			colliderObject.transform.SetParent(_generator.transform, false);
 			colliderObject.AddComponent<MeshCollider>().sharedMesh = physics;
 			_owned.Add(groundObject);
@@ -344,7 +344,7 @@ namespace World
 				min = Vector3.Min(min, v);
 				max = Vector3.Max(max, v);
 			}
-			Bounds b = new Bounds();
+			Bounds b = new();
 			b.SetMinMax(min, max);
 			return b;
 		}
@@ -353,7 +353,7 @@ namespace World
 		private static Mesh MakeMesh<T>(string meshName, T[] vertices, VertexAttributeDescriptor[] layout, int[] triangles, Bounds bounds) where T : struct
 		{
 			const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
-			Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = meshName, hideFlags = HideFlags.DontSave };
 			mesh.SetVertexBufferParams(vertices.Length, layout);
 			mesh.SetVertexBufferData(vertices, 0, 0, vertices.Length, 0, quiet);
 			mesh.SetIndexBufferParams(triangles.Length, IndexFormat.UInt32);

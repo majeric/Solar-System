@@ -100,8 +100,8 @@ namespace Layout
 		private static void Index(Prepared prepared)
 		{
 			CellPlan plan = prepared.plan;
-			List<Entry> entries = new List<Entry>();
-			List<List<int>> members = new List<List<int>>();
+			List<Entry> entries = new();
+			List<List<int>> members = new();
 			for (int p = 0; p < prepared.pieces.Count; p++)
 			{
 				(string what, EdgeKind kind, int _, int _, float _) = prepared.pieces[p];
@@ -115,10 +115,10 @@ namespace Layout
 				members.Add(null);
 			}
 
-			Dictionary<(CellFeatureKind kind, int species), int> plantings = new Dictionary<(CellFeatureKind, int), int>();
-			Dictionary<Vector2, int> flowersAt = new Dictionary<Vector2, int>();
-			Dictionary<(CellFeatureKind kind, int species, int seed), float> plantTops = new Dictionary<(CellFeatureKind, int, int), float>();
-			List<Heliopause.GeometryNodes.TownPiece> scratch = new List<Heliopause.GeometryNodes.TownPiece>();
+			Dictionary<(CellFeatureKind kind, int species), int> plantings = new();
+			Dictionary<Vector2, int> flowersAt = new();
+			Dictionary<(CellFeatureKind kind, int species, int seed), float> plantTops = new();
+			List<Heliopause.GeometryNodes.TownPiece> scratch = new();
 			for (int f = 0; f < plan.features.Count; f++)
 			{
 				CellFeature feature = plan.features[f];
@@ -203,7 +203,7 @@ namespace Layout
 				return byHeight != 0 ? byHeight : a.CompareTo(b);
 			});
 			prepared.entries = new List<Entry>(entries.Count);
-			List<int> entryFeatures = new List<int>(plan.features.Count);
+			List<int> entryFeatures = new(plan.features.Count);
 			foreach (int i in order)
 			{
 				Entry entry = entries[i];

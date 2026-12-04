@@ -122,7 +122,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// The boxes drawn so far in each frame being built (a car, a door's leaf, a gangway: each has its own measures),
 		/// innermost last, with how each is drawn
-		private static readonly Stack<(List<Bx> Boxes, List<int> Looks)> Frames = new Stack<(List<Bx>, List<int>)>();
+		private static readonly Stack<(List<Bx> Boxes, List<int> Looks)> Frames = new();
 
 		/// Builds something whose boxes share one frame, so that none of them is drawn with a face in another's
 		private static T InFrame<T>(System.Func<T> build)
@@ -149,7 +149,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			(List<Bx> drawn, List<int> looks) = Frames.Peek();
-			List<int> plain = new List<int>();
+			List<int> plain = new();
 			for (int i = 0; i < specs.Count; i++)
 			{
 				if (specs[i].Kind == Shape.Box && specs[i].Tilt == 0)
@@ -170,7 +170,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			bool[] moved = global::GeometryNodes.BoxSeparation.Apply(min, max, look, global::GeometryNodes.BoxSeparation.Inset, null, settled);
-			List<Bx> result = new List<Bx>(specs);
+			List<Bx> result = new(specs);
 			for (int i = settled; i < count; i++)
 			{
 				int at = plain[i - settled];
@@ -209,7 +209,7 @@ namespace Heliopause.GeometryNodes.Editor
 			int per = Mathf.CeilToInt(specs.Count / (float)groups);
 			return Part(b, name, p =>
 			{
-				List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> parts = new();
 				for (int i = 0; i * per < specs.Count; i++)
 				{
 					parts.Add(Chunks(p, $"{name} {(char)('A' + i)}", specs.Skip(i * per).Take(per).ToList(), slot, colliders));
@@ -258,7 +258,7 @@ namespace Heliopause.GeometryNodes.Editor
 			/// The span of wall between the door openings, door by door
 			public List<(float From, float To)> Solids()
 			{
-				List<(float, float)> solids = new List<(float, float)>();
+				List<(float, float)> solids = new();
 				float cursor = -10f;
 				foreach (float d in Doors.OrderBy(d => d))
 				{
@@ -338,7 +338,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> FloorDeck(CarPlan plan)
 		{
-			List<Bx> deck = new List<Bx> { new(-InnerX, InnerX, SlabTop, FloorTop, -10f, plan.Cab ? CabFront - 0.15f : 10f, Deck, "Floor Deck") };
+			List<Bx> deck = new() { new(-InnerX, InnerX, SlabTop, FloorTop, -10f, plan.Cab ? CabFront - 0.15f : 10f, Deck, "Floor Deck") };
 			foreach (float d in plan.Doors)
 			{
 				foreach (int s in Sides)
@@ -351,7 +351,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> WallSills(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Solids())
@@ -369,7 +369,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> WallHeaders(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Solids())
@@ -387,7 +387,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The wall between windows, from sill to header
 		private static List<Bx> WallPiers(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Solids())
@@ -413,7 +413,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Timber panelling inside, up to the sill
 		private static List<Bx> WallDado(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Solids())
@@ -427,7 +427,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> WallStripe(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Solids())
@@ -440,7 +440,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> WallGlass(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Windows)
@@ -460,7 +460,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> RoofSolar(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			float end = plan.RoofEnd - 0.7f;
 			for (float z = -9.4f; z + 3.0f <= end; z += 3.25f)
 			{
@@ -471,7 +471,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> RoofGreen(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				list.Add(Sd(s, 0.64f, 1.14f, 3.57f, 3.68f, -9.5f, plan.RoofEnd - 0.6f, RoofPlants));
@@ -481,7 +481,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> EndWalls(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (float e in plan.Ends)
 			{
 				float z0 = e > 0 ? e - 0.15f : e;
@@ -532,7 +532,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// part 0: frames (base and back rail), part 1: cloth (cushion and back)
 		private static List<Bx> Benches(CarPlan plan, int part)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach ((int s, float _, int facing, float front, float rear) in BenchPlaces(plan))
 			{
 				float behind = rear - facing * 0.10f;
@@ -552,7 +552,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> Tables(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (float zc in plan.Bays)
 			{
 				foreach (int s in Sides)
@@ -567,7 +567,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A rack over every saloon window, resting just above it
 		private static List<Bx> Racks(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Windows.Where(w => w.To < 10f - 0.1f && w.To - w.From < 3f))
@@ -584,7 +584,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> Poles(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach (float zc in plan.Bays)
@@ -697,8 +697,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The bellows between two cars, centred on the gap: dark walls and roof round a walkable plate
 		private static GraphBuilder.NodeRef Gangway(GraphBuilder b)
 		{
-			List<Bx> bellows = new List<Bx>();
-			List<Bx> ribs = new List<Bx>();
+			List<Bx> bellows = new();
+			List<Bx> ribs = new();
 			// (from 3.01: at 3.00 its underside lay in the end doorways' lintels' undersides)
 			bellows.Add(new Bx(-0.80f, 0.80f, 3.01f, 3.12f, -0.55f, 0.55f, Dark));
 			foreach (int s in Sides)
@@ -717,8 +717,8 @@ namespace Heliopause.GeometryNodes.Editor
 					ribs.Add(Sd(s, 0.60f, 0.82f, SlabTop - 0.04f, 2.99f, z - 0.05f, z + 0.05f, Metal));
 				}
 			}
-			List<Bx> plate = new List<Bx> { new(-0.72f, 0.72f, 0.88f, 0.945f, -0.65f, 0.65f, Metal) };
-			List<Bx> solid = new List<Bx>
+			List<Bx> plate = new() { new(-0.72f, 0.72f, 0.88f, 0.945f, -0.65f, 0.65f, Metal) };
+			List<Bx> solid = new()
 			{
 				new(-0.72f, 0.72f, 0.80f, FloorTop, -0.65f, 0.65f, Metal, "Gangway Floor"),
 				new(-0.78f, -0.60f, FloorTop, 3.0f, -0.60f, 0.60f, Metal, "Gangway Wall"),
@@ -751,7 +751,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The wall is solid across its windows; only the door openings are left clear
 		private static List<Bx> WallColliders(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (int s in Sides)
 			{
 				foreach ((float from, float to) in plan.Solids())
@@ -772,7 +772,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> EndColliders(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach (float e in plan.Ends)
 			{
 				float z0 = e > 0 ? e - 0.15f : e;
@@ -790,7 +790,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<Bx> SeatColliders(CarPlan plan)
 		{
-			List<Bx> list = new List<Bx>();
+			List<Bx> list = new();
 			foreach ((int s, float _, int facing, float front, float rear) in BenchPlaces(plan))
 			{
 				list.Add(Sd(s, 0.44f, 1.26f, FloorTop, 1.45f, front, rear, Dark, "Seat"));
@@ -827,7 +827,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static List<(string Name, Vector3 At, float Yaw)> SeatAnchors(CarPlan plan)
 		{
-			List<(string, Vector3, float)> list = new List<(string, Vector3, float)>();
+			List<(string, Vector3, float)> list = new();
 			int n = 0;
 			foreach ((int s, float _, int facing, float front, float rear) in BenchPlaces(plan))
 			{
@@ -851,7 +851,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Four sliding doors a car, each a named object (frame and glass) that slides along the car by Doors Open
 		private static GraphBuilder.NodeRef Doors(GraphBuilder b, CarPlan plan)
 		{
-			List<GraphBuilder.NodeRef> doors = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> doors = new();
 			foreach (int s in Sides)
 			{
 				int n = 0;
@@ -868,7 +868,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef Door(GraphBuilder b, string name, int s, float centre)
 		{
 			float x0 = 1.47f, x1 = 1.53f, z0 = centre - DoorHalf - 0.05f, z1 = centre + DoorHalf + 0.05f;
-			List<Bx> frame = new List<Bx>
+			List<Bx> frame = new()
 			{
 				Sd(s, x0, x1, 0.95f, 3.07f, z0, z0 + 0.09f, White),
 				Sd(s, x0, x1, 0.95f, 3.07f, z1 - 0.09f, z1, White),
@@ -876,7 +876,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Sd(s, x0, x1, 2.87f, 3.07f, z0 + 0.09f, z1 - 0.09f, White),
 				Sd(s, x0, x1, 0.95f, 1.15f, z0 + 0.09f, z1 - 0.09f, White),
 			};
-			List<Bx> glass = new List<Bx> { Sd(s, 1.49f, 1.51f, 1.15f, 2.87f, z0 + 0.09f, z1 - 0.09f, LeafGlass) };
+			List<Bx> glass = new() { Sd(s, 1.49f, 1.51f, 1.15f, 2.87f, z0 + 0.09f, z1 - 0.09f, LeafGlass) };
 			return Part(b, name, p =>
 			{
 				GraphBuilder.NodeRef leaf = InFrame(() => Join(p, Cluster(p, "Frame", frame), Cluster(p, "Glass", glass, RailGraphs.GlassSlot)));

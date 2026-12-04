@@ -52,7 +52,7 @@ namespace Heliopause.GeometryNodes
 		/// A province's forms, as numbers into All, in order
 		public static List<int> Of(string province)
 		{
-			List<int> found = new List<int>();
+			List<int> found = new();
 			for (int i = 0; i < All.Length; i++)
 			{
 				if (All[i].Province == province)
@@ -86,7 +86,7 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			float hx = ctx.Float("Width") / 2 - Inset, hz = ctx.Float("Depth") / 2 - Inset;
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			Box(w, -hx, hx, -DropFor(ctx.Float("Width"), ctx.Float("Depth"), ctx.Float("Drop")), Top, -hz, hz, DarkStone, BoxSides.Walls);
 			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });

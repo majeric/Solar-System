@@ -120,7 +120,7 @@ namespace GeometryNodes
 				return this;
 			}
 
-			Geometry g = new Geometry
+			Geometry g = new()
 			{
 				Mesh = Mesh.Clone(), Points = Points, Curves = Curves, Instances = Instances, Pieces = Pieces, PieceConflict = PieceConflict,
 				ObjectNames = ObjectNames, ObjectSources = ObjectSources, LodSets = LodSets,
@@ -148,7 +148,7 @@ namespace GeometryNodes
 
 		public Geometry Clone()
 		{
-			Geometry g = new Geometry
+			Geometry g = new()
 			{
 				Mesh = Mesh?.Clone(), Points = Points?.Clone(), Curves = Curves?.Clone(), Instances = Instances?.Clone(),
 			};
@@ -186,11 +186,11 @@ namespace GeometryNodes
 
 		public static Geometry Join(IEnumerable<Geometry> parts)
 		{
-			Geometry g = new Geometry();
+			Geometry g = new();
 			// Meshes and point clouds are joined in one pass at the end (one by one, the attributes were re-copied
 			// for every part)
-			List<MeshData> meshes = new List<MeshData>();
-			List<PointCloud> clouds = new List<PointCloud>();
+			List<MeshData> meshes = new();
+			List<PointCloud> clouds = new();
 			foreach (Geometry p in parts)
 			{
 				if (p == null)
@@ -343,7 +343,7 @@ namespace GeometryNodes
 
 		public List<PointLightData> AllLights()
 		{
-			List<PointLightData> list = new List<PointLightData>();
+			List<PointLightData> list = new();
 			CollectLights(list, Matrix4x4.identity);
 			return list;
 		}
@@ -492,7 +492,7 @@ namespace GeometryNodes
 		public Bounds Bounds()
 		{
 			bool any = false;
-			Bounds b = new Bounds();
+			Bounds b = new();
 			void Add(Vector3 p)
 			{
 				if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
@@ -534,7 +534,7 @@ namespace GeometryNodes
 					Matrix4x4 m = Instances.Transforms[i];
 					for (int c = 0; c < 8; c++)
 					{
-						Vector3 corner = new Vector3((c & 1) == 0 ? rb.min.x : rb.max.x, (c & 2) == 0 ? rb.min.y : rb.max.y, (c & 4) == 0 ? rb.min.z : rb.max.z);
+						Vector3 corner = new((c & 1) == 0 ? rb.min.x : rb.max.x, (c & 2) == 0 ? rb.min.y : rb.max.y, (c & 4) == 0 ? rb.min.z : rb.max.z);
 						Add(m.MultiplyPoint3x4(corner));
 					}
 				}
@@ -807,7 +807,7 @@ namespace GeometryNodes
 
 		public MeshData Clone()
 		{
-			MeshData m = new MeshData();
+			MeshData m = new();
 			m.Append(this);
 			return m;
 		}
@@ -815,7 +815,7 @@ namespace GeometryNodes
 		/// Many meshes one after another, in one pass: the same result as appending them in turn to an empty mesh
 		public static MeshData Concat(IList<MeshData> parts)
 		{
-			MeshData m = new MeshData();
+			MeshData m = new();
 			int points = 0, corners = 0, faces = 0;
 			foreach (MeshData p in parts)
 			{
@@ -828,9 +828,9 @@ namespace GeometryNodes
 			m.Corners.Capacity = corners;
 			m.FaceStart.Capacity = faces;
 			m.FaceSize.Capacity = faces;
-			List<(AttributeSet, int)> pointSets = new List<(AttributeSet, int)>(parts.Count);
-			List<(AttributeSet, int)> faceSets = new List<(AttributeSet, int)>(parts.Count);
-			List<(AttributeSet, int)> cornerSets = new List<(AttributeSet, int)>(parts.Count);
+			List<(AttributeSet, int)> pointSets = new(parts.Count);
+			List<(AttributeSet, int)> faceSets = new(parts.Count);
+			List<(AttributeSet, int)> cornerSets = new(parts.Count);
 			foreach (MeshData p in parts)
 			{
 				int pointOffset = m.PointCount;
@@ -916,16 +916,16 @@ namespace GeometryNodes
 		/// The mesh with only the faces in keep (in order); points nobody uses any more are dropped
 		public MeshData KeepFaces(bool[] keep)
 		{
-			MeshData m = new MeshData();
+			MeshData m = new();
 			int[] map = new int[PointCount];
 			for (int i = 0; i < map.Length; i++)
 			{
 				map[i] = -1;
 			}
 
-			List<int> keptPoints = new List<int>();
-			List<int> keptFaces = new List<int>();
-			List<int> keptCorners = new List<int>();
+			List<int> keptPoints = new();
+			List<int> keptFaces = new();
+			List<int> keptCorners = new();
 			for (int f = 0; f < FaceCount; f++)
 			{
 				if (!keep[f])
@@ -967,7 +967,7 @@ namespace GeometryNodes
 		/// Edges as pairs (a &lt; b) with the faces on each side; used by region extrusion and merging
 		public Dictionary<(int, int), List<int>> Edges()
 		{
-			Dictionary<(int, int), List<int>> edges = new Dictionary<(int, int), List<int>>();
+			Dictionary<(int, int), List<int>> edges = new();
 			for (int f = 0; f < FaceCount; f++)
 			{
 				int n = FaceSize[f];
@@ -1018,7 +1018,7 @@ namespace GeometryNodes
 
 		public PointCloud Clone()
 		{
-			PointCloud p = new PointCloud();
+			PointCloud p = new();
 			p.Append(this);
 			return p;
 		}
@@ -1026,8 +1026,8 @@ namespace GeometryNodes
 		/// Many clouds one after another, in one pass
 		public static PointCloud Concat(IList<PointCloud> parts)
 		{
-			PointCloud c = new PointCloud();
-			List<(AttributeSet, int)> sets = new List<(AttributeSet, int)>(parts.Count);
+			PointCloud c = new();
+			List<(AttributeSet, int)> sets = new(parts.Count);
 			foreach (PointCloud p in parts)
 			{
 				c.Positions.AddRange(p.Positions);
@@ -1107,7 +1107,7 @@ namespace GeometryNodes
 
 		public CurveData Clone()
 		{
-			CurveData c = new CurveData();
+			CurveData c = new();
 			c.Append(this);
 			return c;
 		}
@@ -1217,7 +1217,7 @@ namespace GeometryNodes
 
 		public InstanceData Clone()
 		{
-			InstanceData d = new InstanceData();
+			InstanceData d = new();
 			d.Append(this);
 			return d;
 		}

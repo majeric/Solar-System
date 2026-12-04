@@ -149,7 +149,7 @@ namespace Heliopause.GeometryNodes
 			// The white shed on a stone plinth, and the hay above it up to the roof
 			Box(parts.Walls, -hx, hx, 0, shed, -hz, hz, White, BoxSides.Standing);
 			Box(parts.Walls, -hx - 0.05f, hx + 0.05f, 0, 0.3f, -hz - 0.05f, hz + 0.05f, Stone, BoxSides.Walls | BoxSides.Top);
-			List<Vector3[]> hay = new List<Vector3[]>
+			List<Vector3[]> hay = new()
 			{
 				Ring(V(0, shed, 0), hx - 0.15f, hz - 0.15f, 3, 12), Ring(V(0, peg - 0.2f, 0), hx - 0.1f, hz - 0.1f, 3, 12), Ring(V(0, peg + 0.45f, 0), (hx - 0.1f) * 0.6f, (hz - 0.1f) * 0.6f, 2, 12),
 			};
@@ -272,14 +272,14 @@ namespace Heliopause.GeometryNodes
 		private static void Room(PrismWriter w, float wx, float wz, float floor, float spring, float half, float rise)
 		{
 			const int Steps = 8;
-			List<Vector2> section = new List<Vector2> { new Vector2(-wz, floor), new Vector2(wz, floor) };
+			List<Vector2> section = new() { new Vector2(-wz, floor), new Vector2(wz, floor) };
 			for (int i = 0; i <= Steps; i++)
 			{
 				float z = Mathf.Lerp(wz, -wz, i / (float)Steps);
 				section.Add(new Vector2(z, spring + rise * Mathf.Sqrt(Mathf.Max(0, 1 - z * z / (half * half)))));
 			}
 
-			List<Vector3> left = new List<Vector3>(), right = new List<Vector3>();
+			List<Vector3> left = new(), right = new();
 			foreach (Vector2 p in section)
 			{
 				left.Add(V(-wx, p.y, p.x));
@@ -292,7 +292,7 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i < section.Count; i++)
 			{
 				Vector2 a = section[i], b = section[(i + 1) % section.Count];
-				Vector3 facing = new Vector3(0, -(b.x - a.x), b.y - a.y);
+				Vector3 facing = new(0, -(b.x - a.x), b.y - a.y);
 				FormMesh.Poly(w, new[] { V(-wx, a.y, a.x), V(wx, a.y, a.x), V(wx, b.y, b.x), V(-wx, b.y, b.x) }, facing, White);
 			}
 
@@ -487,7 +487,7 @@ namespace Heliopause.GeometryNodes
 				float x = -hx + radius * (2 * k + 1);
 				FormKit.Cylinder(parts.Walls, V(x, 0, 0), radius, Kiln, 14, Lime, radius * 0.96f, false);
 				float height = radius * 0.7f;
-				List<Vector3[]> rings = new List<Vector3[]>();
+				List<Vector3[]> rings = new();
 				for (int r = 0; r <= 4; r++)
 				{
 					float a = r / 4f * Mathf.PI / 2;
@@ -592,7 +592,7 @@ namespace Heliopause.GeometryNodes
 		public static void Dome(PrismWriter w, Vector3 eave, float hx, float hz, float square, int count, float rise, float crown, int rings, Color skin, Color soffit, int seed)
 		{
 			float top = Mathf.Acos(Mathf.Clamp(crown, 0.05f, 0.95f));
-			List<Vector3[]> loft = new List<Vector3[]>();
+			List<Vector3[]> loft = new();
 			for (int i = 0; i <= rings; i++)
 			{
 				float a = top * i / rings;
@@ -617,7 +617,7 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < segments; k++)
 			{
 				float a = Mathf.PI * (k + 0.5f) / segments;
-				Vector3 normal = new Vector3(0, Mathf.Sin(a) * half, Mathf.Cos(a) * rise);
+				Vector3 normal = new(0, Mathf.Sin(a) * half, Mathf.Cos(a) * rise);
 				FormMesh.Poly(w, new[] { Outer(k, x0), Outer(k, x1), Outer(k + 1, x1), Outer(k + 1, x0) }, normal, Tone(skin, 0.95f + 0.1f * Hash(k, 11)));
 				FormMesh.Poly(w, new[] { Inner(k, x0), Inner(k + 1, x0), Inner(k + 1, x1), Inner(k, x1) }, -normal, under);
 				FormMesh.Poly(w, new[] { Outer(k, x0), Outer(k + 1, x0), Inner(k + 1, x0), Inner(k, x0) }, Vector3.left, edge);

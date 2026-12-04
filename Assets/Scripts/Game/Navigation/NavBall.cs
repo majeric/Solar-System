@@ -50,9 +50,9 @@ public class NavBall : MonoBehaviour
 	private bool _lastLow;
 
 	// The captions, rebuilt only when what they show changes: a new string every frame was garbage for the collector
-	private readonly TextMemo _orbitText = new TextMemo();
-	private readonly TextMemo _placeText = new TextMemo();
-	private readonly TextMemo _headingText = new TextMemo();
+	private readonly TextMemo _orbitText = new();
+	private readonly TextMemo _placeText = new();
+	private readonly TextMemo _headingText = new();
 
 	// ================================================================ installing
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -406,7 +406,7 @@ public class NavBall : MonoBehaviour
 				for (int i = 0; i < 4; i++)
 				{
 					Vector3 ray = Quaternion.Euler(0, 0, 45 + i * 90) * Vector3.right;
-					Vector2 r = new Vector2(ray.x, ray.y);
+					Vector2 r = new(ray.x, ray.y);
 					// Out: ticks pointing away; in: ticks pointing at the centre
 					if (glyph == Glyph.RadialOut)
 					{

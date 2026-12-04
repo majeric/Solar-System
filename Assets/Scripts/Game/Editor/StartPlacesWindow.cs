@@ -21,7 +21,7 @@ public class StartPlacesWindow : EditorWindow
 	{
 		List<string> pads = StartPlaces.Pads(Networks.FromJson(File.ReadAllText(NetworkNode.JsonPath)));
 		_pads = pads.ToArray();
-		List<string> astronaut = new List<string> { StartPlaces.BesideShip, StartPlaces.BesideShuttle };
+		List<string> astronaut = new() { StartPlaces.BesideShip, StartPlaces.BesideShuttle };
 		astronaut.AddRange(pads);
 		astronaut.Add(StartPlaces.AtSite);
 		_astronaut = astronaut.ToArray();

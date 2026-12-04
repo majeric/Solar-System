@@ -78,7 +78,7 @@ public class SolarArrayWorkshop : MonoBehaviour
 
 	private Transform Part(string name, Mesh mesh)
 	{
-		GameObject go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)) { hideFlags = HideFlags.DontSave };
+		GameObject go = new(name, typeof(MeshFilter), typeof(MeshRenderer)) { hideFlags = HideFlags.DontSave };
 		go.transform.SetParent(transform, false);
 		go.GetComponent<MeshFilter>().sharedMesh = mesh;
 		go.GetComponent<MeshRenderer>().sharedMaterials = new[] { frame, panel };
@@ -87,7 +87,7 @@ public class SolarArrayWorkshop : MonoBehaviour
 
 	private void Clear()
 	{
-		HashSet<Mesh> meshes = new HashSet<Mesh> { _elbowMesh };
+		HashSet<Mesh> meshes = new() { _elbowMesh };
 		foreach (Transform t in new[] { _elbow, _head })
 		{
 			if (!t)

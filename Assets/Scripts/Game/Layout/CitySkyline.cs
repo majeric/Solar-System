@@ -155,8 +155,8 @@ namespace Layout
 		private sealed class Site
 		{
 			public int cell;
-			public readonly List<Tall> things = new List<Tall>();
-			public readonly List<Run> runs = new List<Run>();
+			public readonly List<Tall> things = new();
+			public readonly List<Run> runs = new();
 			public float tallest;
 			public Vector3 middle;
 			public float extent, horizon;
@@ -166,11 +166,11 @@ namespace Layout
 
 			/// Whether it is within the hand-over's band, its stand-ins each an object of their own
 			public bool inBand;
-			public readonly List<Stand> stands = new List<Stand>();
+			public readonly List<Stand> stands = new();
 
 			/// Its sky towers' parts in the tiles, near and far: one set of tiles for each tower at every distance, never handed
 			/// over (LayoutEdges.PlaceTower)
-			public readonly List<LayoutTiles.Placed> tower = new List<LayoutTiles.Placed>();
+			public readonly List<LayoutTiles.Placed> tower = new();
 		}
 
 		/// One stand-in: its own object, hidden while it is part of its area's merged mesh
@@ -198,10 +198,10 @@ namespace Layout
 		private sealed class Area
 		{
 			public Vector3Int key;
-			public readonly List<Site> sites = new List<Site>();
+			public readonly List<Site> sites = new();
 			public GameObject merged;
-			public readonly List<Mesh> meshes = new List<Mesh>();
-			public readonly List<Stand> inMerge = new List<Stand>();
+			public readonly List<Mesh> meshes = new();
+			public readonly List<Stand> inMerge = new();
 			public bool dirty;
 			public float dirtyAt, dirtyFrom;
 		}
@@ -215,13 +215,13 @@ namespace Layout
 		private readonly CellLoader loader;
 		private System.Threading.Tasks.Task<List<Site>> cataloguing;
 		private List<Site> sites;
-		private readonly Dictionary<int, Site> siteOf = new Dictionary<int, Site>();
-		private readonly Dictionary<Vector3Int, Area> areas = new Dictionary<Vector3Int, Area>();
-		private readonly List<Area> dirtyAreas = new List<Area>();
-		private readonly List<Site> band = new List<Site>();
+		private readonly Dictionary<int, Site> siteOf = new();
+		private readonly Dictionary<Vector3Int, Area> areas = new();
+		private readonly List<Area> dirtyAreas = new();
+		private readonly List<Site> band = new();
 
 		/// The turbines' rotors among the stand-ins, each its own object so it can turn
-		private readonly List<Stand> turning = new List<Stand>();
+		private readonly List<Stand> turning = new();
 		private float leastJudged, furthest;
 		private bool anyLive, ownDue, destroyed;
 		private Vector3 ownAt;
@@ -230,7 +230,7 @@ namespace Layout
 		private int buildingCell = -1;
 
 		/// Each tower part at the stand-ins' resolution, by its kit index, as meshes by material slot
-		private static readonly Dictionary<int, List<GeometryNodes.GeometryOutput.MeshPart>> Low = new Dictionary<int, List<GeometryNodes.GeometryOutput.MeshPart>>();
+		private static readonly Dictionary<int, List<GeometryNodes.GeometryOutput.MeshPart>> Low = new();
 
 		/// Starts the catalogue of the body's tall things on a worker; the stand-ins are made as the loader's rounds ask for them,
 		/// drawn in the kit's materials. reader is not read here (the worker opens the pack for itself)
@@ -405,7 +405,7 @@ namespace Layout
 		/// milliseconds, once a tower); nothing per frame after
 		private IEnumerator Make(Site site)
 		{
-			List<Vector3> asked = new List<Vector3>();
+			List<Vector3> asked = new();
 			foreach (Tall thing in site.things)
 			{
 				asked.Add(thing.foot);
@@ -572,7 +572,7 @@ namespace Layout
 
 		private Stand Place(Site site, Kind kind, string name, Mesh mesh, Mesh own, Material[] materials, Vector3 at, Quaternion turned, Vector3 size, float height)
 		{
-			GameObject stand = new GameObject(name) { layer = layer };
+			GameObject stand = new(name) { layer = layer };
 			stand.transform.SetParent(Group((int)kind), false);
 			stand.transform.localPosition = at;
 			stand.transform.localRotation = turned;
@@ -583,7 +583,7 @@ namespace Layout
 			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 			// (not shown until settled, at the end of its cell's making)
 			stand.SetActive(false);
-			Stand made = new Stand { site = site, shown = stand, mesh = mesh, own = own, materials = materials, local = at, height = height };
+			Stand made = new() { site = site, shown = stand, mesh = mesh, own = own, materials = materials, local = at, height = height };
 			site.stands.Add(made);
 			return made;
 		}
@@ -731,7 +731,7 @@ namespace Layout
 				return;
 			}
 			Vector3 origin = area.inMerge[0].shown.transform.localPosition;
-			Dictionary<Material, List<CombineInstance>> byMaterial = new Dictionary<Material, List<CombineInstance>>();
+			Dictionary<Material, List<CombineInstance>> byMaterial = new();
 			foreach (Stand stand in area.inMerge)
 			{
 				Transform at = stand.shown.transform;
@@ -751,11 +751,11 @@ namespace Layout
 			area.merged.transform.localPosition = origin;
 			foreach (KeyValuePair<Material, List<CombineInstance>> entry in byMaterial)
 			{
-				Mesh mesh = new Mesh { name = $"Stand-ins in {entry.Key.name}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+				Mesh mesh = new() { name = $"Stand-ins in {entry.Key.name}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 				mesh.CombineMeshes(entry.Value.ToArray(), true, true);
 				mesh.RecalculateBounds();
 				area.meshes.Add(mesh);
-				GameObject part = new GameObject($"In {entry.Key.name}") { layer = layer };
+				GameObject part = new($"In {entry.Key.name}") { layer = layer };
 				part.transform.SetParent(area.merged.transform, false);
 				part.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = part.AddComponent<MeshRenderer>();
@@ -941,7 +941,7 @@ namespace Layout
 				float tall = Height(site.tallest);
 				site.horizon = host.HorizonFrom(surface.At(surface.Foot(site.middle), surface.Level(site.middle) + lift + tall));
 				furthest = Mathf.Max(furthest, tall * LayoutTiles.RangePerMetre);
-				Vector3Int key = new Vector3Int(Mathf.FloorToInt(site.middle.x / size), Mathf.FloorToInt(site.middle.y / size), Mathf.FloorToInt(site.middle.z / size));
+				Vector3Int key = new(Mathf.FloorToInt(site.middle.x / size), Mathf.FloorToInt(site.middle.y / size), Mathf.FloorToInt(site.middle.z / size));
 				if (!areas.TryGetValue(key, out Area area))
 				{
 					areas[key] = area = new Area { key = key };

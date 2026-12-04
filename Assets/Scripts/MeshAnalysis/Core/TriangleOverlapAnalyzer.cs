@@ -29,9 +29,9 @@ namespace Heliopause.MeshAnalysis
 		/// One worker thread's lists and buffers, so the comparisons allocate nothing
 		private sealed class Worker
 		{
-			public readonly List<ZFightingConflict> Conflicts = new List<ZFightingConflict>();
-			public readonly List<int> Candidates = new List<int>();
-			public readonly Stack<int> Stack = new Stack<int>();
+			public readonly List<ZFightingConflict> Conflicts = new();
+			public readonly List<int> Candidates = new();
+			public readonly Stack<int> Stack = new();
 			public readonly double[] X1 = new double[16], Y1 = new double[16], X2 = new double[16], Y2 = new double[16];
 			public int Pairs;
 		}
@@ -41,7 +41,7 @@ namespace Heliopause.MeshAnalysis
 			Stopwatch watch = Stopwatch.StartNew();
 			progress ??= new ZFightingProgress();
 			int count = set.Count;
-			ZFightingReport report = new ZFightingReport { Settings = settings.Copy(), Triangles = count };
+			ZFightingReport report = new() { Settings = settings.Copy(), Triangles = count };
 
 			progress.Phase = "Preparing triangles";
 			progress.Total = count;
@@ -56,14 +56,14 @@ namespace Heliopause.MeshAnalysis
 
 			token.ThrowIfCancellationRequested();
 			progress.Phase = "Building the spatial index";
-			TriangleSpatialIndex index = new TriangleSpatialIndex(prepared.Min, prepared.Max, prepared.Degenerate);
+			TriangleSpatialIndex index = new(prepared.Min, prepared.Max, prepared.Degenerate);
 
 			progress.Phase = "Comparing neighbouring triangles";
 			progress.Done = 0;
 			double grow = settings.DistanceTolerance + settings.DuplicateTolerance;
-			Double3 margin = new Double3(grow, grow, grow);
-			object merge = new object();
-			ParallelOptions options = new ParallelOptions { CancellationToken = token };
+			Double3 margin = new(grow, grow, grow);
+			object merge = new();
+			ParallelOptions options = new() { CancellationToken = token };
 			Parallel.For(0, count, options, () => new Worker(), (i, _, worker) =>
 			{
 				if ((i % ProgressStep) == 0)
@@ -120,7 +120,7 @@ namespace Heliopause.MeshAnalysis
 		private static Prepared Prepare(TriangleSet set)
 		{
 			int count = set.Count;
-			Prepared p = new Prepared
+			Prepared p = new()
 			{
 				Normal = new Double3[count], Min = new Double3[count], Max = new Double3[count], Plane = new double[count], Area = new double[count],
 				Facing = new double[count], Degenerate = new bool[count]

@@ -257,7 +257,7 @@ namespace Layout
 			{
 				yield break;
 			}
-			GameObject go = new GameObject(label) { layer = group.gameObject.layer };
+			GameObject go = new(label) { layer = group.gameObject.layer };
 			go.transform.SetParent(group, false);
 			// (the frame is in the planet's space, the cell holder's own, as its group stands at its origin)
 			go.transform.localPosition = centre;
@@ -330,7 +330,7 @@ namespace Layout
 		/// RiverCrossings builds them by
 		public static List<BankFaceSite> BankFaceSites(CellPlan plan, bool own = true)
 		{
-			List<BankFaceSite> sites = new List<BankFaceSite>();
+			List<BankFaceSite> sites = new();
 			foreach (CellPiece rail in plan.pieces)
 			{
 				if (!WorldCorridors.IsRailway(rail.kind) || rail.track == null || rail.editHeight == null)
@@ -448,7 +448,7 @@ namespace Layout
 			float skew = Mathf.Max(LeastSkew, Mathf.Abs(Vector3.Dot(flow, side)));
 			float reach = (half + depth / WorldGroundEdits.RailFace + TroughBearing) / skew;
 			float inner = width + 0.4f;
-			List<(string label, Vector3 least, Vector3 size)> blocks = new List<(string label, Vector3 least, Vector3 size)>
+			List<(string label, Vector3 least, Vector3 size)> blocks = new()
 			{
 				("Floor", new Vector3(-inner / 2 - TroughSide, -TroughFloor, -reach), new Vector3(inner + 2 * TroughSide, TroughFloor, 2 * reach)),
 				("Left Wall", new Vector3(-inner / 2 - TroughSide, 0, -reach), new Vector3(TroughSide, TroughWall, 2 * reach)),

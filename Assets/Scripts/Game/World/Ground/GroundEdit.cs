@@ -68,8 +68,8 @@ namespace World
 		/// The map rectangle the edit can change
 		public Rect Bounds()
 		{
-			Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
-			Vector2 max = new Vector2(float.MinValue, float.MinValue);
+			Vector2 min = new(float.MaxValue, float.MaxValue);
+			Vector2 max = new(float.MinValue, float.MinValue);
 			foreach (Vector4 p in points)
 			{
 				float w = Mathf.Max(0, p.w);

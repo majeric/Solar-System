@@ -57,7 +57,7 @@ namespace Layout
 		/// The planet's grid without the jitter, straight from SphereMesh
 		public static WorldTriangles Grid(int divisions)
 		{
-			SphereMesh sphere = new SphereMesh(divisions);
+			SphereMesh sphere = new(divisions);
 			return new WorldTriangles(divisions, sphere.Vertices, sphere.Triangles);
 		}
 

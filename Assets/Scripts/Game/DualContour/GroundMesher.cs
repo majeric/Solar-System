@@ -89,14 +89,14 @@ namespace DualContour
 		private readonly int resetKernel, cellKernel, quadKernel, copyKernel;
 		private readonly int gridSide;
 
-		private readonly Stack<ScratchSet> freeScratch = new Stack<ScratchSet>();
-		private readonly List<ScratchSet> allScratch = new List<ScratchSet>();
-		private readonly Stack<Pending> freePending = new Stack<Pending>();
-		private readonly Queue<GroundChunk> queue = new Queue<GroundChunk>();
-		private readonly List<Pending> generations = new List<Pending>();
-		private readonly List<Pending> colliderData = new List<Pending>();
-		private readonly List<Pending> bakes = new List<Pending>();
-		private readonly Dictionary<GroundChunk, Pending> bakeByChunk = new Dictionary<GroundChunk, Pending>();
+		private readonly Stack<ScratchSet> freeScratch = new();
+		private readonly List<ScratchSet> allScratch = new();
+		private readonly Stack<Pending> freePending = new();
+		private readonly Queue<GroundChunk> queue = new();
+		private readonly List<Pending> generations = new();
+		private readonly List<Pending> colliderData = new();
+		private readonly List<Pending> bakes = new();
+		private readonly Dictionary<GroundChunk, Pending> bakeByChunk = new();
 		private bool collidersChanged;
 
 		private static readonly int DensityId = Shader.PropertyToID("Density");
@@ -138,7 +138,7 @@ namespace DualContour
 			int indexCount = cells * cells * cells * 18;
 			for (int i = 0; i < Mathf.Max(1, chunksInFlight); i++)
 			{
-				ScratchSet set = new ScratchSet
+				ScratchSet set = new()
 				{
 					Density = new Texture3D(gridSide, gridSide, gridSide, TextureFormat.RGBAFloat, false)
 					{

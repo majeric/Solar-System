@@ -182,7 +182,7 @@ namespace FairWeather
 
 		public Mesh ToMesh(string name)
 		{
-			Mesh mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = name, hideFlags = HideFlags.DontSave };
 			mesh.indexFormat = Vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 			mesh.SetVertices(Vertices);
 			mesh.SetColors(Colours);

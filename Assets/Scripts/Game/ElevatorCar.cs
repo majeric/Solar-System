@@ -375,7 +375,7 @@ public class ElevatorProfile
 			return Mathf.Min(cruise, Mathf.Sqrt(Mathf.Max(0, Mathf.Lerp(brake2[i], brake2[i + 1], x - i))));
 		}
 
-		List<float> positions = new List<float> { 0 };
+		List<float> positions = new() { 0 };
 		float p = 0f;
 		float v = 0f;
 		for (int n = 0; n < 200000; n++)

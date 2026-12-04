@@ -117,8 +117,8 @@ public class ShipSounds : MonoBehaviour
 		// ---- the attitude jets
 		if (_ship.IsPiloted)
 		{
-			var steering = Mathf.Abs(Input.GetAxisRaw("Mouse X")) + Mathf.Abs(Input.GetAxisRaw("Mouse Y")) > MouseDeadZone ||
-			               Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.E);
+			var steering = Mathf.Abs(GameInput.Look.x) + Mathf.Abs(GameInput.Look.y) > MouseDeadZone ||
+			               GameInput.RollLeft.IsPressed() || GameInput.RollRight.IsPressed();
 			if (steering)
 			{
 				if (Time.time - _steeredAt > SteerRest)

@@ -58,7 +58,7 @@ namespace Heliopause.GeometryNodes
 			float eave = ctx.Float("Eave");
 			float rise = ctx.Float("Rise") > 0 ? ctx.Float("Rise") : AutoRise(span);
 			float curl = ctx.Float("Curl") > 0 ? ctx.Float("Curl") : AutoCurl(length);
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			Build(w, length, span, eave, rise, curl, Mathf.Clamp01(ctx.Float("Solar")), ctx.Color("Color"));
 			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Top", eave + rise + curl);
@@ -68,7 +68,7 @@ namespace Heliopause.GeometryNodes
 		{
 			const int stations = 12;
 			// Columns across the roof from the back eave to the front eave
-			List<float> zs = new List<float>();
+			List<float> zs = new();
 			for (int k = 0; k < Shares.Length; k++)
 			{
 				zs.Add(-Shares[k] * span / 2);

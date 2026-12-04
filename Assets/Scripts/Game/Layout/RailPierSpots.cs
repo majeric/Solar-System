@@ -36,7 +36,7 @@ namespace Layout
 
 		/// Half a pier's footprint across the line and along it (m: the viaduct kit's stone pier at its foot, a tower's foot tier), and a
 		/// straddle's leg's
-		private static readonly Vector2 ColumnHalf = new Vector2(3.0f, 0.9f), TowerHalf = new Vector2(3.7f, 2.4f), LegHalf = new Vector2(0.75f, 0.9f);
+		private static readonly Vector2 ColumnHalf = new(3.0f, 0.9f), TowerHalf = new(3.7f, 2.4f), LegHalf = new(0.75f, 0.9f);
 
 		/// The farthest a straddle's leg stands from the line (m), and the nearest (the leg beside the deck's own width)
 		private const float StraddleFarthest = 10, StraddleNearest = 2.5f;
@@ -57,8 +57,8 @@ namespace Layout
 			/// Piers that would have stood in a way or a channel, left to a straddle or out
 			public int Straddled;
 			public readonly int[] Before = new int[4], After = new int[4];
-			public readonly List<int> Unresolved = new List<int>();
-			public readonly List<(int cell, Hit hit)> Examples = new List<(int, Hit)>();
+			public readonly List<int> Unresolved = new();
+			public readonly List<(int cell, Hit hit)> Examples = new();
 		}
 
 		/// Rules where only these kinds keep a pier off (every other kind given a row keeping nothing off, as a kind without a
@@ -83,7 +83,7 @@ namespace Layout
 		private static Hit Blocked(CellPlan plan, CellPiece own, float point, Vector2 core, float offset)
 		{
 			Vector2 along = Along(own, point);
-			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 across = new(-along.y, along.x);
 			Vector2 at = PointOf(own, point) + across * offset;
 			Vector2 reach = core + Vector2.one * WayClearance, inner = core + Vector2.one * Clearance;
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
@@ -164,7 +164,7 @@ namespace Layout
 			legA = legB = Vector2.zero;
 			headroom = 0;
 			Vector2 along = Along(own, point);
-			Vector2 across = new Vector2(-along.y, along.x), at = PointOf(own, point);
+			Vector2 across = new(-along.y, along.x), at = PointOf(own, point);
 			float left = -1, right = -1;
 			for (float d = StraddleNearest; d <= StraddleFarthest && (left < 0 || right < 0); d += 0.5f)
 			{
@@ -199,7 +199,7 @@ namespace Layout
 		{
 			Vector2 at = PointOf(own, point);
 			Vector2 along = Along(own, point);
-			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 across = new(-along.y, along.x);
 			Vector2 half = kind == RailPier.Tower ? TowerHalf : ColumnHalf;
 			return new[] { at - across * half.x - along * half.y, at + across * half.x - along * half.y, at + across * half.x + along * half.y, at - across * half.x + along * half.y };
 		}
@@ -242,7 +242,7 @@ namespace Layout
 		public static List<(float point, RailPier kind)> Placed(CellPlan plan, CellPiece piece, List<(int point, RailPier kind)> wanted, int first, int last, Tally tally = null,
 			List<float> straddles = null)
 		{
-			List<(float point, RailPier kind)> placed = new List<(float, RailPier)>();
+			List<(float point, RailPier kind)> placed = new();
 			float previous = first - 1;
 			for (int w = 0; w < wanted.Count; w++)
 			{

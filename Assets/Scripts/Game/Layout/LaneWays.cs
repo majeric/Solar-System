@@ -18,7 +18,7 @@ namespace Layout
 		private int version;
 
 		private static readonly ConditionalWeakTable<CellPack.Reader, ConcurrentDictionary<int, LaneWays>> ByPack =
-			new ConditionalWeakTable<CellPack.Reader, ConcurrentDictionary<int, LaneWays>>();
+			new();
 
 		/// Raised when cells are planned again (LiveTuning): what was kept before is worked out afresh when next asked
 		private static int current;
@@ -77,7 +77,7 @@ namespace Layout
 					points.Add(prepared.directions[from + i] * radius);
 				}
 			}
-			LaneWays ways = new LaneWays { points = points.ToArray(), patches = patches.ToArray() };
+			LaneWays ways = new() { points = points.ToArray(), patches = patches.ToArray() };
 			Lent<Vector3>.Give(points);
 			Lent<(Vector3 hub, float reach)>.Give(patches);
 			return ways;

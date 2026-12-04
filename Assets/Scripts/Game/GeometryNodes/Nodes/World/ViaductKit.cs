@@ -67,7 +67,7 @@ namespace Heliopause.GeometryNodes
 
 		public static Geometry Build(Part part, Color stone, bool colliders)
 		{
-			RuinWriter w = new RuinWriter(colliders) { Material = RuinWriter.Plain };
+			RuinWriter w = new(colliders) { Material = RuinWriter.Plain };
 			switch (part)
 			{
 				case Part.Pier:
@@ -143,7 +143,7 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i < Steps; i++)
 			{
 				Vector2 in0 = Intrados(i), in1 = Intrados(i + 1), out0 = Extrados(i), out1 = Extrados(i + 1);
-				Vector2 top0 = new Vector2(out0.x, 0), top1 = new Vector2(out1.x, 0);
+				Vector2 top0 = new(out0.x, 0), top1 = new(out1.x, 0);
 				Vector2 mid = (in0 + in1) / 2 - new Vector2(0, -UnitHeight);
 				Vector3 inward = new Vector3(0, -mid.y, -mid.x).normalized;
 				w.Polygon(new[] { At(-half, in0), At(half, in0), At(half, in1), At(-half, in1) }, inward, soffit);
@@ -159,7 +159,7 @@ namespace Heliopause.GeometryNodes
 			// Its ends against the piers' faces, in two, below the ring's back and above it
 			foreach (int i in new[] { 0, Steps })
 			{
-				Vector2 springing = Intrados(i), back = Extrados(i), top = new Vector2(back.x, 0);
+				Vector2 springing = Intrados(i), back = Extrados(i), top = new(back.x, 0);
 				Vector3 facing = i == 0 ? Vector3.back : Vector3.forward;
 				w.Polygon(new[] { At(-half, springing), At(half, springing), At(half, back), At(-half, back) }, facing, stone);
 				w.Polygon(new[] { At(-half, back), At(half, back), At(half, top), At(-half, top) }, facing, spandrel);
@@ -167,7 +167,7 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// A point of a section at x across: the section's x is along the line (z), its y up
-		private static Vector3 At(float x, Vector2 section) => new Vector3(x, section.y, section.x);
+		private static Vector3 At(float x, Vector2 section) => new(x, section.y, section.x);
 
 		/// One glazed head at x across: a white frame along the arch's underside and blue glass filling the rest, each a closed slab
 		private static void ShopHead(RuinWriter w, float x)
@@ -226,7 +226,7 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i < n; i++)
 			{
 				int j = (i + 1) % n;
-				Vector2 edge = outline[j] - outline[i], normal = new Vector2(edge.y, -edge.x);
+				Vector2 edge = outline[j] - outline[i], normal = new(edge.y, -edge.x);
 				if (Vector2.Dot(normal, (outline[i] + outline[j]) / 2 - centre) < 0)
 				{
 					normal = -normal;

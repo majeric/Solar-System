@@ -49,7 +49,7 @@ public static class DreamcatcherPictures
 		}
 
 		Directory.CreateDirectory(folder);
-		List<string> written = new List<string>();
+		List<string> written = new();
 		Dreamcatcher station = Dreamcatcher.Preview(lit);
 		try
 		{

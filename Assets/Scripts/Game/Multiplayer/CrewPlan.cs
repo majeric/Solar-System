@@ -89,7 +89,7 @@ public class CrewPlan : MonoBehaviour
 		_dirty = false;
 		_nextSend = Time.unscaledTime + SendInterval;
 		IReadOnlyList<PlannedBurn> burns = NavPlan.Burns;
-		FlightPlanState state = new FlightPlanState { From = _lobby.MyConnection, At = new double[burns.Count], DeltaV = new Vector3[burns.Count], Kind = new byte[burns.Count], Engaged = NavPlan.Engaged };
+		FlightPlanState state = new() { From = _lobby.MyConnection, At = new double[burns.Count], DeltaV = new Vector3[burns.Count], Kind = new byte[burns.Count], Engaged = NavPlan.Engaged };
 		double offset = SharedNow() - GameClock.Now;
 		state.Until = NavPlan.Until > 0 ? NavPlan.Until + offset : 0;
 		for (int i = 0; i < burns.Count; i++)

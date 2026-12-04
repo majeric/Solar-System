@@ -290,8 +290,8 @@ public static class TestSites
 
 		Layout.ISurface surface = Layout.LayoutSurfaces.For(body.bodyName);
 		Layout.ClaimRules rules = Layout.ClaimRules.Load(body.bodyName);
-		Dictionary<int, Layout.CellPlan> plans = new Dictionary<int, Layout.CellPlan>();
-		using Layout.CellPack.Reader reader = new Layout.CellPack.Reader(GameAssets.Data("Assets/Generated/Layout/Fair Weather Cells Plan.pack"), surface);
+		Dictionary<int, Layout.CellPlan> plans = new();
+		using Layout.CellPack.Reader reader = new(GameAssets.Data("Assets/Generated/Layout/Fair Weather Cells Plan.pack"), surface);
 		Vector3 seed = _ringCells.Seeds[cell];
 		for (float r = 0; r <= RingSearch; r += RingStep)
 		{
@@ -552,7 +552,7 @@ public static class TestSites
 	{
 		point = up = forward = Vector3.zero;
 		IRotatingFrame frame = RotatingFrame.Of(body);
-		System.Collections.Generic.List<Layout.PadEdit> portals = new System.Collections.Generic.List<Layout.PadEdit>(Layout.LayoutGround.PortalsOf(body));
+		System.Collections.Generic.List<Layout.PadEdit> portals = new(Layout.LayoutGround.PortalsOf(body));
 		if (frame == null || !int.TryParse(site.Substring("tunnel-portal-".Length), out int number) || number < 0 || number >= portals.Count)
 		{
 			Report = $"no portal '{site}': there are {portals.Count}";

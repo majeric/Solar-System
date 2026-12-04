@@ -390,8 +390,8 @@ namespace Heliopause.GeometryNodes.Editor
 			// The post's work (LandmarkGraphs): a weather mast, a seed station, a solar flower array, a landing pad, each
 			// set on the ground at its place round the post, with room kept clear round it
 			Dictionary<string, GeometryGraph> kits = LandmarkGraphs.Load();
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { b.Node("Town/Way").Setting("Union", false).Set("Width", 3f).Set("Colliders", false).From(lane, "Geometry", "Curve"), post };
-			List<(GraphBuilder.NodeRef, string)> clear = new List<(GraphBuilder.NodeRef, string)> { (lane, "Geometry"), (post, "Plots") };
+			List<GraphBuilder.NodeRef> parts = new() { b.Node("Town/Way").Setting("Union", false).Set("Width", 3f).Set("Colliders", false).From(lane, "Geometry", "Curve"), post };
+			List<(GraphBuilder.NodeRef, string)> clear = new() { (lane, "Geometry"), (post, "Plots") };
 			void PlaceKit(string name, Vector3 offset, float yaw, float room, string label = null)
 			{
 				GraphBuilder.NodeRef at = GroundAt(b, offset, name + "'s ground");

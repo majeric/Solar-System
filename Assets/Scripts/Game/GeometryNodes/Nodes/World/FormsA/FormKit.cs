@@ -28,10 +28,10 @@ namespace Heliopause.GeometryNodes
 		public static void Box(PrismWriter w, Vector3 min, Vector3 max, Color colour, bool bottom = false)
 		{
 			FormMesh.Begin(w);
-			Vector3 a = new Vector3(min.x, min.y, min.z), b = new Vector3(max.x, min.y, min.z);
-			Vector3 c = new Vector3(max.x, min.y, max.z), d = new Vector3(min.x, min.y, max.z);
-			Vector3 e = new Vector3(min.x, max.y, min.z), f = new Vector3(max.x, max.y, min.z);
-			Vector3 g = new Vector3(max.x, max.y, max.z), h = new Vector3(min.x, max.y, max.z);
+			Vector3 a = new(min.x, min.y, min.z), b = new(max.x, min.y, min.z);
+			Vector3 c = new(max.x, min.y, max.z), d = new(min.x, min.y, max.z);
+			Vector3 e = new(min.x, max.y, min.z), f = new(max.x, max.y, min.z);
+			Vector3 g = new(max.x, max.y, max.z), h = new(min.x, max.y, max.z);
 			FormMesh.Poly(w, new[] { e, f, g, h }, Vector3.up, colour);
 			FormMesh.Poly(w, new[] { d, c, g, h }, Vector3.forward, colour);
 			FormMesh.Poly(w, new[] { a, b, f, e }, Vector3.back, colour);
@@ -103,11 +103,11 @@ namespace Heliopause.GeometryNodes
 
 			FormMesh.Begin(w);
 			Vector3 up = Vector3.up * height;
-			List<Vector3> top = new List<Vector3>(sides);
+			List<Vector3> top = new(sides);
 			for (int k = 0; k < sides; k++)
 			{
 				float a0 = Mathf.PI * 2 * k / sides, a1 = Mathf.PI * 2 * (k + 1) / sides;
-				Vector3 d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)), d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
+				Vector3 d0 = new(Mathf.Cos(a0), 0, Mathf.Sin(a0)), d1 = new(Mathf.Cos(a1), 0, Mathf.Sin(a1));
 				Vector3 mid = (d0 + d1).normalized;
 				FormMesh.Poly(w, new[] { baseCentre + d0 * radius, baseCentre + d1 * radius, baseCentre + up + d1 * rTop, baseCentre + up + d0 * rTop }, mid, colour);
 				top.Add(baseCentre + up + d0 * rTop);
@@ -166,7 +166,7 @@ namespace Heliopause.GeometryNodes
 		{
 			Vector3 right = Vector3.Cross(Vector3.up, outward).normalized;
 			Vector3 o = origin + outward * depth;
-			List<Vector3> pts = new List<Vector3> { o - right * width / 2, o + right * width / 2 };
+			List<Vector3> pts = new() { o - right * width / 2, o + right * width / 2 };
 			const int n = 6;
 			for (int k = 0; k <= n; k++)
 			{

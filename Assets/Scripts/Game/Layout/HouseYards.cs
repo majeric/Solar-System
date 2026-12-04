@@ -68,34 +68,34 @@ namespace Layout
 	{
 		public static readonly YardRecipe[] All =
 		{
-			new YardRecipe { kind = YardKind.KitchenPlot, name = "Kitchen plot", focus = "Vegetables", enclosure = EdgeKind.Fence, village = 3, town = 1.5f, built = true },
-			new YardRecipe { kind = YardKind.OrchardYard, name = "Orchard yard", focus = "Fruit", village = 2, town = 1, warmth = YardWarmth.Temperate | YardWarmth.Warm, built = true },
-			new YardRecipe
+			new() { kind = YardKind.KitchenPlot, name = "Kitchen plot", focus = "Vegetables", enclosure = EdgeKind.Fence, village = 3, town = 1.5f, built = true },
+			new() { kind = YardKind.OrchardYard, name = "Orchard yard", focus = "Fruit", village = 2, town = 1, warmth = YardWarmth.Temperate | YardWarmth.Warm, built = true },
+			new()
 			{
 				kind = YardKind.BerryGarden, name = "Berry garden", focus = "Soft fruit", enclosure = EdgeKind.Fence, village = 1, town = 0.5f,
 				warmth = YardWarmth.Cold | YardWarmth.Temperate, wetness = YardWetness.Middling | YardWetness.Wet, built = true,
 			},
-			new YardRecipe
+			new()
 			{
 				kind = YardKind.VineStrip, name = "Vine strip", focus = "Grapes", enclosure = EdgeKind.Wall, village = 1, town = 0.5f, warmth = YardWarmth.Warm,
 				wetness = YardWetness.Dry | YardWetness.Middling,
 			},
-			new YardRecipe { kind = YardKind.HerbGarden, name = "Herb garden", focus = "Herbs", enclosure = EdgeKind.Wall, village = 1, town = 1, built = true },
-			new YardRecipe { kind = YardKind.GlasshouseYard, name = "Glasshouse yard", focus = "Tender crops", enclosure = EdgeKind.Fence, village = 1, town = 0.7f, warmth = YardWarmth.Cold },
-			new YardRecipe { kind = YardKind.NurseryYard, name = "Nursery yard", focus = "Young trees", village = 0.7f, town = 0.3f, built = true },
-			new YardRecipe { kind = YardKind.TurbineYard, name = "Turbine yard", focus = "Wind", enclosure = EdgeKind.Fence, village = 1, town = 0.3f, built = true },
-			new YardRecipe { kind = YardKind.SolarYard, name = "Solar yard", focus = "Sun", enclosure = EdgeKind.Wall, village = 0.7f, town = 1, warmth = YardWarmth.Warm },
-			new YardRecipe { kind = YardKind.RainGarden, name = "Rain garden", focus = "Water kept", village = 0.7f, town = 1, wetness = YardWetness.Wet },
-			new YardRecipe { kind = YardKind.PondGarden, name = "Pond garden", focus = "Still water", village = 0.7f, town = 0.7f, wetness = YardWetness.Wet },
-			new YardRecipe { kind = YardKind.BackyardLawn, name = "Backyard lawn", focus = "Open grass", village = 2.5f, town = 3, built = true },
-			new YardRecipe { kind = YardKind.FlowerGarden, name = "Flower garden", focus = "Colour", village = 1.5f, town = 2, warmth = YardWarmth.Temperate | YardWarmth.Warm, built = true },
-			new YardRecipe { kind = YardKind.Courtyard, name = "Courtyard", focus = "Shade and stone", enclosure = EdgeKind.Wall, village = 0.3f, town = 1.5f, warmth = YardWarmth.Warm },
-			new YardRecipe { kind = YardKind.PergolaGarden, name = "Pergola garden", focus = "A place to sit", enclosure = EdgeKind.Wall, village = 0.7f, town = 1.5f, warmth = YardWarmth.Warm },
-			new YardRecipe { kind = YardKind.RockGarden, name = "Rock garden", focus = "Stone and dry plants", enclosure = EdgeKind.Wall, village = 1, town = 1, wetness = YardWetness.Dry, built = true },
-			new YardRecipe { kind = YardKind.WorkshopYard, name = "Workshop yard", focus = "Making", enclosure = EdgeKind.Wall, village = 0.7f, town = 1.5f, built = true },
-			new YardRecipe { kind = YardKind.BeeGarden, name = "Bee garden", focus = "Pollinators", village = 1, town = 0.5f, warmth = YardWarmth.Temperate | YardWarmth.Warm },
-			new YardRecipe { kind = YardKind.HenYard, name = "Hen yard", focus = "Small livestock", enclosure = EdgeKind.Fence, village = 1.5f, town = 0.3f },
-			new YardRecipe
+			new() { kind = YardKind.HerbGarden, name = "Herb garden", focus = "Herbs", enclosure = EdgeKind.Wall, village = 1, town = 1, built = true },
+			new() { kind = YardKind.GlasshouseYard, name = "Glasshouse yard", focus = "Tender crops", enclosure = EdgeKind.Fence, village = 1, town = 0.7f, warmth = YardWarmth.Cold },
+			new() { kind = YardKind.NurseryYard, name = "Nursery yard", focus = "Young trees", village = 0.7f, town = 0.3f, built = true },
+			new() { kind = YardKind.TurbineYard, name = "Turbine yard", focus = "Wind", enclosure = EdgeKind.Fence, village = 1, town = 0.3f, built = true },
+			new() { kind = YardKind.SolarYard, name = "Solar yard", focus = "Sun", enclosure = EdgeKind.Wall, village = 0.7f, town = 1, warmth = YardWarmth.Warm },
+			new() { kind = YardKind.RainGarden, name = "Rain garden", focus = "Water kept", village = 0.7f, town = 1, wetness = YardWetness.Wet },
+			new() { kind = YardKind.PondGarden, name = "Pond garden", focus = "Still water", village = 0.7f, town = 0.7f, wetness = YardWetness.Wet },
+			new() { kind = YardKind.BackyardLawn, name = "Backyard lawn", focus = "Open grass", village = 2.5f, town = 3, built = true },
+			new() { kind = YardKind.FlowerGarden, name = "Flower garden", focus = "Colour", village = 1.5f, town = 2, warmth = YardWarmth.Temperate | YardWarmth.Warm, built = true },
+			new() { kind = YardKind.Courtyard, name = "Courtyard", focus = "Shade and stone", enclosure = EdgeKind.Wall, village = 0.3f, town = 1.5f, warmth = YardWarmth.Warm },
+			new() { kind = YardKind.PergolaGarden, name = "Pergola garden", focus = "A place to sit", enclosure = EdgeKind.Wall, village = 0.7f, town = 1.5f, warmth = YardWarmth.Warm },
+			new() { kind = YardKind.RockGarden, name = "Rock garden", focus = "Stone and dry plants", enclosure = EdgeKind.Wall, village = 1, town = 1, wetness = YardWetness.Dry, built = true },
+			new() { kind = YardKind.WorkshopYard, name = "Workshop yard", focus = "Making", enclosure = EdgeKind.Wall, village = 0.7f, town = 1.5f, built = true },
+			new() { kind = YardKind.BeeGarden, name = "Bee garden", focus = "Pollinators", village = 1, town = 0.5f, warmth = YardWarmth.Temperate | YardWarmth.Warm },
+			new() { kind = YardKind.HenYard, name = "Hen yard", focus = "Small livestock", enclosure = EdgeKind.Fence, village = 1.5f, town = 0.3f },
+			new()
 			{
 				kind = YardKind.WoodlandCorner, name = "Woodland corner", focus = "Trees", village = 1, town = 0.7f, warmth = YardWarmth.Cold | YardWarmth.Temperate,
 				wetness = YardWetness.Middling | YardWetness.Wet, built = true,
@@ -182,7 +182,7 @@ namespace Layout
 				_ => YardWarmth.Warm,
 			};
 			YardWetness wetness = plan.wetness < 0.34f ? YardWetness.Dry : plan.wetness < 0.67f ? YardWetness.Middling : YardWetness.Wet;
-			List<(Vector2 from, Vector2 inward, float length)> between = new List<(Vector2, Vector2, float)>();
+			List<(Vector2 from, Vector2 inward, float length)> between = new();
 			// (the plots keep plants and trees off for their buildings: set aside while the yards ask, as CityPlanner.InGarden does)
 			List<CellPlot> plots = plan.plots;
 			plan.plots = new List<CellPlot>();
@@ -319,7 +319,7 @@ namespace Layout
 			float y1, YardWarmth warmth)
 		{
 			int plants = 0, number = plot * 1000;
-			List<(Vector2 at, float radius)> kept = new List<(Vector2, float)>();
+			List<(Vector2 at, float radius)> kept = new();
 			float Chance() => WoodStands.Hash(plan.cell, Salt + 1, number++);
 			bool Free(Vector2 p, Occupant who)
 			{
@@ -333,7 +333,7 @@ namespace Layout
 				return WorldStreets.Inside(plan.corners, p) && rules.Allows(plan, p, who);
 			}
 			// The ground under a stretch of the yard in a texture of its own: a crop's rows, tilled soil, lawn or gravel (FarmPlan.TintAt)
-			Vector2 rows = (at(1, 0) - at(0, 0)).normalized, over = new Vector2(-rows.y, rows.x);
+			Vector2 rows = (at(1, 0) - at(0, 0)).normalized, over = new(-rows.y, rows.x);
 			void Ground(FieldCrop ground, float xa, float xb, float ya, float yb)
 			{
 				plan.farm ??= new FarmPlan();
@@ -345,7 +345,7 @@ namespace Layout
 			{
 				float offset = Vector2.Dot(at(0, 0), over), sign = Vector2.Dot(at(0, 1) - at(0, 0), over) < 0 ? -1 : 1;
 				float low = Mathf.Min(offset + sign * ya, offset + sign * yb), high = Mathf.Max(offset + sign * ya, offset + sign * yb);
-				List<float> found = new List<float>();
+				List<float> found = new();
 				for (int i = Mathf.CeilToInt(low / FarmPlanner.RowSpacing - 0.25f); (i + 0.25f) * FarmPlanner.RowSpacing <= high; i++)
 				{
 					found.Add(((i + 0.25f) * FarmPlanner.RowSpacing - offset) / sign);

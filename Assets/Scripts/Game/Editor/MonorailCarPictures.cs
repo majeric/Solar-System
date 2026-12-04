@@ -44,9 +44,9 @@ public static class MonorailCarPictures
 		}
 
 		Directory.CreateDirectory(folder);
-		List<string> written = new List<string>();
+		List<string> written = new();
 		MonorailCarKit.Parts parts = MonorailCarKit.Make(CarLength);
-		List<Light> lamps = new List<Light>();
+		List<Light> lamps = new();
 		MonorailCar car = MonorailCarKit.Build("Tram Car (pictures)", 0, parts, lamps);
 		car.gameObject.hideFlags = HideFlags.DontSave;
 		// Stood clear of the bench's ground: the skirt hangs 1.3 m under the floor
@@ -88,7 +88,7 @@ public static class MonorailCarPictures
 	{
 		Vector3[] vertices = mesh.vertices;
 		int[] triangles = mesh.triangles;
-		Dictionary<Vector3Int, int> welded = new Dictionary<Vector3Int, int>();
+		Dictionary<Vector3Int, int> welded = new();
 		int[] id = new int[vertices.Length];
 		for (int i = 0; i < vertices.Length; i++)
 		{
@@ -99,7 +99,7 @@ public static class MonorailCarPictures
 				welded.Add(key, id[i]);
 			}
 		}
-		Dictionary<(int, int), int> balance = new Dictionary<(int, int), int>();
+		Dictionary<(int, int), int> balance = new();
 		for (int t = 0; t < triangles.Length; t += 3)
 		{
 			for (int k = 0; k < 3; k++)

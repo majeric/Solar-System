@@ -106,7 +106,7 @@ namespace FairWeather
 		/// greenhouses and domes all lit, warm (full-spectrum growing light). From its own random, so its shape doesn't change.
 		private void ChooseLight(Buildings.Building b)
 		{
-			Random rng = new Random(b.seed ^ 0x5bd1e995);
+			Random rng = new(b.seed ^ 0x5bd1e995);
 			float t = (float)rng.NextDouble();
 			float share = (float)rng.NextDouble();
 			(float tint, float lit) choice = b.form switch
@@ -268,7 +268,7 @@ namespace FairWeather
 		public static List<Vector2> RoundedRect(float hx, float hy, float r, int segments = 3, float cx = 0, float cy = 0)
 		{
 			r = Mathf.Clamp(r, 0, Mathf.Min(hx, hy) - 0.01f);
-			List<Vector2> points = new List<Vector2>();
+			List<Vector2> points = new();
 			Vector2[] corners = new[] { new Vector2(hx - r, hy - r), new Vector2(-hx + r, hy - r), new Vector2(-hx + r, -hy + r), new Vector2(hx - r, -hy + r) };
 			Vector2[] signs = new[] { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(-1, -1), new Vector2(1, -1) };
 			for (int c = 0; c < 4; c++)
@@ -292,7 +292,7 @@ namespace FairWeather
 
 		public static List<Vector2> Circle(float r, int n, float cx = 0, float cy = 0)
 		{
-			List<Vector2> points = new List<Vector2>();
+			List<Vector2> points = new();
 			for (int k = 0; k < n; k++)
 			{
 				float angle = 2 * Mathf.PI * k / n;
@@ -306,8 +306,8 @@ namespace FairWeather
 		/// reversed, so it can be capped as a strip
 		public static List<Vector2> Band(float hx, float depth, float sag, int n)
 		{
-			List<Vector2> outer = new List<Vector2>();
-			List<Vector2> inner = new List<Vector2>();
+			List<Vector2> outer = new();
+			List<Vector2> inner = new();
 			for (int k = 0; k <= n; k++)
 			{
 				float x = -hx + 2 * hx * k / n;
@@ -321,7 +321,7 @@ namespace FairWeather
 
 			// Counter-clockwise: along the front from right to left, then back along the rear from left to right
 			outer.Reverse();
-			List<Vector2> band = new List<Vector2>(outer);
+			List<Vector2> band = new(outer);
 			band.AddRange(inner);
 			return band;
 		}
@@ -330,15 +330,15 @@ namespace FairWeather
 		{
 			// Move each point along its corner's bisector (fine for the gentle shapes here)
 			int n = poly.Count;
-			List<Vector2> result = new List<Vector2>(n);
+			List<Vector2> result = new(n);
 			for (int k = 0; k < n; k++)
 			{
 				Vector2 prev = poly[(k - 1 + n) % n];
 				Vector2 next = poly[(k + 1) % n];
 				Vector2 e0 = (poly[k] - prev).normalized;
 				Vector2 e1 = (next - poly[k]).normalized;
-				Vector2 n0 = new Vector2(e0.y, -e0.x);
-				Vector2 n1 = new Vector2(e1.y, -e1.x);
+				Vector2 n0 = new(e0.y, -e0.x);
+				Vector2 n1 = new(e1.y, -e1.x);
 				Vector2 bisector = (n0 + n1).normalized;
 				float scale = 1 / Mathf.Max(0.4f, Vector2.Dot(bisector, n0));
 				result.Add(poly[k] - bisector * d * scale);
@@ -359,7 +359,7 @@ namespace FairWeather
 			{
 				return poly;
 			}
-			List<Vector2> result = new List<Vector2>(n / 2 + 2);
+			List<Vector2> result = new(n / 2 + 2);
 			if (!strip)
 			{
 				for (int k = 0; k < n; k += 2)
@@ -370,7 +370,7 @@ namespace FairWeather
 			}
 
 			int half = n / 2;
-			List<int> keep = new List<int>();
+			List<int> keep = new();
 			for (int k = 0; k < half; k += 2)
 			{
 				keep.Add(k);
@@ -559,9 +559,9 @@ namespace FairWeather
 			{
 				float a0 = 2 * Mathf.PI * k / n;
 				float a1 = 2 * Mathf.PI * (k + 1) / n;
-				Vector2 d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
-				Vector2 d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
-				Vector2 c = new Vector2(cx, cy);
+				Vector2 d0 = new(Mathf.Cos(a0), Mathf.Sin(a0));
+				Vector2 d1 = new(Mathf.Cos(a1), Mathf.Sin(a1));
+				Vector2 c = new(cx, cy);
 				Vector3 outward = Dir((d0 + d1) / 2) * (z1 - z0) + _z * (r0 - r1);
 				_kit.Quad(P(c + d0 * r0, z0), P(c + d1 * r0, z0), P(c + d1 * r1, z1), P(c + d0 * r1, z1), outward, colour, Lit());
 			}
@@ -594,9 +594,9 @@ namespace FairWeather
 				{
 					float a0 = 2 * Mathf.PI * (k + offset) / around;
 					float a1 = 2 * Mathf.PI * (k + 1 + offset) / around;
-					Vector2 c = new Vector2(cx, cy);
-					Vector2 d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
-					Vector2 d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
+					Vector2 c = new(cx, cy);
+					Vector2 d0 = new(Mathf.Cos(a0), Mathf.Sin(a0));
+					Vector2 d1 = new(Mathf.Cos(a1), Mathf.Sin(a1));
 					Vector3 outward = Dir((d0 + d1) / 2) * Mathf.Cos((t0 + t1) / 2) + _z * Mathf.Sin((t0 + t1) / 2);
 					bool glass = facet.a < 0.5f;
 					Color colour = glass ? facet : k % 4 == 0 || j == up - 1 && k % 2 == 0 ? rib : facet;
@@ -630,7 +630,7 @@ namespace FairWeather
 		/// moved to (cx, cy)
 		public static List<Vector2> Superellipse(float hx, float hy, float n, int segments, float cx = 0, float cy = 0, float rot = 0)
 		{
-			List<Vector2> points = new List<Vector2>(segments);
+			List<Vector2> points = new(segments);
 			float turn = rot * Mathf.Deg2Rad;
 			float cos = Mathf.Cos(turn);
 			float sin = Mathf.Sin(turn);
@@ -652,7 +652,7 @@ namespace FairWeather
 		{
 			float r = Mathf.Min(hx, hy);
 			float straight = hx - r;
-			List<Vector2> points = new List<Vector2>();
+			List<Vector2> points = new();
 			float turn = rot * Mathf.Deg2Rad;
 			float cos = Mathf.Cos(turn);
 			float sin = Mathf.Sin(turn);
@@ -674,7 +674,7 @@ namespace FairWeather
 
 		private static List<Vector2> Offset(List<Vector2> poly, float dx, float dy)
 		{
-			List<Vector2> result = new List<Vector2>(poly.Count);
+			List<Vector2> result = new(poly.Count);
 			foreach (Vector2 p in poly)
 			{
 				result.Add(new Vector2(p.x + dx, p.y + dy));
@@ -782,7 +782,7 @@ namespace FairWeather
 			Vector2 prev = poly[(best - 1 + poly.Count) % poly.Count];
 			Vector2 next = poly[(best + 1) % poly.Count];
 			Vector2 tangent = (next - prev).normalized;
-			Vector2 normal = new Vector2(tangent.y, -tangent.x);
+			Vector2 normal = new(tangent.y, -tangent.x);
 			if (normal.y < 0)
 			{
 				normal = -normal;

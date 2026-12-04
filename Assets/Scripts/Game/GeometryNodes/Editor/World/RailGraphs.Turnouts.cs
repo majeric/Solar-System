@@ -78,8 +78,8 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef TurnoutBlades(GraphBuilder b, float radius, int side)
 		{
 			GraphBuilder.NodeRef Section() => Poly(b, -0.04f, 0.16f, 0.04f, 0.16f, 0.03f, 0.335f, -0.03f, 0.335f);
-			List<Vector3> curved = new List<Vector3>();
-			List<Vector3> straight = new List<Vector3>();
+			List<Vector3> curved = new();
+			List<Vector3> straight = new();
 			for (int i = 0; i <= 6; i++)
 			{
 				float s = BladeLength * i / 6;

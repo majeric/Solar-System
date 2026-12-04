@@ -37,7 +37,7 @@ namespace FairWeather
 
 				// The next tier: smaller, drifted back and sideways, turned; its terrace is what this tier leaves
 				float fNext = Mathf.Max(0.45f, 1 - k * shrink);
-				Vector2 room = new Vector2(hx * (f - fNext), hy * (f - fNext));
+				Vector2 room = new(hx * (f - fNext), hy * (f - fNext));
 				cx = Mathf.Clamp(cx + Range(-1, 1) * drift * 0.7f, -hx * (1 - fNext) * 0.8f, hx * (1 - fNext) * 0.8f);
 				cy = Mathf.Clamp(cy - Range(0.4f, 1.2f) * drift, -hy * (1 - fNext) * 0.9f, hy * (1 - fNext) * 0.9f);
 				rot += Range(-turn, turn);

@@ -14,7 +14,7 @@
 			{
 				return "Cut the cell plans first";
 			}
-			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(bodyName), LayoutSurfaces.For(bodyName));
+			using CellPack.Reader reader = new(CellPackBaker.PathFor(bodyName), LayoutSurfaces.For(bodyName));
 			WaySeats seats = WaySeats.Work(reader, heights);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), seats.ToBytes());
 			return $"{bodyName}: {seats.Seats.Length:N0} way seats, {seats.Filled} bridges' spans the ways had been filling opened, worked out in {timer.ElapsedMilliseconds} ms";

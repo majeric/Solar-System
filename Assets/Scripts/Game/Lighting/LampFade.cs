@@ -22,8 +22,8 @@ public static class LampFade
 		public bool On;
 	}
 
-	private static readonly List<Fade> Fades = new List<Fade>();
-	private static readonly Dictionary<Light, Fade> ByLamp = new Dictionary<Light, Fade>();
+	private static readonly List<Fade> Fades = new();
+	private static readonly Dictionary<Light, Fade> ByLamp = new();
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 	private static void ResetStatics()
@@ -76,7 +76,7 @@ public static class LampFade
 			return;
 		}
 
-		Fade fade = new Fade { Lamp = lamp, Full = lamp.intensity, Level = 0, On = true };
+		Fade fade = new() { Lamp = lamp, Full = lamp.intensity, Level = 0, On = true };
 		Fades.Add(fade);
 		ByLamp[lamp] = fade;
 		lamp.intensity = 0;

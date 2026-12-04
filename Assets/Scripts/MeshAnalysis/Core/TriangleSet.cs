@@ -17,7 +17,7 @@ namespace Heliopause.MeshAnalysis
 	/// index in that submesh. Corners are kept in doubles, three per triangle, in flat arrays that grow by doubling
 	public sealed class TriangleSet
 	{
-		public readonly List<TriangleSource> Sources = new List<TriangleSource>();
+		public readonly List<TriangleSource> Sources = new();
 
 		private Double3[] corners = new Double3[48];
 		private int[] source = new int[16];

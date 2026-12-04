@@ -78,7 +78,7 @@ namespace Heliopause.GeometryNodes
 		{
 			const int Segments = 6;
 			const float R = 1.4f, Height = Ground - 0.25f;
-			List<Vector3> low = new List<Vector3>(), high = new List<Vector3>();
+			List<Vector3> low = new(), high = new();
 			for (int i = 0; i <= Segments; i++)
 			{
 				float a = Mathf.PI * i / Segments;

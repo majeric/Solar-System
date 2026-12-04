@@ -9,14 +9,14 @@ namespace Asteroids
 	public class AsteroidBeltSettings
 	{
 		[Header("Where")]
-		// Relative to the sun, Humble Abode swings between 980 and about 1,166 km (e 0.087), its Hill sphere 96 km, so it
-		// reaches out to about 1,262 km; Cyclops between 1,992 and about 2,510 km (e 0.115), its Hill sphere 434 km, so it
-		// reaches in to about 1,558 km. The belt sits between, every rock included (soft edges, eccentricities): its rocks
-		// span about 1,277 to 1,542 km. See the README; the belt checks this at the start and logs it (CheckClearance)
+		// Relative to the sun, Humble Abode swings between 1,600 and about 1,904 km (e 0.087), its Hill sphere 157 km, so it
+		// reaches out to about 2,061 km; Cyclops between 3,300 and about 4,158 km (e 0.115), its Hill sphere 720 km, so it
+		// reaches in to about 2,580 km. The belt sits between, every rock included (soft edges, eccentricities): its rocks
+		// span about 2,112 to 2,553 km (worked out by scale when the orbits were spread on 2026-11-22). See the README; the belt checks this at the start and logs it (CheckClearance)
 		[Tooltip("Inner edge of the belt, distance from the sun (m)")]
-		public float innerRadius = 1_330_000;
+		public float innerRadius = 2_200_000;
 		[Tooltip("Outer edge (m)")]
-		public float outerRadius = 1_480_000;
+		public float outerRadius = 2_450_000;
 		[Tooltip("How softly the density falls off at each edge (m)")]
 		public float edgeWidth = 20_000;
 		[Tooltip("Spread of the rocks' inclinations (radians, Rayleigh): sets the belt's thickness, about ±radius x this")]
@@ -28,8 +28,8 @@ namespace Asteroids
 		[Header("Gaps (Kirkwood gaps: resonances with the heavy planet outside the belt)")]
 		[Tooltip("The planet whose resonances clear the gaps")]
 		public string resonanceBody = "Cyclops";
-		[Tooltip("Resonances, as the rock's orbits : the planet's orbits. With Cyclops's orbit (a = 2,251 km) 2:1 is at about 1,418 km, " +
-		         "splitting the belt in two; 7:3 is at 1,279 km, just inside its inner edge")]
+		[Tooltip("Resonances, as the rock's orbits : the planet's orbits. With Cyclops's orbit (a = 3,729 km) 2:1 is at about 2,349 km, " +
+		         "splitting the belt in two; 7:3 is at 2,120 km, just inside its inner edge")]
 		public Vector2Int[] resonances = { new(2, 1), new(7, 3) };
 		[Tooltip("Half-width of each gap (m)")]
 		public float gapHalfWidth = 9_000;

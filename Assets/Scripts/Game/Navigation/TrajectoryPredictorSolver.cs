@@ -56,7 +56,7 @@ public static partial class TrajectoryPredictor
 	{
 		CelestialBody[] bodies = NBodySimulation.Bodies;
 		int n = bodies.Length;
-		Snapshot s = new Snapshot
+		Snapshot s = new()
 		{
 			Bodies = bodies,
 			Count = n,
@@ -118,7 +118,7 @@ public static partial class TrajectoryPredictor
 		double half = 0.5 * s.PhysicsStep;
 		for (int i = 0; i < n; i++)
 		{
-			Vector3d a = new Vector3d();
+			Vector3d a = new();
 			for (int j = 0; j < n; j++)
 			{
 				if (j == i)
@@ -138,7 +138,7 @@ public static partial class TrajectoryPredictor
 		s.AirDamping = ship.airDamping;
 		s.MaxAirDamping = ship.maxAirDamping;
 
-		List<Burn> list = new List<Burn>();
+		List<Burn> list = new();
 		if (burns != null)
 		{
 			list.AddRange(burns);
@@ -643,7 +643,7 @@ public static partial class TrajectoryPredictor
 		/// weakening inside a body), and the air's drag towards the ground's speed (Ship.AirDrag)
 		private Vector3d Acceleration(double t, Vector3d[] bodies, Vector3d x, Vector3d v)
 		{
-			Vector3d a = new Vector3d();
+			Vector3d a = new();
 			for (int i = 0; i < _n; i++)
 			{
 				Vector3d d = bodies[i] - x;

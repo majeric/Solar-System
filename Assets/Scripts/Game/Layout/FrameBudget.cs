@@ -59,7 +59,7 @@ namespace Layout
 
 		/// What a build step yields while it waits on a worker, a job or the GPU: its work stops for this frame
 		/// rather than being asked again and again (asking until the budget ran out spent the frame's whole budget waiting)
-		public static readonly object Wait = new object();
+		public static readonly object Wait = new();
 
 		private static readonly Stopwatch Clock = Stopwatch.StartNew();
 		private static int frame = -1;

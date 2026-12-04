@@ -59,7 +59,7 @@ namespace Heliopause.GeometryNodes
 			public string LevelsPath => $"Assets/GeometryNodes/{LevelsGraph}.asset";
 		}
 
-		private static Part P(string name, string province, Action<PrismWriter> draw) => new Part { Name = name, Province = province, Draw = draw };
+		private static Part P(string name, string province, Action<PrismWriter> draw) => new() { Name = name, Province = province, Draw = draw };
 
 		public static readonly Part[] Parts =
 		{
@@ -97,7 +97,7 @@ namespace Heliopause.GeometryNodes
 			P("Deck Stair", "Saltmere", DeckStair),
 		};
 
-		private static readonly Dictionary<string, int> Numbers = new Dictionary<string, int>();
+		private static readonly Dictionary<string, int> Numbers = new();
 
 		/// A part's number, by its name
 		public static int Of(string name)
@@ -135,8 +135,8 @@ namespace Heliopause.GeometryNodes
 				back = Mathf.Min(back, o);
 			}
 			back -= 0.05f;
-			List<(float, float)> closed = new List<(float, float)>(section) { (back, section[section.Count - 1].Y), (back, section[0].Y), section[0] };
-			List<Color> painted = new List<Color>(colours) { White, White, White };
+			List<(float, float)> closed = new(section) { (back, section[section.Count - 1].Y), (back, section[0].Y), section[0] };
+			List<Color> painted = new(colours) { White, White, White };
 			return (closed, painted);
 		}
 
@@ -181,7 +181,7 @@ namespace Heliopause.GeometryNodes
 
 		private static void Dome(PrismWriter w, Vector3 at, float radius, Color colour)
 		{
-			List<Vector3[]> rings = new List<Vector3[]>();
+			List<Vector3[]> rings = new();
 			const int Bands = 4;
 			for (int k = 0; k <= Bands; k++)
 			{
@@ -223,8 +223,8 @@ namespace Heliopause.GeometryNodes
 		/// A soft bell gable a unit wide at its foot: out at the foot, drawn in at the neck, round at the head, an arched window in it
 		private static void Gable(PrismWriter w, Color colour)
 		{
-			List<Vector3> front = new List<Vector3>();
-			List<Vector3> back = new List<Vector3>();
+			List<Vector3> front = new();
+			List<Vector3> back = new();
 			const int Steps = 8;
 			for (int k = 0; k <= Steps; k++)
 			{
@@ -249,7 +249,7 @@ namespace Heliopause.GeometryNodes
 		/// A planted vault a unit each way
 		private static void BoatVault(PrismWriter w)
 		{
-			List<Vector3[]> rings = new List<Vector3[]>();
+			List<Vector3[]> rings = new();
 			float[] shape = { 1, 0.96f, 0.82f, 0.56f, 0.2f };
 			for (int k = 0; k < shape.Length; k++)
 			{
@@ -270,7 +270,7 @@ namespace Heliopause.GeometryNodes
 			int steps = HumanScale.Steps(StiltDeck);
 			float tread = HumanScale.Tread;
 			float Height(int k) => k >= steps ? 0 : StiltDeck * (steps - k) / steps;
-			List<Vector3> outline = new List<Vector3> { V(0, 0, 0) };
+			List<Vector3> outline = new() { V(0, 0, 0) };
 			// (its quads are the faces of one solid, so it is bracketed as one: a quad on its own is a plate, FormKitB.Sheet)
 			FormMesh.Begin(w);
 			for (int k = 0; k < steps; k++)
@@ -302,7 +302,7 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			TownKit.Parts[TownKit.Of(ctx.String("Part"))].Draw(w);
 			w.CloseHoles();
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });

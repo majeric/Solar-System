@@ -13,7 +13,7 @@ namespace Layout
 
 		public static List<SpotClaim> For(string bodyName)
 		{
-			List<SpotClaim> spots = new List<SpotClaim>();
+			List<SpotClaim> spots = new();
 			WorldLakes lakes = WorldLakesBaker.Load(bodyName);
 			if (lakes != null)
 			{

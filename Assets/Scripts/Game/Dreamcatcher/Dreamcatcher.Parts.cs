@@ -42,7 +42,7 @@ public partial class Dreamcatcher
 		public float At, Width, Top;
 	}
 
-	private static Opening Door(float at, float width = 1.6f, float top = DoorTop) => new Opening { At = at, Width = width, Top = top };
+	private static Opening Door(float at, float width = 1.6f, float top = DoorTop) => new() { At = at, Width = width, Top = top };
 
 	/// One side of a rectangular room: no wall (another room builds it, or the room opens into the next), or a wall
 	private sealed class Side
@@ -52,8 +52,8 @@ public partial class Dreamcatcher
 		public Opening[] Openings;
 	}
 
-	private static Side Open => new Side { None = true };
-	private static Side W(Style style, params Opening[] openings) => new Side { Style = style, Openings = openings };
+	private static Side Open => new() { None = true };
+	private static Side W(Style style, params Opening[] openings) => new() { Style = style, Openings = openings };
 
 	private enum Roof { Flat, Vault, None }
 
@@ -69,7 +69,7 @@ public partial class Dreamcatcher
 		public Group(Dreamcatcher owner, string name, Transform parent = null)
 		{
 			_owner = owner;
-			GameObject go = new GameObject(name) { layer = owner.gameObject.layer };
+			GameObject go = new(name) { layer = owner.gameObject.layer };
 			go.transform.SetParent(parent ? parent : owner.transform, false);
 			Root = go.transform;
 		}
@@ -83,7 +83,7 @@ public partial class Dreamcatcher
 					return kit;
 				}
 			}
-			Kit made = new Kit();
+			Kit made = new();
 			_kits.Add((name, material, made));
 			return made;
 		}
@@ -96,7 +96,7 @@ public partial class Dreamcatcher
 				_colliders = new GameObject("Colliders") { layer = Root.gameObject.layer }.transform;
 				_colliders.SetParent(Root, false);
 			}
-			GameObject go = new GameObject($"Collider {++_boxes}") { layer = Root.gameObject.layer };
+			GameObject go = new($"Collider {++_boxes}") { layer = Root.gameObject.layer };
 			go.transform.SetParent(_colliders, false);
 			go.transform.localPosition = centre;
 			go.transform.localRotation = rotation;
@@ -108,7 +108,7 @@ public partial class Dreamcatcher
 		/// A collider shaped as a kit (a wall with a round hole in it)
 		public void MeshCollider(string name, Kit kit)
 		{
-			GameObject go = new GameObject(name) { layer = Root.gameObject.layer };
+			GameObject go = new(name) { layer = Root.gameObject.layer };
 			go.transform.SetParent(Root, false);
 			go.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(name);
 		}
@@ -122,7 +122,7 @@ public partial class Dreamcatcher
 				{
 					continue;
 				}
-				GameObject go = new GameObject(name) { layer = Root.gameObject.layer };
+				GameObject go = new(name) { layer = Root.gameObject.layer };
 				go.transform.SetParent(Root, false);
 				go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh($"{Root.name} {name}");
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -288,14 +288,14 @@ public partial class Dreamcatcher
 	/// outside side, with openings
 	private void Wall(Group g, Vector2 a, Vector2 b, Vector2 outside, float y0, float h, Style style, params Opening[] openings)
 	{
-		Vector3 start = new Vector3(a.x, y0, a.y);
-		Vector3 end = new Vector3(b.x, y0, b.y);
+		Vector3 start = new(a.x, y0, a.y);
+		Vector3 end = new(b.x, y0, b.y);
 		Vector3 along = (end - start).normalized;
 		float length = (end - start).magnitude;
 		Vector3 half = new Vector3(outside.x, 0, outside.y).normalized * (T / 2);
 		bool alongX = Mathf.Abs(along.x) > Mathf.Abs(along.z);
 
-		List<(float s0, float s1, float top)> gaps = new List<(float, float, float)>();
+		List<(float s0, float s1, float top)> gaps = new();
 		foreach (Opening o in openings ?? new Opening[0])
 		{
 			float centre = alongX ? (o.At - start.x) / along.x : (o.At - start.z) / along.z;
@@ -419,8 +419,8 @@ public partial class Dreamcatcher
 		float nz = north.None ? 0 : T;
 		float sz = south.None ? 0 : T;
 		float fx0 = x0 - wx, fx1 = x1 + ex, fz0 = z0 - sz, fz1 = z1 + nz;
-		Vector3 slabCentre = new Vector3((fx0 + fx1) / 2, y - Slab / 2, (fz0 + fz1) / 2);
-		Vector3 slabSize = new Vector3(fx1 - fx0, Slab, fz1 - fz0);
+		Vector3 slabCentre = new((fx0 + fx1) / 2, y - Slab / 2, (fz0 + fz1) / 2);
+		Vector3 slabSize = new(fx1 - fx0, Slab, fz1 - fz0);
 		if (floor)
 		{
 			Bx(g.K("Floor", floor), slabCentre, slabSize);
@@ -451,8 +451,8 @@ public partial class Dreamcatcher
 		{
 			case Roof.Flat:
 			{
-				Vector3 c = new Vector3((fx0 + fx1) / 2, y + h + 0.15f, (fz0 + fz1) / 2);
-				Vector3 size = new Vector3(fx1 - fx0, 0.3f, fz1 - fz0);
+				Vector3 c = new((fx0 + fx1) / 2, y + h + 0.15f, (fz0 + fz1) / 2);
+				Vector3 size = new(fx1 - fx0, 0.3f, fz1 - fz0);
 				Bx(g.K(works ? "Hull" : "Roof", works ? _m.Steel : _m.White), c, size);
 				g.Collider(c, size);
 				break;
@@ -469,7 +469,7 @@ public partial class Dreamcatcher
 		bool alongZ = z1 - z0 >= x1 - x0;
 		float span = alongZ ? x1 - x0 : z1 - z0;
 		float length = alongZ ? z1 - z0 : x1 - x0;
-		Vector3 origin = new Vector3(alongZ ? (x0 + x1) / 2 : x0, y, alongZ ? z0 : (z0 + z1) / 2);
+		Vector3 origin = new(alongZ ? (x0 + x1) / 2 : x0, y, alongZ ? z0 : (z0 + z1) / 2);
 		Vector3 along = alongZ ? Vector3.forward : Vector3.right;
 		Vector3 across = alongZ ? Vector3.right : Vector3.forward;
 		const int segments = 8;
@@ -740,7 +740,7 @@ public partial class Dreamcatcher
 	/// A real light, kept in a list that switches it
 	private Light Lamp(Group g, string name, Vector3 at, Color colour, float range, float intensity, List<Light> list)
 	{
-		GameObject go = new GameObject($"{name} {list.Count + 1}") { layer = gameObject.layer };
+		GameObject go = new($"{name} {list.Count + 1}") { layer = gameObject.layer };
 		go.transform.SetParent(g.Root, false);
 		go.transform.localPosition = at;
 		Light light = go.AddComponent<Light>();

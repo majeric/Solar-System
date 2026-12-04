@@ -80,7 +80,7 @@ namespace Asteroids
 				_copies.Add(bodySettings);
 
 				// Built inactive, so nothing starts (the generator included) until it's where its orbit puts it
-				GameObject go = new GameObject($"Belt hill {i + 1}");
+				GameObject go = new($"Belt hill {i + 1}");
 				go.SetActive(false);
 				go.layer = layer;
 				go.transform.SetParent(belt.transform, false);
@@ -97,7 +97,7 @@ namespace Asteroids
 				// As SolarSystemSpawner sets up a body's generator: a child scaled to the radius, whose meshes are
 				// about unit radius. It builds its meshes and its collider (a concave MeshCollider, which a kinematic
 				// body may carry) when it starts
-				GameObject holder = new GameObject("Body Generator");
+				GameObject holder = new("Body Generator");
 				holder.layer = layer;
 				holder.transform.SetParent(go.transform, false);
 				holder.transform.localScale = Vector3.one * orbit.radius;

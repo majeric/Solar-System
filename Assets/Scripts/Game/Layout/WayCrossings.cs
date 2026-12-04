@@ -51,7 +51,7 @@ namespace Layout
 
 		public static List<Meeting> Along(CellPlan plan, Vector2 a, Vector2 b)
 		{
-			List<Meeting> meetings = new List<Meeting>();
+			List<Meeting> meetings = new();
 			Vector2 along = (b - a).normalized;
 			foreach (CellPiece piece in plan.pieces)
 			{
@@ -98,7 +98,7 @@ namespace Layout
 				return meetings;
 			}
 			meetings.Sort((x, y) => Vector2.Dot(x.centre - a, along).CompareTo(Vector2.Dot(y.centre - a, along)));
-			List<Meeting> joined = new List<Meeting>();
+			List<Meeting> joined = new();
 			foreach (Meeting meeting in meetings)
 			{
 				int last = joined.FindLastIndex(m => m.river == meeting.river);

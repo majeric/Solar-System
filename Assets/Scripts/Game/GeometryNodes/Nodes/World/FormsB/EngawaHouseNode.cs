@@ -33,7 +33,7 @@ namespace Heliopause.GeometryNodes
 			float rx = dx + 0.45f, rz = dz + 0.45f;
 			int storeys = Mathf.Clamp(f.Storeys, 1, 2);
 			PrismWriter wall = parts.Walls;
-			Color plaster = new Color[] { White, Cream, new Color(0.92f, 0.94f, 0.88f) }[Mathf.FloorToInt(f.Rnd(1) * 3) % 3];
+			Color plaster = new Color[] { White, Cream, new(0.92f, 0.94f, 0.88f) }[Mathf.FloorToInt(f.Rnd(1) * 3) % 3];
 
 			// The deck on its stone footing, the core house, the posts and the beam that carry the eaves
 			Box(wall, -dx + 0.2f, dx - 0.2f, -0.3f, 0.3f, zc - dz + 0.2f, zc + dz - 0.2f, Stone, BoxSides.Walls);

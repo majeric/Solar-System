@@ -238,7 +238,7 @@ namespace FairWeather
 			}
 
 			Vector3 local = _habitat.ToLocal(point);
-			Vector3 radial = new Vector3(local.x, 0, local.z);
+			Vector3 radial = new(local.x, 0, local.z);
 			float r = radial.magnitude;
 			Vector3 inward = r > 1e-3f ? -radial / r : Vector3.right;
 			if (local.y < -199 && local.y > -235 && r > 12)
@@ -308,7 +308,7 @@ namespace FairWeather
 					collider.sharedMesh = mesh;
 				}
 			}
-			List<GameObject> made = new List<GameObject> { _root ? _root.gameObject : null, _dock ? _dock.gameObject : null };
+			List<GameObject> made = new() { _root ? _root.gameObject : null, _dock ? _dock.gameObject : null };
 			foreach (ElevatorCar car in _cars)
 			{
 				made.Add(car ? car.gameObject : null);

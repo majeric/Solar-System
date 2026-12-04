@@ -111,7 +111,7 @@ namespace HumbleAbode
 		public static ClimateSample Sample(Vector3 localDirection, float heightAboveSea, float seaDistance, ClimateSettings settings)
 		{
 			Vector3 d = localDirection.normalized;
-			ClimateSample sample = new ClimateSample { latitude = Latitude(d) };
+			ClimateSample sample = new() { latitude = Latitude(d) };
 
 			// Colder with height, and the edges wander by noise (in metres over the ground, so scale by the radius)
 			Vector3 p = d * (settings.planetRadius / Mathf.Max(1, settings.edgeNoiseScale));

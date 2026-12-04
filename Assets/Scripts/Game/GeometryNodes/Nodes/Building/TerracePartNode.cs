@@ -106,18 +106,18 @@ namespace Heliopause.GeometryNodes
 
 		/// A canvas's colours: an awning's own (from the composer) and the cream it is striped with; a sign's board and lettering; stone,
 		/// water and iron
-		private static readonly Color Cream = new Color(0.95f, 0.90f, 0.78f), Board = new Color(0.20f, 0.30f, 0.28f), Lettering = new Color(0.92f, 0.88f, 0.70f),
-			StoneGrey = new Color(0.82f, 0.79f, 0.72f), Water = new Color(0.30f, 0.55f, 0.72f, 0f), Iron = new Color(0.30f, 0.32f, 0.33f), Lantern = new Color(0.98f, 0.93f, 0.78f, 0f);
+		private static readonly Color Cream = new(0.95f, 0.90f, 0.78f), Board = new(0.20f, 0.30f, 0.28f), Lettering = new(0.92f, 0.88f, 0.70f),
+			StoneGrey = new(0.82f, 0.79f, 0.72f), Water = new(0.30f, 0.55f, 0.72f, 0f), Iron = new(0.30f, 0.32f, 0.33f), Lantern = new(0.98f, 0.93f, 0.78f, 0f);
 
 		private const float Wall = TowerParts.Wall, Pitch = TowerParts.Pitch;
 
 		/// A bay's plan, front and back given more points so its bands bend smoothly
-		private static List<Vector2> Bay() => new List<Vector2> { new(-HalfWidth, -HalfDepth), new(HalfWidth, -HalfDepth), new(HalfWidth, HalfDepth), new(-HalfWidth, HalfDepth) };
+		private static List<Vector2> Bay() => new() { new(-HalfWidth, -HalfDepth), new(HalfWidth, -HalfDepth), new(HalfWidth, HalfDepth), new(-HalfWidth, HalfDepth) };
 
 		/// A rounded end's plan: from the party side at x = 0 round through EndReach and back, a superellipse's half
 		private static List<Vector2> End(int resolution)
 		{
-			List<Vector2> outline = new List<Vector2>();
+			List<Vector2> outline = new();
 			for (int i = 0; i <= resolution; i++)
 			{
 				float a = -Mathf.PI / 2 + Mathf.PI * i / resolution, c = Mathf.Cos(a), s = Mathf.Sin(a);
@@ -129,7 +129,7 @@ namespace Heliopause.GeometryNodes
 		/// A part, in the earth given (an awning's canvas colour for the furniture)
 		public static MeshData Build(Part part, Color earth, int resolution = 12)
 		{
-			TowerParts.Writer w = new TowerParts.Writer();
+			TowerParts.Writer w = new();
 			List<Vector2> bay = Bay(), end = End(resolution);
 			switch (part)
 			{
@@ -148,8 +148,8 @@ namespace Heliopause.GeometryNodes
 					for (int k = 0; k < 3; k++)
 					{
 						float a = (k - 1) * 0.9f;
-						Vector2 on = new Vector2(EndReach * Mathf.Pow(Mathf.Cos(a), 2 / 2.6f), HalfDepth * Mathf.Sign(a) * Mathf.Pow(Mathf.Abs(Mathf.Sin(a)), 2 / 2.6f));
-						Vector2 out1 = new Vector2(on.x / (EndReach * EndReach), on.y / (HalfDepth * HalfDepth)).normalized, along = new Vector2(-out1.y, out1.x);
+						Vector2 on = new(EndReach * Mathf.Pow(Mathf.Cos(a), 2 / 2.6f), HalfDepth * Mathf.Sign(a) * Mathf.Pow(Mathf.Abs(Mathf.Sin(a)), 2 / 2.6f));
+						Vector2 out1 = new Vector2(on.x / (EndReach * EndReach), on.y / (HalfDepth * HalfDepth)).normalized, along = new(-out1.y, out1.x);
 						Window(w, on, along, out1);
 					}
 					break;
@@ -169,7 +169,7 @@ namespace Heliopause.GeometryNodes
 				case Part.WorkshopFront:
 				{
 					w.Prism(bay, 0, Wall, earth, TowerParts.Stucco);
-					Color frame = new Color(earth.r * 0.8f, earth.g * 0.76f, earth.b * 0.7f);
+					Color frame = new(earth.r * 0.8f, earth.g * 0.76f, earth.b * 0.7f);
 					Front(w, -2.55f, 0.4f, 0, 2.85f, frame, 0.1f);
 					Front(w, 2.55f, 0.4f, 0, 2.85f, frame, 0.1f);
 					Front(w, 0, 5.5f, 2.5f, 2.85f - Gap, frame, 0.1f);
@@ -199,7 +199,7 @@ namespace Heliopause.GeometryNodes
 					break;
 				case Part.Balcony:
 				{
-					List<Vector2> slab = new List<Vector2>();
+					List<Vector2> slab = new();
 					for (int i = 0; i <= resolution; i++)
 					{
 						float a = Mathf.PI * i / resolution;
@@ -222,7 +222,7 @@ namespace Heliopause.GeometryNodes
 				{
 					// (a curved canvas from the wall out over the pavement, striped across, its valance hanging at the front: each stripe a thin
 					// solid, its profile drawn over the top, down the valance and back along the underside, a hair apart from the next)
-					List<Vector2> canvasProfile = new List<Vector2>
+					List<Vector2> canvasProfile = new()
 					{
 						new(0, 0), new(0.7f, -0.12f), new(1.3f, -0.36f), new(1.8f, -0.7f), new(1.8f, -0.95f), new(1.77f, -0.95f), new(1.77f, -0.71f), new(1.3f, -0.39f),
 						new(0.7f, -0.15f), new(0, -0.03f),
@@ -300,7 +300,7 @@ namespace Heliopause.GeometryNodes
 					for (int k = 0; k < 3; k++)
 					{
 						float a = (k - 1) * 0.9f;
-						Vector2 on = new Vector2(EndReach * Mathf.Pow(Mathf.Cos(a), 2 / 2.6f), HalfDepth * Mathf.Sign(a) * Mathf.Pow(Mathf.Abs(Mathf.Sin(a)), 2 / 2.6f));
+						Vector2 on = new(EndReach * Mathf.Pow(Mathf.Cos(a), 2 / 2.6f), HalfDepth * Mathf.Sign(a) * Mathf.Pow(Mathf.Abs(Mathf.Sin(a)), 2 / 2.6f));
 						Vector2 out1 = new Vector2(on.x / (EndReach * EndReach), on.y / (HalfDepth * HalfDepth)).normalized;
 						Window(w, on, new Vector2(-out1.y, out1.x), out1);
 					}
@@ -314,11 +314,11 @@ namespace Heliopause.GeometryNodes
 					// of glass a hair proud of it, the back's plain)
 					const float Rise = 2.9f, Front = HalfDepth + 0.3f;
 					const int n = 10;
-					List<Vector2> arch = new List<Vector2>(), glass = new List<Vector2>();
+					List<Vector2> arch = new(), glass = new();
 					for (int i = 0; i <= n; i++)
 					{
 						float a = Mathf.PI * i / n;
-						Vector2 p = new Vector2(-HalfWidth * Mathf.Cos(a), i == 0 || i == n ? 0 : Rise * Mathf.Sin(a));
+						Vector2 p = new(-HalfWidth * Mathf.Cos(a), i == 0 || i == n ? 0 : Rise * Mathf.Sin(a));
 						arch.Add(p);
 						glass.Add(new Vector2(p.x * 0.72f, 0.25f + p.y * 0.72f));
 					}
@@ -357,7 +357,7 @@ namespace Heliopause.GeometryNodes
 						// (one solid along the bay's front or back: the planting over a timber underside a hand's breadth under it, and at the edge
 						// a timber trim standing a little above and well below, so from the street it reads as a deep eave)
 						float zw = HalfDepth, zt = HalfDepth + EaveOut - 0.07f, zf = HalfDepth + EaveOut + 0.07f, drop = 0.6f * (zt - zw) / EaveOut;
-						List<Vector2> eave = new List<Vector2>
+						List<Vector2> eave = new()
 						{
 							new(side * zw, Pitch + 0.15f), new(side * zt, Pitch + 0.15f - drop), new(side * zt, Pitch - 0.4f), new(side * zf, Pitch - 0.4f), new(side * zf, Pitch - 0.85f),
 							new(side * zt, Pitch - 0.85f), new(side * zt, Pitch + 0.03f - drop), new(side * zw, Pitch + 0.03f),
@@ -378,7 +378,7 @@ namespace Heliopause.GeometryNodes
 				case Part.PitchRoof:
 				{
 					// (the turf slopes over a solid gable along the row, their eaves a hand thick, its gable ends earth)
-					List<Vector2> pitch = new List<Vector2>
+					List<Vector2> pitch = new()
 					{
 						new(-HalfDepth, 0), new(HalfDepth, 0), new(HalfDepth, 0.47f), new(HalfDepth + EaveOut, -0.45f), new(HalfDepth + EaveOut, -0.3f), new(0, RoofRise),
 						new(-HalfDepth - EaveOut, -0.3f), new(-HalfDepth - EaveOut, -0.45f), new(-HalfDepth, 0.47f),
@@ -389,8 +389,8 @@ namespace Heliopause.GeometryNodes
 				case Part.HipRoof:
 				{
 					float x0 = -HalfWidth - EaveOut, x1 = HalfWidth + EaveOut, z0 = -HalfDepth - EaveOut, z1 = HalfDepth + EaveOut, rx = HalfWidth - HalfDepth;
-					Vector3 a = new Vector3(x0, -0.3f, z0), b = new Vector3(x1, -0.3f, z0), c = new Vector3(x1, -0.3f, z1), d = new Vector3(x0, -0.3f, z1);
-					Vector3 r0 = new Vector3(-rx, RoofRise, 0), r1 = new Vector3(rx, RoofRise, 0);
+					Vector3 a = new(x0, -0.3f, z0), b = new(x1, -0.3f, z0), c = new(x1, -0.3f, z1), d = new(x0, -0.3f, z1);
+					Vector3 r0 = new(-rx, RoofRise, 0), r1 = new(rx, RoofRise, 0);
 					w.Face(new[] { a, b, r1, r0 }, new Vector3(0, 1, -1), TowerParts.Moss, TowerParts.Planting);
 					w.Face(new[] { c, d, r0, r1 }, new Vector3(0, 1, 1), TowerParts.Moss, TowerParts.Planting);
 					w.Face(new[] { d, a, r0 }, new Vector3(-1, 1, 0), TowerParts.Moss, TowerParts.Planting);
@@ -421,7 +421,7 @@ namespace Heliopause.GeometryNodes
 			{
 				return BuildingOps.Inset(outline, -by);
 			}
-			List<Vector2> rim = new List<Vector2>();
+			List<Vector2> rim = new();
 			foreach (Vector2 p in outline)
 			{
 				rim.Add(new Vector2(p.x, p.y + Mathf.Sign(p.y) * by));
@@ -448,7 +448,7 @@ namespace Heliopause.GeometryNodes
 			else
 			{
 				// (the parapet's section across the bay, pulled along it)
-				List<Vector2> section = new List<Vector2>
+				List<Vector2> section = new()
 				{
 					new(-HalfDepth, 0), new(HalfDepth, 0), new(HalfDepth, 0.45f), new(HalfDepth - 0.12f, 0.66f), new(HalfDepth - 0.32f, 0.72f), new(HalfDepth - 0.32f, 0.5f),
 					new(-HalfDepth + 0.32f, 0.5f), new(-HalfDepth + 0.32f, 0.72f), new(-HalfDepth + 0.12f, 0.66f), new(-HalfDepth, 0.45f),
@@ -464,7 +464,7 @@ namespace Heliopause.GeometryNodes
 			}
 			for (int k = 0; k < 5; k++)
 			{
-				Vector2 at = new Vector2(Mathf.Lerp(low.x + 0.6f, high.x - 0.6f, (k + 0.5f) / 5), Mathf.Lerp(low.y + 0.5f, high.y - 0.5f, k % 2 == 0 ? 0.3f : 0.7f));
+				Vector2 at = new(Mathf.Lerp(low.x + 0.6f, high.x - 0.6f, (k + 0.5f) / 5), Mathf.Lerp(low.y + 0.5f, high.y - 0.5f, k % 2 == 0 ? 0.3f : 0.7f));
 				float s = 0.3f + 0.08f * (k % 3);
 				w.Box(at, Vector2.right, Vector2.up, 2 * s, 2 * s, 0.5f, 0.5f + 1.6f * s, s, TowerParts.Moss, TowerParts.Planting);
 			}
@@ -515,7 +515,7 @@ namespace Heliopause.GeometryNodes
 		/// A simple polygon's triangles by ear clipping, as indices into its points
 		private static List<int[]> Triangulate(List<Vector2> p, bool counterClockwise)
 		{
-			List<int> rest = new List<int>();
+			List<int> rest = new();
 			for (int i = 0; i < p.Count; i++)
 			{
 				rest.Add(i);
@@ -524,7 +524,7 @@ namespace Heliopause.GeometryNodes
 			{
 				rest.Reverse();
 			}
-			List<int[]> triangles = new List<int[]>();
+			List<int[]> triangles = new();
 			while (rest.Count > 3)
 			{
 				bool cut = false;

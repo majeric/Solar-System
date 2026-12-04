@@ -151,8 +151,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef frame = Frame(b);
 			GraphBuilder.NodeRef w = Maths(b, "Subtract", frame, "Width", 3f);
 			GraphBuilder.NodeRef below = default, foundation = default, first = default;
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
-			List<GraphBuilder.NodeRef> gardens = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
+			List<GraphBuilder.NodeRef> gardens = new();
 			for (int i = 0; i < 3; i++)
 			{
 				GraphBuilder.NodeRef depth = Maths(b, "Subtract", frame, "Depth", 3f + 2 * i);

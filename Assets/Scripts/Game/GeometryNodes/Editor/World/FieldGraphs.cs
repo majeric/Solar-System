@@ -26,7 +26,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				EnsureFolder(CropGraphs.Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Field Greenhouse"] = Make(CropGraphs.Folder, "Field Greenhouse", FieldGreenhouse, save),
 				["Farm Block"] = Make(CropGraphs.Folder, "Farm Block", FarmBlock, save),

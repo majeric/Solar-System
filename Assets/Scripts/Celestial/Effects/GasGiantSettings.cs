@@ -248,7 +248,7 @@ public class GasGiantSettings : ScriptableObject
 		CreateFlowTexture(ref flowB, RenderTextureFormat.ARGBHalf, "Gas Flow Origin");
 
 		Vortex[] vortices = MakeVortices();
-		ComputeBuffer buffer = new ComputeBuffer(Mathf.Max(1, vortices.Length), sizeof(float) * 6);
+		ComputeBuffer buffer = new(Mathf.Max(1, vortices.Length), sizeof(float) * 6);
 		buffer.SetData(vortices.Length > 0 ? vortices : new Vortex[1]);
 
 		int steps = Mathf.Max(1, flowSteps);
@@ -299,7 +299,7 @@ public class GasGiantSettings : ScriptableObject
 	// Storms scattered through the bands, spinning with the shear between the jets around them
 	private Vortex[] MakeVortices()
 	{
-		Random random = new Random(flowSeed);
+		Random random = new(flowSeed);
 		int count = vortexCount + (greatSpot ? 1 : 0);
 		Vortex[] result = new Vortex[count];
 		for (int k = 0; k < count; k++)

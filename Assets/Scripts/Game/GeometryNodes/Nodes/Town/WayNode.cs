@@ -76,17 +76,17 @@ namespace Heliopause.GeometryNodes
 			Color deckColour = ctx.Color("Deck Color");
 			Color railColour = ctx.Color("Railing Color");
 			Color structure = ctx.Color("Structure Color");
-			GroundSampler ground = new GroundSampler(ctx);
-			List<IColliderData> colliders = new List<IColliderData>();
+			GroundSampler ground = new(ctx);
+			List<IColliderData> colliders = new();
 			bool withColliders = ctx.Bool("Colliders");
 
-			List<Line> lines = new List<Line>();
+			List<Line> lines = new();
 			CurveData curves = ctx.GeometryRead("Curve").Curves;
 			if (curves != null)
 			{
 				for (int s = 0; s < curves.SplineCount; s++)
 				{
-					List<Vector3> pts = new List<Vector3>();
+					List<Vector3> pts = new();
 					for (int i = 0; i < curves.SplineSize[s]; i++)
 					{
 						Vector3 p = curves.Point(s, i);
@@ -111,18 +111,18 @@ namespace Heliopause.GeometryNodes
 
 			// A writer per way for decks and walking spaces: the Boolean takes touching solids for one part, and two
 			// ways resampled onto a shared point would not be unioned
-			List<PrismWriter> decks = new List<PrismWriter>();
-			List<PrismWriter> cutters = new List<PrismWriter>();
-			PrismWriter rails = new PrismWriter();
-			PrismWriter piers = new PrismWriter();
+			List<PrismWriter> decks = new();
+			List<PrismWriter> cutters = new();
+			PrismWriter rails = new();
+			PrismWriter piers = new();
 			// The railings near an opening are swept apart from the rest and only they go through the Boolean: cut out
 			// of a long way's whole railing, the sloped faces fragmented (a 48-point skywalk took 50 s)
 			List<MeshData> openings = raised ? OpeningCutters(ctx, half, railHeight) : new List<MeshData>();
 			List<Bounds> openingBounds = openings.ConvertAll(MeshBounds);
-			PrismWriter nearRails = new PrismWriter();
+			PrismWriter nearRails = new();
 			foreach (Line line in lines)
 			{
-				PrismWriter deckWriter = new PrismWriter();
+				PrismWriter deckWriter = new();
 				decks.Add(deckWriter);
 				if (!raised)
 				{
@@ -153,7 +153,7 @@ namespace Heliopause.GeometryNodes
 				}
 
 				// The walking space, for opening other ways' railings where it crosses them
-				PrismWriter cutter = new PrismWriter();
+				PrismWriter cutter = new();
 				cutters.Add(cutter);
 				Sweep(cutter, line, Rect(-half + 0.1f, half - 0.1f, -0.1f, railHeight + 1), Deck, Color.white, true);
 				Landings(deckWriter, line, lines, half, height, depth, ctx.Float("Landing Angle"), union, deckColour, structure, withColliders ? colliders : null);
@@ -164,7 +164,7 @@ namespace Heliopause.GeometryNodes
 				Piers(piers, line, height, depth, ctx, ground, structure);
 			}
 
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			foreach (PrismWriter d in decks)
 			{
 				MeshData part = d.Finish(null);
@@ -209,7 +209,7 @@ namespace Heliopause.GeometryNodes
 			mesh.Append(railMesh);
 			mesh.Append(nearMesh);
 			mesh.Append(piers.Finish(null));
-			Geometry result = new Geometry { Mesh = mesh };
+			Geometry result = new() { Mesh = mesh };
 			result.Colliders.AddRange(colliders);
 			ctx.Set("Mesh", result);
 		}
@@ -220,7 +220,7 @@ namespace Heliopause.GeometryNodes
 		/// heights, run on half a metre past both ends so it passes right through the glass
 		private static List<MeshData> OpeningCutters(NodeContext ctx, float half, float railHeight)
 		{
-			List<MeshData> cutters = new List<MeshData>();
+			List<MeshData> cutters = new();
 			CurveData openings = ctx.GeometryRead("Openings").Curves;
 			if (openings == null)
 			{
@@ -230,7 +230,7 @@ namespace Heliopause.GeometryNodes
 			float openHalf = width > 0 ? width / 2 : half + 0.2f;
 			for (int s = 0; s < openings.SplineCount; s++)
 			{
-				List<Vector3> pts = new List<Vector3>();
+				List<Vector3> pts = new();
 				for (int i = 0; i < openings.SplineSize[s]; i++)
 				{
 					Vector3 p = openings.Point(s, i);
@@ -249,7 +249,7 @@ namespace Heliopause.GeometryNodes
 				pts[0] += new Vector3(first.x, 0, first.y);
 				pts[pts.Count - 1] += new Vector3(last.x, 0, last.y);
 				Line line = Frame(pts, false);
-				PrismWriter cutter = new PrismWriter();
+				PrismWriter cutter = new();
 				Sweep(cutter, line, Rect(-openHalf, openHalf, -0.1f, railHeight + 1), (k, _) => line.Points[k].y, Color.white, true);
 				MeshData solid = cutter.Finish(null);
 				if (solid.FaceCount > 0)
@@ -263,7 +263,7 @@ namespace Heliopause.GeometryNodes
 
 		private static Bounds MeshBounds(MeshData m)
 		{
-			Bounds b = new Bounds(m.Positions[0], Vector3.zero);
+			Bounds b = new(m.Positions[0], Vector3.zero);
 			foreach (Vector3 p in m.Positions)
 			{
 				b.Encapsulate(p);
@@ -285,7 +285,7 @@ namespace Heliopause.GeometryNodes
 				Vector3 a = line.Points[k];
 				Vector3 b = line.Points[(k + 1) % n];
 				float reach = half * Mathf.Max(line.Scale[k], line.Scale[(k + 1) % n]) + 0.5f;
-				Bounds box = new Bounds();
+				Bounds box = new();
 				box.SetMinMax(new Vector3(Mathf.Min(a.x, b.x) - reach, Mathf.Min(a.y, b.y) + height - 1, Mathf.Min(a.z, b.z) - reach),
 					new Vector3(Mathf.Max(a.x, b.x) + reach, Mathf.Max(a.y, b.y) + height + top + 1, Mathf.Max(a.z, b.z) + reach));
 				foreach (Bounds o in openings)
@@ -306,7 +306,7 @@ namespace Heliopause.GeometryNodes
 		/// line's mitres, so the runs meet exactly); the whole line when they are all alike
 		private static List<(Line Run, bool Near)> Runs(Line line, bool[] near)
 		{
-			List<(Line, bool)> runs = new List<(Line, bool)>();
+			List<(Line, bool)> runs = new();
 			int segments = near.Length;
 			int start = 0;
 			if (line.Loop)
@@ -345,7 +345,7 @@ namespace Heliopause.GeometryNodes
 					b++;
 				}
 				int count = b - a + 2;
-				Line run = new Line { Points = new List<Vector3>(count), Loop = false, Right = new Vector2[count], Scale = new float[count] };
+				Line run = new() { Points = new List<Vector3>(count), Loop = false, Right = new Vector2[count], Scale = new float[count] };
 				for (int i = 0; i < count; i++)
 				{
 					int k = (start + a + i) % n;
@@ -370,7 +370,7 @@ namespace Heliopause.GeometryNodes
 		/// Points every step or so along the line (straight segments kept straight), so a ground deck follows the ground
 		private static List<Vector3> Resample(List<Vector3> pts, bool loop, float step)
 		{
-			List<Vector3> result = new List<Vector3>();
+			List<Vector3> result = new();
 			int n = loop ? pts.Count : pts.Count - 1;
 			for (int k = 0; k < n; k++)
 			{
@@ -394,7 +394,7 @@ namespace Heliopause.GeometryNodes
 		private static Line Frame(List<Vector3> pts, bool loop)
 		{
 			int n = pts.Count;
-			Line line = new Line { Points = pts, Loop = loop, Right = new Vector2[n], Scale = new float[n] };
+			Line line = new() { Points = pts, Loop = loop, Right = new Vector2[n], Scale = new float[n] };
 			for (int k = 0; k < n; k++)
 			{
 				Vector3 prev = loop ? pts[(k - 1 + n) % n] : pts[Mathf.Max(0, k - 1)];
@@ -418,7 +418,7 @@ namespace Heliopause.GeometryNodes
 		/// A symmetric profile from its right half (bottom middle round to top middle, counter-clockwise)
 		private static Vector2[] Mirror(Vector2[] right)
 		{
-			List<Vector2> list = new List<Vector2>(right);
+			List<Vector2> list = new(right);
 			for (int i = right.Length - 2; i >= 1; i--)
 			{
 				list.Add(new Vector2(-right[i].x, right[i].y));
@@ -476,7 +476,7 @@ namespace Heliopause.GeometryNodes
 			int n = line.Points.Count;
 			Vector2 end = Plan(line.Points[k]);
 			Vector2 outward = k == 0 ? Plan(line.Points[0] - line.Points[1]).normalized : Plan(line.Points[n - 1] - line.Points[n - 2]).normalized;
-			Vector2 side = new Vector2(outward.y, -outward.x);
+			Vector2 side = new(outward.y, -outward.x);
 			Vector2 Dir(float angle) => side * Mathf.Cos(angle) + outward * Mathf.Sin(angle);
 			Vector3 At(int i, float angle)
 			{
@@ -639,7 +639,7 @@ namespace Heliopause.GeometryNodes
 						}
 						Vector2 side = new Vector2(dir.y, -dir.x) * size / 2;
 						Vector2 along = dir * size / 2;
-						List<Vector2> square = new List<Vector2> { p + along + side, p + along - side, p - along - side, p - along + side };
+						List<Vector2> square = new() { p + along + side, p + along - side, p - along - side, p - along + side };
 						if (BuildingOps.SignedArea(square) < 0)
 						{
 							square.Reverse();

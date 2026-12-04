@@ -42,7 +42,7 @@ public class ModelReviewState
 	public float plotWidth = 40, plotDepth = 24;
 	public bool pad;
 	/// The model's properties given a value other than its author's (ModelReviewBuild); the rest keep their own
-	public List<ModelReviewInput> inputs = new List<ModelReviewInput>();
+	public List<ModelReviewInput> inputs = new();
 }
 
 /// A value given to one of a model's properties, as words: "3.5", "4", "true", "#rrggbbaa", "x,y,z"
@@ -75,14 +75,14 @@ public class ModelReviewComment
 	/// What the comment was made on: whether the terrain's settings were kept with it (comments from before they were
 	/// kept have none), the settings, and a copy of the model's document as it then was, under ModelReview/snapshots
 	public bool kept;
-	public ModelReviewState state = new ModelReviewState();
+	public ModelReviewState state = new();
 	public string snapshot = "";
 }
 
 [Serializable]
 public class ModelReviewComments
 {
-	public List<ModelReviewComment> comments = new List<ModelReviewComment>();
+	public List<ModelReviewComment> comments = new();
 }
 
 /// The Model Review's sample terrain: a square patch of ground from a few numbers, to see how a model sits on ground
@@ -112,7 +112,7 @@ public static class ModelReviewTerrain
 	public static readonly string[] Shapes = Enum.GetNames(typeof(Shape));
 	public static readonly string[] Sits = Enum.GetNames(typeof(Sit));
 	private const int Cells = 80;
-	private static readonly Color Grass = new Color(0.33f, 0.5f, 0.24f), Earth = new Color(0.45f, 0.38f, 0.27f);
+	private static readonly Color Grass = new(0.33f, 0.5f, 0.24f), Earth = new(0.45f, 0.38f, 0.27f);
 
 	/// How far past the plot's corners a pad stays level (m), and how far its bank runs out to the land after that
 	private const float PadMargin = 1, PadBank = 8;
@@ -170,7 +170,7 @@ public static class ModelReviewTerrain
 	public static List<Vector3> Plot(ModelReviewState state)
 	{
 		float w = Mathf.Max(2, state.plotWidth) / 2, d = Mathf.Max(2, state.plotDepth) / 2;
-		return new List<Vector3> { new Vector3(-w, 0, -d), new Vector3(w, 0, -d), new Vector3(w, 0, d), new Vector3(-w, 0, d) };
+		return new List<Vector3> { new(-w, 0, -d), new(w, 0, -d), new(w, 0, d), new(-w, 0, d) };
 	}
 
 	/// The shape's own height, before any pad
@@ -264,7 +264,7 @@ public static class ModelReviewTerrain
 		int steps = Mathf.Clamp(Mathf.CeilToInt(length / 2), 2, 120);
 		float turn = state.curveBend * Mathf.Deg2Rad;
 		float middle = state.terrain ? Under(state, 0, 0) : 0;
-		List<Vector3> points = new List<Vector3>();
+		List<Vector3> points = new();
 		for (int i = 0; i <= steps; i++)
 		{
 			float along = (i / (float)steps - 0.5f) * length;
@@ -298,11 +298,11 @@ public static class ModelReviewTerrain
 			}
 		}
 
-		Vector3 At(int i, int j) => new Vector3(i * cell - half, heights[i, j], j * cell - half);
-		List<Vector3> positions = new List<Vector3>(Cells * Cells * 6);
-		List<Vector3> normals = new List<Vector3>(Cells * Cells * 6);
-		List<Color> colours = new List<Color>(Cells * Cells * 6);
-		List<int> triangles = new List<int>(Cells * Cells * 6);
+		Vector3 At(int i, int j) => new(i * cell - half, heights[i, j], j * cell - half);
+		List<Vector3> positions = new(Cells * Cells * 6);
+		List<Vector3> normals = new(Cells * Cells * 6);
+		List<Color> colours = new(Cells * Cells * 6);
+		List<int> triangles = new(Cells * Cells * 6);
 		void Face(Vector3 a, Vector3 b, Vector3 c)
 		{
 			Vector3 normal = Vector3.Cross(b - a, c - a).normalized;

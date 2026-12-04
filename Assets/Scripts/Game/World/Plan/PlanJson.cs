@@ -12,7 +12,7 @@ namespace World
 	{
 		public static string Write(object value)
 		{
-			StringBuilder sb = new StringBuilder(1 << 22);
+			StringBuilder sb = new(1 << 22);
 			Value(sb, value, 0);
 			return sb.ToString();
 		}

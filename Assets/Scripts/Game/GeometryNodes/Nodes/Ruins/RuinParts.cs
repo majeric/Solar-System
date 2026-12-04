@@ -34,7 +34,7 @@ namespace Heliopause.GeometryNodes
 			Color stone, float r, Color? cap = null)
 		{
 			Vector2 dir = (p1 - p0).normalized;
-			Vector2 n = new Vector2(dir.y, -dir.x);
+			Vector2 n = new(dir.y, -dir.x);
 			if (Vector2.Dot(n, outward) < 0)
 			{
 				n = -n;
@@ -55,8 +55,8 @@ namespace Heliopause.GeometryNodes
 		public static void PieceCollider(RuinWriter w, string name, Vector2 p0, Vector2 p1, float thick, float foot, float top)
 		{
 			Vector2 dir = (p1 - p0).normalized;
-			Vector3 right = new Vector3(dir.x, 0, dir.y);
-			Vector3 centre = new Vector3((p0.x + p1.x) / 2, (foot + top) / 2, (p0.y + p1.y) / 2);
+			Vector3 right = new(dir.x, 0, dir.y);
+			Vector3 centre = new((p0.x + p1.x) / 2, (foot + top) / 2, (p0.y + p1.y) / 2);
 			w.Collide(name, centre, right, Vector3.up, new Vector3((p1 - p0).magnitude / 2 + 0.02f, (top - foot) / 2, thick / 2));
 		}
 
@@ -82,7 +82,7 @@ namespace Heliopause.GeometryNodes
 		public static int Flight(RuinWriter w, string name, Vector3 a, Vector3 b, float width, float tread, System.Func<float, float, float> ground,
 			Color stone, Color cap, bool flatTop = true)
 		{
-			Vector3 flat = new Vector3(b.x - a.x, 0, b.z - a.z);
+			Vector3 flat = new(b.x - a.x, 0, b.z - a.z);
 			float run = flat.magnitude;
 			if (run < 0.1f)
 			{
@@ -112,7 +112,7 @@ namespace Heliopause.GeometryNodes
 			// astronaut) under the steps to b less half a tread, then flat for the last half tread onto a floor; or, for
 			// flights chained one after another (flatTop false), straight to b, as the little flat box's edge between two
 			// slopes caught the astronaut too
-			Vector3 end = new Vector3(b.x, b.y, b.z);
+			Vector3 end = new(b.x, b.y, b.z);
 			Vector3 last = flatTop ? end - along * (t / 2) : end;
 			Slope(w, name, a, last, width);
 			if (flatTop)

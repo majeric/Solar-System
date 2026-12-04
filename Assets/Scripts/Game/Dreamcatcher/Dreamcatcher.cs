@@ -345,7 +345,7 @@ public partial class Dreamcatcher : MonoBehaviour, IDockStation
 
 		private Material Make(Color colour, float gloss, Color? glow = null)
 		{
-			Material m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
+			Material m = new(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
 			UrpMaterials.SetSmoothness(m, gloss);
 			if (glow.HasValue)
 			{

@@ -14,9 +14,9 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// The most conflicts drawn at once, so a report of thousands doesn't stall the Scene View
 		private const int MostDrawn = 3000;
 
-		private static readonly Color Fill = new Color(1f, 0.1f, 0.1f, 0.35f);
-		private static readonly Color Outline = new Color(1f, 0.15f, 0.15f, 0.9f);
-		private static readonly Color Chosen = new Color(1f, 0.9f, 0.1f, 0.9f);
+		private static readonly Color Fill = new(1f, 0.1f, 0.1f, 0.35f);
+		private static readonly Color Outline = new(1f, 0.15f, 0.15f, 0.9f);
+		private static readonly Color Chosen = new(1f, 0.9f, 0.1f, 0.9f);
 		private static readonly Vector3[] Corners = new Vector3[3];
 		private static readonly Vector3[] Loop = new Vector3[4];
 
@@ -72,7 +72,7 @@ namespace Heliopause.MeshAnalysis.Editor
 			}
 
 			ZFightingConflict c = report.Conflicts[conflict];
-			Bounds bounds = new Bounds(ToVector(c.Position), Vector3.zero);
+			Bounds bounds = new(ToVector(c.Position), Vector3.zero);
 			for (int k = 0; k < 3; k++)
 			{
 				bounds.Encapsulate(ToVector(set.Corner(c.TriangleA, k)));
@@ -92,7 +92,7 @@ namespace Heliopause.MeshAnalysis.Editor
 				return;
 			}
 
-			Bounds bounds = new Bounds(ToVector((min + max) * 0.5), ToVector(max - min));
+			Bounds bounds = new(ToVector((min + max) * 0.5), ToVector(max - min));
 			bounds.Expand(1f);
 			view.Frame(bounds, false);
 		}
@@ -175,6 +175,6 @@ namespace Heliopause.MeshAnalysis.Editor
 			Handles.DrawAAPolyLine(chosen ? 4f : 2f, Loop);
 		}
 
-		public static Vector3 ToVector(Double3 p) => new Vector3((float)p.X, (float)p.Y, (float)p.Z);
+		public static Vector3 ToVector(Double3 p) => new((float)p.X, (float)p.Y, (float)p.Z);
 	}
 }

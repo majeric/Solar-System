@@ -23,7 +23,7 @@ public class UrpLook : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("URP Look");
+		GameObject go = new("URP Look");
 		DontDestroyOnLoad(go);
 		_instance = go.AddComponent<UrpLook>();
 	}

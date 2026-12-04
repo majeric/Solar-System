@@ -31,14 +31,14 @@ public static class HandPoses
 		public float[] Thumb;
 	}
 
-	private static readonly Pose Relaxed = new Pose
+	private static readonly Pose Relaxed = new()
 	{
 		Bends = new float[,] { { 15, 20, 10 }, { 22, 27, 14 }, { 27, 32, 16 }, { 32, 36, 18 } },
 		Spread = new[] { -0.39f, -0.5f, -0.43f, -0.53f },
 		Thumb = new[] { -1.7f, -0.45f, 0.4f, 0.3f },
 	};
 
-	private static readonly Pose LooseFist = new Pose
+	private static readonly Pose LooseFist = new()
 	{
 		Bends = new float[,] { { 45, 55, 30 }, { 50, 60, 35 }, { 55, 62, 38 }, { 60, 65, 40 } },
 		Spread = new[] { -0.36f, -0.41f, -0.21f, -0.6f },
@@ -49,13 +49,13 @@ public static class HandPoses
 	/// one already there). Run it when not playing
 	public static string Build()
 	{
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		AnimationClip relaxed = WriteClip("Hands Relaxed", Relaxed, log);
 		AnimationClip fist = WriteClip("Hands Loose Fist", LooseFist, log);
 		AvatarMask mask = WriteMask(log);
 
 		AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(Controller);
-		List<AnimatorControllerLayer> layers = new List<AnimatorControllerLayer>(controller.layers);
+		List<AnimatorControllerLayer> layers = new(controller.layers);
 		layers.RemoveAll(l => l.name == LayerName);
 		foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(Controller))
 		{
@@ -64,7 +64,7 @@ public static class HandPoses
 				Object.DestroyImmediate(t, true);
 			}
 		}
-		AnimatorControllerLayer hands = new AnimatorControllerLayer
+		AnimatorControllerLayer hands = new()
 		{
 			name = LayerName,
 			defaultWeight = 1,
@@ -82,7 +82,7 @@ public static class HandPoses
 			if (state.motion is BlendTree tree)
 			{
 				// The locomotion blend: the same thresholds, relaxed hands while idle or walking, a loose fist when running
-				BlendTree handsTree = new BlendTree
+				BlendTree handsTree = new()
 				{
 					name = "Hands Locomotion",
 					blendType = tree.blendType,

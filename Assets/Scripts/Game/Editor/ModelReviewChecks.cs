@@ -34,7 +34,7 @@ public static class ModelReviewChecks
 	public static string StartAudit()
 	{
 		Directory.CreateDirectory(AuditFolder);
-		List<string> documents = new List<string>(Directory.GetFiles(Ada3DBake.ModelsFolder, "*.ada3d", SearchOption.AllDirectories));
+		List<string> documents = new(Directory.GetFiles(Ada3DBake.ModelsFolder, "*.ada3d", SearchOption.AllDirectories));
 		documents.Sort(StringComparer.OrdinalIgnoreCase);
 		auditWaiting = new Queue<string>(documents);
 		auditTotal = documents.Count;
@@ -154,7 +154,7 @@ public static class ModelReviewChecks
 		}
 
 		ok = gap <= GapAllowed;
-		StringBuilder text = new StringBuilder($"Ground ({on}): ");
+		StringBuilder text = new($"Ground ({on}): ");
 		text.Append(ok
 			? $"ok, the base is in the ground all round, {-gap:0.##} m deep at the least"
 			: $"FAILS, the base hangs {gap:0.##} m above the ground at ({gapAt.x:0.#}, {gapAt.z:0.#})");
@@ -177,10 +177,10 @@ public static class ModelReviewChecks
 	public static string Parts(ModelReviewState state, float sit, List<(Vector3[] Points, Vector4[] Marks)> models, out bool ok)
 	{
 		float GroundAt(float x, float z) => state.terrain ? ModelReviewTerrain.Under(state, x, z) : 0;
-		Dictionary<(int, int), float> feet = new Dictionary<(int, int), float>();
+		Dictionary<(int, int), float> feet = new();
 		// A draped part may stand up from the ground it follows (a ruin's wall, a kerb): it is its foot that must be on
 		// the ground, so the lowest draped vertex over each half-metre square is what is measured
-		Dictionary<(int, int), float> drapedFeet = new Dictionary<(int, int), float>();
+		Dictionary<(int, int), float> drapedFeet = new();
 		float above = float.MinValue, below = float.MaxValue;
 		int draped = 0;
 		foreach ((Vector3[] points, Vector4[] marks) in models)
@@ -210,7 +210,7 @@ public static class ModelReviewChecks
 			return "";
 		}
 
-		List<string> said = new List<string>();
+		List<string> said = new();
 		if (feet.Count > 0)
 		{
 			float highest = float.MinValue, deepest = float.MaxValue;
@@ -335,7 +335,7 @@ public static class ModelReviewChecks
 	private static string Composed(ModelReviewState state)
 	{
 		List<ModelReviewBuild.Piece> pieces = ModelReviewBuild.Compose(state, out string problems);
-		StringBuilder report = new StringBuilder(state.model);
+		StringBuilder report = new(state.model);
 		foreach (ModelReviewBuild.Input input in ModelReviewBuild.ComposedInputs())
 		{
 			ModelReviewInput set = state.inputs.Find(g => g.name == input.Name);
@@ -353,8 +353,8 @@ public static class ModelReviewChecks
 		}
 
 		// Stood twice: the building's height comes from its footprint, and its footprint from its pieces as first placed
-		List<(ModelReviewBuild.Piece, Vector3[])> placed = new List<(ModelReviewBuild.Piece, Vector3[])>();
-		List<(Vector3[], int[])> all = new List<(Vector3[], int[])>();
+		List<(ModelReviewBuild.Piece, Vector3[])> placed = new();
+		List<(Vector3[], int[])> all = new();
 		Read(pieces, placed, all, out Bounds bounds);
 		float sit = ModelReviewTerrain.SitHeight(state, bounds, false);
 		ModelReviewBuild.Stand(pieces, state, sit - state.lift);
@@ -372,7 +372,7 @@ public static class ModelReviewChecks
 		// The lowest the model comes to the ground in each metre square, read along every edge of it a step at a time:
 		// its vertices alone are metres apart along a wall, and would leave squares holding nothing but its top
 		const float Step = 0.25f;
-		Dictionary<(int, int), (float Gap, Vector3 At)> lowestIn = new Dictionary<(int, int), (float, Vector3)>();
+		Dictionary<(int, int), (float Gap, Vector3 At)> lowestIn = new();
 		foreach ((Vector3[] points, int[] triangles) in models)
 		{
 			for (int t = 0; t + 2 < triangles.Length; t += 3)
@@ -397,7 +397,7 @@ public static class ModelReviewChecks
 
 		// A square is judged with its neighbours: a wall swept up a slope leans, and its top overhangs its foot by less
 		// than a square. So a gap under a metre or two wide is not seen here
-		Dictionary<(int, int), (float Gap, Vector3 At)> squares = new Dictionary<(int, int), (float, Vector3)>();
+		Dictionary<(int, int), (float Gap, Vector3 At)> squares = new();
 		foreach (KeyValuePair<(int, int), (float Gap, Vector3 At)> square in lowestIn)
 		{
 			float gap = square.Value.Gap;
@@ -464,11 +464,11 @@ public static class ModelReviewChecks
 			return $"no document at {path}";
 		}
 
-		List<Mesh> meshes = new List<Mesh>();
+		List<Mesh> meshes = new();
 		try
 		{
 			ModelReviewBuild.Result result = ModelReviewBuild.Build(path, state);
-			StringBuilder report = new StringBuilder(state.model);
+			StringBuilder report = new(state.model);
 			foreach (ModelReviewBuild.Input input in result.Inputs)
 			{
 				ModelReviewInput set = state.inputs.Find(g => g.name == input.Name);
@@ -496,13 +496,13 @@ public static class ModelReviewChecks
 				return report.Append("\nnothing built, nothing checked").ToString();
 			}
 
-			List<(Vector3[] Points, int[] Triangles)> points = new List<(Vector3[], int[])>();
+			List<(Vector3[] Points, int[] Triangles)> points = new();
 			Bounds bounds = result.Built[0].Baked.Bounds;
 			foreach ((string name, Ada3DBake.Baked baked) in result.Built)
 			{
 				bounds.Encapsulate(baked.Bounds);
 				meshes.Add(baked.ToMesh(name));
-				List<int> triangles = new List<int>();
+				List<int> triangles = new();
 				foreach (List<int> submesh in baked.Submeshes)
 				{
 					triangles.AddRange(submesh);
@@ -513,7 +513,7 @@ public static class ModelReviewChecks
 
 			// Its ground parts fitted to the terrain, as the window shows them
 			float stands = ModelReviewTerrain.SitHeight(state, bounds, result.FollowsCurve) - state.lift;
-			List<(Vector3[] Points, Vector4[] Marks)> marked = new List<(Vector3[], Vector4[])>();
+			List<(Vector3[] Points, Vector4[] Marks)> marked = new();
 			for (int i = 0; i < points.Count; i++)
 			{
 				Ada3DBake.Baked baked = result.Built[i].Baked;

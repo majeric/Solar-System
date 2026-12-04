@@ -53,9 +53,9 @@ namespace Heliopause.GeometryNodes
 			float hw = Mathf.Max(3, ctx.Float("Width")) / 2;
 			float radius = ctx.Float("Planet Radius");
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
-			PointCloud rubble = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			RuinWriter w = new(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
+			PointCloud rubble = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 31);
 			bool Chance(float p) => R(0, 1) < p;
@@ -103,8 +103,8 @@ namespace Heliopause.GeometryNodes
 					float outward = i == 0 ? -1 : 1;
 					float near = x - outward * pierW / 2, far = x + outward * 9;
 					float low = Mathf.Min(Lowest(x + outward * 4.5f, 0, 5, across), foot[i]) - Sink;
-					Vector3 min = new Vector3(Mathf.Min(near, far), low, -across);
-					Vector3 max = new Vector3(Mathf.Max(near, far), top, across);
+					Vector3 min = new(Mathf.Min(near, far), low, -across);
+					Vector3 max = new(Mathf.Max(near, far), top, across);
 					w.Block(min, max, stone, stone);
 					w.Collide($"Abutment {(i == 0 ? 1 : 2)}", min, max);
 					continue;
@@ -203,7 +203,7 @@ namespace Heliopause.GeometryNodes
 						}
 						float h = R(0.25f, 1.05f);
 						Color top = Chance(0.6f) ? Color.Lerp(stone, RuinWriter.Weathering, R(0.2f, 0.45f)) : Color.Lerp(stone, RuinWallNode.Lichen, 0.4f);
-						Vector3 min = new Vector3(p0 + 0.04f, deckY - 0.05f, z - 0.22f), max = new Vector3(p1 - 0.04f, deckY + h, z + 0.22f);
+						Vector3 min = new(p0 + 0.04f, deckY - 0.05f, z - 0.22f), max = new(p1 - 0.04f, deckY + h, z + 0.22f);
 						w.Block(min, max, RuinWriter.Shade(stone, R(0.92f, 1.04f)), top);
 						if (h > 0.45f)
 						{
@@ -277,9 +277,9 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < chunks; k++)
 			{
 				float x = cx + R(-s * 0.35f, s * 0.35f), z = R(-hw * 0.6f, hw * 0.6f);
-				Vector3 half = new Vector3(R(1.5f, 3.2f), R(0.5f, 1.0f), R(1.2f, hw * 0.9f));
+				Vector3 half = new(R(1.5f, 3.2f), R(0.5f, 1.0f), R(1.2f, hw * 0.9f));
 				RuinWriter.Tipped(R(-35, 35), R(-25, 25), R(-18, 18), out Vector3 right, out Vector3 up);
-				Vector3 centre = new Vector3(x, ground(x, z) + half.y * 0.35f, z);
+				Vector3 centre = new(x, ground(x, z) + half.y * 0.35f, z);
 				Color top = Color.Lerp(stone, RuinWriter.Weathering, R(0.3f, 0.6f));
 				w.Box(centre, right, up, half, RuinWriter.Shade(stone, R(0.85f, 1.0f)), top);
 				w.Collide($"Fallen piece {k + 1}", centre, right, up, half);

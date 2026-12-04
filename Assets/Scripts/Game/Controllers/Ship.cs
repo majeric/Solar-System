@@ -77,7 +77,7 @@ public class Ship : GravityObject
 	public float rollSpeed = 30;
 	public float rotSmoothSpeed = 10;
 
-	[Header("Cruise drive")] public KeyCode cruiseKey = KeyCode.C;
+	[Header("Cruise drive")]
 	[Tooltip("Thrust multiplier in deep space")] public float cruiseMaxMultiplier = 100;
 	[Tooltip("Distance from the nearest surface over which the boost ramps up (1x at the surface)")]
 	public float cruiseRampDistance = 5000;
@@ -187,15 +187,6 @@ public class Ship : GravityObject
 	private bool _aftView;
 	private Transform _aftViewPoint;
 
-	private readonly KeyCode _ascendKey = KeyCode.Space;
-	private readonly KeyCode _descendKey = KeyCode.LeftShift;
-	private readonly KeyCode _rollCounterKey = KeyCode.Q;
-	private readonly KeyCode _rollClockwiseKey = KeyCode.E;
-	private readonly KeyCode _forwardKey = KeyCode.W;
-	private readonly KeyCode _backwardKey = KeyCode.S;
-	private readonly KeyCode _leftKey = KeyCode.A;
-	private readonly KeyCode _rightKey = KeyCode.D;
-
 	private void Awake()
 	{
 		GameWorld.Current?.Ships.Add(this);
@@ -233,7 +224,7 @@ public class Ship : GravityObject
 		functions.SetParent(camViewPoint.parent, false);
 		foreach (ShipStation.Kind kind in System.Enum.GetValues(typeof(ShipStation.Kind)))
 		{
-			GameObject function = new GameObject($"{kind} Function");
+			GameObject function = new($"{kind} Function");
 			function.transform.SetParent(functions, false);
 			function.SetActive(false);
 			ShipStation station = function.AddComponent<ShipStation>();
@@ -258,7 +249,7 @@ public class Ship : GravityObject
 		{
 			for (int seat = 0; seat < 4; seat++)
 			{
-				if (Input.GetKeyDown(KeyCode.Alpha1 + seat))
+				if (GameInput.Seat(seat).WasPressedThisFrame())
 				{
 					MoveToSeat(seat);
 				}
@@ -276,7 +267,7 @@ public class Ship : GravityObject
 			{
 				HandleMovement();
 			}
-			if (!NavPlan.Engaged && Input.GetKeyDown(cruiseKey) && Time.timeScale > 0)
+			if (!NavPlan.Engaged && GameInput.Cruise.WasPressedThisFrame() && Time.timeScale > 0)
 			{
 				_cruiseEngaged = !_cruiseEngaged;
 			}
@@ -308,10 +299,10 @@ public class Ship : GravityObject
 	{
 		_thrusterInput = Vector3.zero;
 		_afterburning = false;
-		bool trying = GetInputAxis(_leftKey, _rightKey) != 0 || GetInputAxis(_descendKey, _ascendKey) != 0 || GetInputAxis(_backwardKey, _forwardKey) != 0 ||
-		              GetInputAxis(_rollCounterKey, _rollClockwiseKey) != 0;
+		bool trying = GameInput.Axis(GameInput.ThrustLeft, GameInput.ThrustRight) != 0 || GameInput.Axis(GameInput.ThrustDown, GameInput.ThrustUp) != 0 ||
+		              GameInput.Axis(GameInput.ThrustBack, GameInput.ThrustForward) != 0 || GameInput.Axis(GameInput.RollLeft, GameInput.RollRight) != 0;
 		OrbitTeleport messages = GetComponent<OrbitTeleport>();
-		if (Input.GetKeyDown(KeyCode.G) && Time.timeScale > 0)
+		if (GameInput.Autopilot.WasPressedThisFrame() && Time.timeScale > 0)
 		{
 			NavPlan.Engage(false);
 			if (messages)
@@ -328,7 +319,7 @@ public class Ship : GravityObject
 		_lockedOutSaid = Time.unscaledTime;
 		if (messages)
 		{
-			messages.ShowMessage("The autopilot is flying the plan: G to take the controls");
+			messages.ShowMessage($"The autopilot is flying the plan: {GameInput.KeyName(GameInput.Autopilot)} to take the controls");
 		}
 	}
 
@@ -337,16 +328,16 @@ public class Ship : GravityObject
 		// Thruster input. A craft with an afterburner (the shuttle; Majeric, 2026-10-06: "shift needs to be
 		// afterburners"): Shift lights it and drives forward, and Left Ctrl takes over going down; never while docking
 		bool burner = afterburner > 1;
-		_afterburning = burner && !_aftView && Input.GetKey(KeyCode.LeftShift);
-		int thrustInputX = GetInputAxis(_leftKey, _rightKey);
-		int thrustInputY = GetInputAxis(burner ? KeyCode.LeftControl : _descendKey, _ascendKey);
-		int thrustInputZ = _afterburning ? 1 : GetInputAxis(_backwardKey, _forwardKey);
+		_afterburning = burner && !_aftView && GameInput.Afterburner.IsPressed();
+		int thrustInputX = GameInput.Axis(GameInput.ThrustLeft, GameInput.ThrustRight);
+		int thrustInputY = GameInput.Axis(burner ? GameInput.ShuttleDown : GameInput.ThrustDown, GameInput.ThrustUp);
+		int thrustInputZ = _afterburning ? 1 : GameInput.Axis(GameInput.ThrustBack, GameInput.ThrustForward);
 		_thrusterInput = new Vector3(thrustInputX, thrustInputY, thrustInputZ);
 
 		// Rotation input
-		float yawInput = Input.GetAxisRaw("Mouse X") * rotSpeed * inputSettings.mouseSensitivity / 100f;
-		float pitchInput = Input.GetAxisRaw("Mouse Y") * rotSpeed * inputSettings.mouseSensitivity / 100f;
-		float rollInput = GetInputAxis(_rollCounterKey, _rollClockwiseKey) * rollSpeed * Time.deltaTime;
+		float yawInput = GameInput.Look.x * rotSpeed * inputSettings.mouseSensitivity / 100f;
+		float pitchInput = GameInput.Look.y * rotSpeed * inputSettings.mouseSensitivity / 100f;
+		float rollInput = GameInput.Axis(GameInput.RollLeft, GameInput.RollRight) * rollSpeed * Time.deltaTime;
 
 		// The docking view looks aft, so the controls follow the view: W moves the way the camera looks (the ship's
 		// tail first), D to the view's right (the ship's left). The camera is the ship turned half round about its up,
@@ -940,27 +931,11 @@ public class Ship : GravityObject
 		_rb.MovePosition(body.transform.position + normalized * (body.radius * 2));
 	}
 
-	private int GetInputAxis(KeyCode negativeAxis, KeyCode positiveAxis)
-	{
-		int axis = 0;
-		if (Input.GetKey(positiveAxis))
-		{
-			axis++;
-		}
-
-		if (Input.GetKey(negativeAxis))
-		{
-			axis--;
-		}
-
-		return axis;
-	}
-
 	private void HandleCheats()
 	{
 		if (Universe.cheatsEnabled && DebugTools.Enabled)
 		{
-			if (Input.GetKeyDown(KeyCode.Return) && IsPiloted && Time.timeScale != 0)
+			if (GameInput.TeleportToBody.WasPressedThisFrame() && IsPiloted && Time.timeScale != 0)
 			{
 				CelestialBody locked = Hud.Instance ? Hud.Instance.LockedBody : null;
 				if (locked)

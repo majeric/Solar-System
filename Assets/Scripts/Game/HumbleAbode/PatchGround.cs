@@ -116,8 +116,8 @@ namespace HumbleAbode
 			Rect area = CoarseArea;
 			// (from the generator's shared copies of the arrays: reading a mesh's millions of vertices for every patch filled
 			// the managed heap)
-			CoarseSurface render = new CoarseSurface(generator.NearVertices, generator.NearNormals, generator.NearShading, generator.UncutNearTriangles, Frame, area);
-			CoarseSurface physics = new CoarseSurface(generator.ColliderVertices, generator.ColliderNormals, generator.ColliderShading, generator.UncutColliderTriangles, Frame,
+			CoarseSurface render = new(generator.NearVertices, generator.NearNormals, generator.NearShading, generator.UncutNearTriangles, Frame, area);
+			CoarseSurface physics = new(generator.ColliderVertices, generator.ColliderNormals, generator.ColliderShading, generator.UncutColliderTriangles, Frame,
 				area);
 			ReadCoarse(render, physics, generator.BodyScale);
 			return true;
@@ -232,7 +232,7 @@ namespace HumbleAbode
 		public float Level(Vector2 centre, Vector2 front, Vector2 half, float shoulder)
 		{
 			front = front.normalized;
-			Vector2 side = new Vector2(front.y, -front.x);
+			Vector2 side = new(front.y, -front.x);
 			float reach = half.magnitude + shoulder;
 			int i0 = Mathf.Max(0, Mathf.FloorToInt((centre.x - reach - Outer.xMin) / Step));
 			int i1 = Mathf.Min(Nx - 1, Mathf.CeilToInt((centre.x + reach - Outer.xMin) / Step));
@@ -281,7 +281,7 @@ namespace HumbleAbode
 		public List<Vector3> Path(IReadOnlyList<Vector2> line, float halfWidth, float shoulder, float smoothing)
 		{
 			// The line sampled every 2 m, with the ground under it
-			List<Vector3> samples = new List<Vector3>();
+			List<Vector3> samples = new();
 			for (int s = 0; s < line.Count - 1; s++)
 			{
 				Vector2 a = line[s];
@@ -297,7 +297,7 @@ namespace HumbleAbode
 			Vector2 last = line[^1];
 			samples.Add(new Vector3(last.x, last.y, Height(last.x, last.y)));
 			int reach = Mathf.Max(1, Mathf.RoundToInt(smoothing / 2));
-			List<Vector3> bed = new List<Vector3>(samples.Count);
+			List<Vector3> bed = new(samples.Count);
 			for (int k = 0; k < samples.Count; k++)
 			{
 				float sum = 0;
@@ -331,7 +331,7 @@ namespace HumbleAbode
 			{
 				for (int i = i0; i <= i1; i++)
 				{
-					Vector2 p = new Vector2(X(i), Y(j));
+					Vector2 p = new(X(i), Y(j));
 					float best = float.MaxValue;
 					float level = 0f;
 					for (int k = 0; k < bed.Count - 1; k++)
@@ -368,7 +368,7 @@ namespace HumbleAbode
 		public Mesh RenderMesh()
 		{
 			(Vector3[] vertices, Vector3[] normals, Vector4[] tangents, Vector4[] shading, int[] triangles) data = RenderData();
-			Mesh mesh = new Mesh { name = "Patch Ground", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			Mesh mesh = new() { name = "Patch Ground", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.vertices = data.vertices;
 			mesh.normals = data.normals;
 			mesh.tangents = data.tangents;
@@ -432,7 +432,7 @@ namespace HumbleAbode
 		public Mesh ColliderMesh()
 		{
 			(Vector3[] vertices, int[] triangles) = ColliderData();
-			Mesh mesh = new Mesh { name = "Patch Ground Collider", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			Mesh mesh = new() { name = "Patch Ground Collider", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.vertices = vertices;
 			mesh.SetTriangles(triangles, 0);
 			mesh.RecalculateBounds();

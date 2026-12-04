@@ -39,11 +39,11 @@ public static class ElevatorDockPictures
 		}
 
 		Directory.CreateDirectory(folder);
-		List<string> written = new List<string>();
+		List<string> written = new();
 		GameObject station = SpaceElevator.PreviewTopStation();
 		// Stood clear of the bench's ground
 		station.transform.position = Vector3.up * 3;
-		HashSet<Object> made = new HashSet<Object>();
+		HashSet<Object> made = new();
 		foreach (MeshFilter filter in station.GetComponentsInChildren<MeshFilter>(true))
 		{
 			made.Add(filter.sharedMesh);

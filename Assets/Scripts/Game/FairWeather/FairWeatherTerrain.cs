@@ -202,13 +202,13 @@ namespace FairWeather
 				return;
 			}
 
-			GameObject chunkObject = new GameObject($"Terrain_{chunk:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+			GameObject chunkObject = new($"Terrain_{chunk:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
 			chunkObject.transform.SetParent(transform, false);
 			LOD[] lods = new LOD[lodStrides.Length];
 			for (int lod = 0; lod < lodStrides.Length; lod++)
 			{
 				Mesh mesh = BuildMesh(chunk, lodStrides[lod], lod == colliderLod);
-				GameObject lodObject = new GameObject($"LOD{lod}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+				GameObject lodObject = new($"LOD{lod}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
 				lodObject.transform.SetParent(chunkObject.transform, false);
 				lodObject.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer meshRenderer = lodObject.AddComponent<MeshRenderer>();
@@ -268,7 +268,7 @@ namespace FairWeather
 				}
 			}
 
-			List<int> triangles = new List<int>((nAlong - 1) * (nAcross - 1) * 6 + (skirts ? 4 * 6 * nAcross : 0));
+			List<int> triangles = new((nAlong - 1) * (nAcross - 1) * 6 + (skirts ? 4 * 6 * nAcross : 0));
 			// Faces towards the spin axis (Unity's faces are clockwise: axial then along winds towards the axis)
 			for (int i = 0; i < nAlong - 1; i++)
 			{
@@ -309,7 +309,7 @@ namespace FairWeather
 				}
 			}
 
-			Mesh mesh = new Mesh { name = $"Terrain_{chunk:00}_x{stride}", hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = $"Terrain_{chunk:00}_x{stride}", hideFlags = HideFlags.DontSave };
 			mesh.indexFormat = count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 			mesh.vertices = vertices;
 			mesh.colors32 = colours;

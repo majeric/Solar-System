@@ -30,7 +30,7 @@ public static class GeometryShipBuilder
 
 	public static string Build()
 	{
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		GeometryGraph graph = GeometryNodesExamples.CreateGraphAt(GraphPath, ShipGraph.Build);
 		AssetDatabase.SaveAssets();
 		if (!File.Exists(PrefabPath))
@@ -53,7 +53,7 @@ public static class GeometryShipBuilder
 				}
 			}
 
-			GameObject model = new GameObject(ModelName) { layer = root.layer };
+			GameObject model = new(ModelName) { layer = root.layer };
 			model.transform.SetParent(root.transform, false);
 			model.transform.localPosition = new Vector3(0, -3 * ShipGraph.ShipScale, 0);
 			FitToScale(root.transform, log);
@@ -155,7 +155,7 @@ public static class GeometryShipBuilder
 				c.sharedMaterial = material;
 			}
 		}
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		ShipStationsBuilder.Wire(ship.transform, renderer.savedBake, ship, layer, log, renderer);
 		Debug.Log("Geometry Nodes ship wired:\n" + log);
 	}

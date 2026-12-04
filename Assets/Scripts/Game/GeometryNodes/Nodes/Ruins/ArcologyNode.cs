@@ -47,9 +47,9 @@ namespace Heliopause.GeometryNodes
 			float rise = Mathf.Max(10, ctx.Float("Rise"));
 			int n = Mathf.Clamp(ctx.Int("Ribs"), 6, 48);
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
-			PointCloud rubble = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			RuinWriter w = new(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
+			PointCloud rubble = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 61);
 			bool Chance(float p) => R(0, 1) < p;
@@ -85,7 +85,7 @@ namespace Heliopause.GeometryNodes
 			{
 				Vector2 f = Foot(k, n, radius);
 				// The footing: a concrete block sunk into the ground
-				Vector3 min = new Vector3(f.x - 2, feet[k] - 1.5f, f.y - 2), max = new Vector3(f.x + 2, feet[k] + 1.2f, f.y + 2);
+				Vector3 min = new(f.x - 2, feet[k] - 1.5f, f.y - 2), max = new(f.x + 2, feet[k] + 1.2f, f.y + 2);
 				w.Block(min, max, RuinWallNode.StoneLight, Color.Lerp(RuinWallNode.StoneLight, RuinWriter.Weathering, R(0.3f, 0.7f)));
 				w.Collide($"Footing {k + 1}", min, max);
 
@@ -102,13 +102,13 @@ namespace Heliopause.GeometryNodes
 					// The rest lies inside, in two or three lengths fallen inward from its foot, half sunk
 					int lengths = 2 + Mathf.FloorToInt(R(0, 2));
 					Vector2 inward = -f.normalized;
-					Vector2 across = new Vector2(-inward.y, inward.x);
+					Vector2 across = new(-inward.y, inward.x);
 					float along = R(8, 18);
 					for (int p = 0; p < lengths; p++)
 					{
 						float l = R(10, 20);
 						Vector2 a2 = f + inward * along + across * R(-6, 6), b2 = a2 + (inward * Mathf.Cos(R(-0.5f, 0.5f)) + across * Mathf.Sin(R(-0.5f, 0.5f))) * l;
-						Vector3 a = new Vector3(a2.x, Ground(a2.x, a2.y) + thick * 0.2f, a2.y), b = new Vector3(b2.x, Ground(b2.x, b2.y) + thick * 0.2f, b2.y);
+						Vector3 a = new(a2.x, Ground(a2.x, a2.y) + thick * 0.2f, a2.y), b = new(b2.x, Ground(b2.x, b2.y) + thick * 0.2f, b2.y);
 						w.Beam(a, b, thick, RibStained, $"Fallen rib {k + 1}.{p + 1}");
 						rubble.Add(new Vector3(b2.x, Ground(b2.x, b2.y), b2.y));
 						along += l + R(1, 4);
@@ -117,7 +117,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			// The hoops and the oculus ring between neighbouring ribs, where both still reach; some rusted through
-			List<float> rings = new List<float>(Hoops) { 1 };
+			List<float> rings = new(Hoops) { 1 };
 			foreach (float t in rings)
 			{
 				for (int k = 0; k < n; k++)
@@ -177,9 +177,9 @@ namespace Heliopause.GeometryNodes
 				}
 				float h = Chance(0.25f) ? R(0.5f, 1.2f) : R(1.8f, 2.8f);
 				Vector2 dir = (p1 - p0).normalized;
-				Vector3 right = new Vector3(dir.x, 0, dir.y);
-				Vector3 centre = new Vector3((p0.x + p1.x) / 2, g - 0.6f + (h + 0.6f) / 2, (p0.y + p1.y) / 2);
-				Vector3 half = new Vector3((p1 - p0).magnitude / 2 + 0.05f, (h + 0.6f) / 2, 0.6f);
+				Vector3 right = new(dir.x, 0, dir.y);
+				Vector3 centre = new((p0.x + p1.x) / 2, g - 0.6f + (h + 0.6f) / 2, (p0.y + p1.y) / 2);
+				Vector3 half = new((p1 - p0).magnitude / 2 + 0.05f, (h + 0.6f) / 2, 0.6f);
 				Color stone = Color.Lerp(RuinWallNode.StoneLight, RuinWallNode.StoneDark, R(0.2f, 0.7f));
 				w.Box(centre, right, Vector3.up, half, stone, Color.Lerp(stone, RuinWriter.Weathering, R(0.3f, 0.8f)));
 				if (h > 1)
@@ -196,13 +196,13 @@ namespace Heliopause.GeometryNodes
 				float a0 = s * 2 * Mathf.PI / BasinSides, a1 = (s + 1) * 2 * Mathf.PI / BasinSides;
 				Vector2 p0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * 8, p1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * 8;
 				Vector2 dir = (p1 - p0).normalized;
-				Vector3 centre = new Vector3((p0.x + p1.x) / 2, bg + 0.1f, (p0.y + p1.y) / 2);
-				Vector3 half = new Vector3((p1 - p0).magnitude / 2 + 0.05f, 0.6f, 0.4f);
+				Vector3 centre = new((p0.x + p1.x) / 2, bg + 0.1f, (p0.y + p1.y) / 2);
+				Vector3 half = new((p1 - p0).magnitude / 2 + 0.05f, 0.6f, 0.4f);
 				w.Box(centre, new Vector3(dir.x, 0, dir.y), Vector3.up, half, RuinWallNode.StoneLight, Color.Lerp(RuinWallNode.StoneLight, RuinWallNode.Lichen, 0.5f));
 				w.Collide($"Basin {s + 1}", centre, new Vector3(dir.x, 0, dir.y), Vector3.up, half);
 			}
 			float fall = R(0, Mathf.PI * 2);
-			Vector3 c0 = new Vector3(0, bg + 0.8f, 0), c1 = c0 + new Vector3(Mathf.Cos(fall), 0, Mathf.Sin(fall)) * 7;
+			Vector3 c0 = new(0, bg + 0.8f, 0), c1 = c0 + new Vector3(Mathf.Cos(fall), 0, Mathf.Sin(fall)) * 7;
 			c1.y = Mathf.Max(bg + 0.8f, Ground(c1.x, c1.z) + 0.8f);
 			w.Beam(c0, c1, 1.4f, RuinWallNode.StoneLight, "Toppled column");
 			w.Block(new Vector3(-1.2f, bg - 0.5f, -1.2f), new Vector3(1.2f, bg + 1.4f, 1.2f), RuinWallNode.StoneDark, Color.Lerp(RuinWallNode.StoneDark, RuinWriter.Weathering, 0.6f));

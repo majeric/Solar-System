@@ -4384,6 +4384,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Solarpunk Shuttle
       objectReference: {fileID: 0}
+    - target: {fileID: 966962397966251198, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1748412625}
     - target: {fileID: 1988343370452174088, guid: bfa83e879787834408b5f97d9951554f,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -4434,6 +4439,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4301582412948005613, guid: bfa83e879787834408b5f97d9951554f,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1748412625}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4930,7 +4940,15 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1979059265741717817, guid: b6e535a7d2b6cc840b0bc2b9d3d93532,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1636374804}
+    - targetCorrespondingSourceObject: {fileID: 3073747547918729321, guid: b6e535a7d2b6cc840b0bc2b9d3d93532,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 801597767}
   m_SourcePrefab: {fileID: 100100000, guid: b6e535a7d2b6cc840b0bc2b9d3d93532, type: 3}
 --- !u!1 &500084112
 GameObject:
@@ -11799,6 +11817,41 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 0
+--- !u!1 &801597765 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3073747547918729321, guid: b6e535a7d2b6cc840b0bc2b9d3d93532,
+    type: 3}
+  m_PrefabInstance: {fileID: 492294309}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &801597767
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801597765}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &816850171
 GameObject:
   m_ObjectHideFlags: 0
@@ -25129,46 +25182,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1293327305}
   m_Mesh: {fileID: 0}
---- !u!21 &1327151976
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Geometry Nodes Default
-  m_Shader: {fileID: 4800000, guid: 32edc277e70d583498ff1cce7036c020, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 1
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs: []
-    m_Ints: []
-    m_Floats:
-    - _Appear: 1
-    - _GlassGlossiness: 0.55
-    - _Glossiness: 0.1
-    - _KitLitShare: 0.4
-    - _KitStorey: 3.1
-    - _KitWindowWidth: 2.4
-    - _NearTo: 0
-    - _WindowStrength: 1.4
-    m_Colors:
-    - _LevelFade: {r: 0, g: 0, b: 0, a: 0}
-    - _PlanetCentre: {r: 0, g: 0, b: 0, a: 0}
-    - _ToSun: {r: 0, g: 0, b: 0, a: 0}
-    - _WindowLight: {r: 1, g: 0.78, b: 0.45, a: 1}
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
 --- !u!1 &1350444365 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 820172706665060548, guid: d7c7c6e36d837f547b5a14446f23be06,
@@ -29077,6 +29090,41 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1633235400}
   m_Mesh: {fileID: 0}
+--- !u!1 &1636374802 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1979059265741717817, guid: b6e535a7d2b6cc840b0bc2b9d3d93532,
+    type: 3}
+  m_PrefabInstance: {fileID: 492294309}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1636374804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1636374802}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1654801537
 GameObject:
   m_ObjectHideFlags: 0
@@ -35618,6 +35666,46 @@ MonoBehaviour:
   useBodySettings: 1
   bodySettings: {fileID: 11400000, guid: 217a1c4af1183482495f6393e35a9d21, type: 2}
   generateCollider: 0
+--- !u!21 &1748412625
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Geometry Nodes Default
+  m_Shader: {fileID: 4800000, guid: 32edc277e70d583498ff1cce7036c020, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Appear: 1
+    - _GlassGlossiness: 0.55
+    - _Glossiness: 0.1
+    - _KitLitShare: 0.4
+    - _KitStorey: 3.1
+    - _KitWindowWidth: 2.4
+    - _NearTo: 0
+    - _WindowStrength: 1.4
+    m_Colors:
+    - _LevelFade: {r: 0, g: 0, b: 0, a: 0}
+    - _PlanetCentre: {r: 0, g: 0, b: 0, a: 0}
+    - _ToSun: {r: 0, g: 0, b: 0, a: 0}
+    - _WindowLight: {r: 1, g: 0.78, b: 0.45, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1752437671
 GameObject:
   m_ObjectHideFlags: 0

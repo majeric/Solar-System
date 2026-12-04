@@ -19,8 +19,8 @@ public class LocalWater : MonoBehaviour
 	/// How far the camera moves (m) before the pieces are looked through again
 	private const float MoveAgain = 30;
 
-	private static readonly List<LocalWater> All = new List<LocalWater>();
-	private static readonly List<LocalWater> Near = new List<LocalWater>();
+	private static readonly List<LocalWater> All = new();
+	private static readonly List<LocalWater> Near = new();
 	private static Vector3 scannedAt;
 	private static bool stale = true;
 

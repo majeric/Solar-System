@@ -50,7 +50,7 @@ public sealed class Ada3DStructureLook : MonoBehaviour
 
 		// The engine cuts its result into runs of one colour, in the order the component lays the vertices out, so a
 		// run's colour is each of its vertices'
-		List<Color32> colours = new List<Color32>(mesh.vertexCount);
+		List<Color32> colours = new(mesh.vertexCount);
 		foreach (MeshPrimitive run in runs)
 		{
 			// 0 is a face nobody painted: white, as Heliopause's own graphs leave it
@@ -166,12 +166,12 @@ public sealed class Ada3DStructureLook : MonoBehaviour
 		Vector3[] oldPositions = mesh.vertices;
 		Vector2[] oldUvs = mesh.uv;
 		bool hasUvs = oldUvs.Length == oldPositions.Length;
-		List<Vector3> positions = new List<Vector3>();
-		List<Vector2> uvs = new List<Vector2>();
-		List<Color32> flatColours = new List<Color32>();
-		List<int> faceOf = new List<int>();
-		Dictionary<(int Face, int Vertex), int> corners = new Dictionary<(int Face, int Vertex), int>();
-		Dictionary<int, Vector3> normalOf = new Dictionary<int, Vector3>();
+		List<Vector3> positions = new();
+		List<Vector2> uvs = new();
+		List<Color32> flatColours = new();
+		List<int> faceOf = new();
+		Dictionary<(int Face, int Vertex), int> corners = new();
+		Dictionary<int, Vector3> normalOf = new();
 		int[][] triangles = new int[slots][];
 		for (int s = 0; s < slots; s++)
 		{
@@ -213,7 +213,7 @@ public sealed class Ada3DStructureLook : MonoBehaviour
 			triangles[s] = flat;
 		}
 
-		List<Vector3> normals = new List<Vector3>(positions.Count);
+		List<Vector3> normals = new(positions.Count);
 		foreach (int face in faceOf)
 		{
 			normals.Add(normalOf[face].normalized);

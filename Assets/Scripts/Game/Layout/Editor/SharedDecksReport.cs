@@ -26,13 +26,13 @@ namespace Layout
 		{
 			string folder = WorldHeightsBaker.Folder;
 			WorldCorridors corridors = WorldCorridors.FromBytes(File.ReadAllBytes($"{folder}/{body} Corridors.bytes"));
-			SharedDecks shared = new SharedDecks(corridors);
-			StringBuilder text = new StringBuilder();
+			SharedDecks shared = new(corridors);
+			StringBuilder text = new();
 			int raised = 0, leftOff = 0, rightOff = 0, turnouts = 0, onDecks = 0, kept = 0;
-			List<(Vector3 at, int cell)> toes = new List<(Vector3, int)>();
-			List<(Vector3 at, bool left, bool right)> decks = new List<(Vector3, bool, bool)>();
-			List<float> asides = new List<float>();
-			using (CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
+			List<(Vector3 at, int cell)> toes = new();
+			List<(Vector3 at, bool left, bool right)> decks = new();
+			List<float> asides = new();
+			using (CellPack.Reader reader = new(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
 			{
 				for (int c = 0; c < reader.Count; c++)
 				{

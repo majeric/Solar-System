@@ -68,7 +68,7 @@ namespace FairWeather
 				copy.transform.position = t.TransformPoint(local);
 				copy.transform.rotation = Quaternion.LookRotation(t.TransformDirection(look), t.TransformDirection(upLocal));
 
-				RenderTexture texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+				RenderTexture texture = new(width, height, 24, RenderTextureFormat.ARGB32);
 				camera.targetTexture = texture;
 				CameraSplit split = copy.GetComponent<CameraSplit>();
 				if (singleCamera && split)
@@ -90,7 +90,7 @@ namespace FairWeather
 					camera.Render();
 				}
 				RenderTexture.active = texture;
-				Texture2D image = new Texture2D(width, height, TextureFormat.RGB24, false);
+				Texture2D image = new(width, height, TextureFormat.RGB24, false);
 				image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 				image.Apply();
 				RenderTexture.active = null;

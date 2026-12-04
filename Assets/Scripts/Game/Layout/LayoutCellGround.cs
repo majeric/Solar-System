@@ -97,11 +97,11 @@ namespace Layout
 		private const double Budget = 3;
 
 		/// The parts of a round, named for the profiler
-		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutCellGround.Step");
-		private static readonly ProfilerMarker PlanMarker = new ProfilerMarker("LayoutCellGround.Plan");
-		private static readonly ProfilerMarker BorderMarker = new ProfilerMarker("LayoutCellGround.Border");
-		private static readonly ProfilerMarker SwapMarker = new ProfilerMarker("LayoutCellGround.Swap");
-		private static readonly ProfilerMarker MeshesMarker = new ProfilerMarker("LayoutCellGround.Meshes");
+		private static readonly ProfilerMarker StepMarker = new("LayoutCellGround.Step");
+		private static readonly ProfilerMarker PlanMarker = new("LayoutCellGround.Plan");
+		private static readonly ProfilerMarker BorderMarker = new("LayoutCellGround.Border");
+		private static readonly ProfilerMarker SwapMarker = new("LayoutCellGround.Swap");
+		private static readonly ProfilerMarker MeshesMarker = new("LayoutCellGround.Meshes");
 
 		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
@@ -219,18 +219,18 @@ namespace Layout
 			public Vector4 shading;
 		}
 
-		private readonly Dictionary<int, Piece> fine = new Dictionary<int, Piece>();
-		private readonly Dictionary<int, Piece> border = new Dictionary<int, Piece>();
-		private readonly Dictionary<long, Shared> shared = new Dictionary<long, Shared>();
-		private readonly Dictionary<int, TerrainHoles.Hole> holes = new Dictionary<int, TerrainHoles.Hole>();
+		private readonly Dictionary<int, Piece> fine = new();
+		private readonly Dictionary<int, Piece> border = new();
+		private readonly Dictionary<long, Shared> shared = new();
+		private readonly Dictionary<int, TerrainHoles.Hole> holes = new();
 
 		/// The fine and border cells shown now
-		private readonly HashSet<int> shownFine = new HashSet<int>();
-		private readonly HashSet<int> shownBorder = new HashSet<int>();
+		private readonly HashSet<int> shownFine = new();
+		private readonly HashSet<int> shownBorder = new();
 
 		/// The pieces dissolving in or out. Each one's renderer holds a block with its times meanwhile, taken off when it
 		/// is whole again: a renderer with a block is not batched with its fellows
-		private readonly List<Piece> fading = new List<Piece>();
+		private readonly List<Piece> fading = new();
 		private MaterialPropertyBlock fadeBlock;
 
 		private Vector3 centre;
@@ -555,7 +555,7 @@ namespace Layout
 			PlanMarker.Begin();
 			lastStep = "planning the round";
 			Vector3 at = loader.Centre;
-			HashSet<int> wantFine = new HashSet<int> { loader.CameraCell };
+			HashSet<int> wantFine = new() { loader.CameraCell };
 			foreach (int c in loader.InRound)
 			{
 				// Within reach, or shown already and not yet Margin beyond it: once made, a cell stays until well past
@@ -569,13 +569,13 @@ namespace Layout
 			// The fine cells missing: the camera's own cell and its neighbours first, then the loader's other guaranteed
 			// cells (those asked for along a train's line: nearest first is the order the train reaches them), then the
 			// rest, each nearest first
-			HashSet<int> own = new HashSet<int> { loader.CameraCell };
+			HashSet<int> own = new() { loader.CameraCell };
 			for (int k = 0; k < cells.CornerCount(loader.CameraCell); k++)
 			{
 				own.Add(cells.Neighbour(loader.CameraCell, k));
 			}
-			Dictionary<int, int> order = new Dictionary<int, int>();
-			List<int> missing = new List<int>();
+			Dictionary<int, int> order = new();
+			List<int> missing = new();
 			foreach (int c in wantFine)
 			{
 				if (!fine.ContainsKey(c))
@@ -598,7 +598,7 @@ namespace Layout
 				missing.RemoveRange(Batch, missing.Count - Batch);
 				replan = true;
 			}
-			HashSet<int> wantBorder = new HashSet<int>();
+			HashSet<int> wantBorder = new();
 			foreach (int c in wantFine)
 			{
 				for (int k = 0; k < cells.CornerCount(c); k++)
@@ -616,7 +616,7 @@ namespace Layout
 			yield return null;
 			// The cells' rivers laid out on workers meanwhile (their plans need none of the ground)
 			LayoutRivers rivers = LayoutRivers.For(body);
-			List<(int cell, Task laid)> watering = new List<(int, Task)>();
+			List<(int cell, Task laid)> watering = new();
 			foreach (int c in missing)
 			{
 				Task laid = rivers ? rivers.StartWater(c, this) : null;
@@ -639,7 +639,7 @@ namespace Layout
 			// arrives with its ground. All the round's together, nearest first, so their waits on workers and heights
 			// overlap rather than follow one another. A fault in one is its own: the round goes on (the fine ground
 			// abandons nothing), and whatever that cell's rivers had made is still its piece's to show and take down
-			List<(Piece piece, IEnumerator water)> waters = new List<(Piece, IEnumerator)>();
+			List<(Piece piece, IEnumerator water)> waters = new();
 			foreach ((int c, Task laid) in watering)
 			{
 				if (fine.TryGetValue(c, out Piece piece))
@@ -687,8 +687,8 @@ namespace Layout
 			}
 
 			// The border, each against the fine cells beside it now
-			Dictionary<int, Piece> newBorder = new Dictionary<int, Piece>();
-			List<(int cell, string around)> toMake = new List<(int, string)>();
+			Dictionary<int, Piece> newBorder = new();
+			List<(int cell, string around)> toMake = new();
 			foreach (int b in wantBorder)
 			{
 				string around = Around(b, wantFine);
@@ -723,7 +723,7 @@ namespace Layout
 				}
 				// Their colliders are baked on jobs, as a fine cell's is (baked in place, each held the main thread about 4 ms), and
 				// a cell's objects are made once its own is done
-				List<(Piece piece, JobHandle bake)> baking = new List<(Piece, JobHandle)>();
+				List<(Piece piece, JobHandle bake)> baking = new();
 				for (int i = 0; i < toMake.Count; i++)
 				{
 					(int b, string around) = toMake[i];
@@ -774,7 +774,7 @@ namespace Layout
 		/// A border cell's fine neighbours, as a key
 		private string Around(int b, HashSet<int> wantFine)
 		{
-			List<int> list = new List<int>();
+			List<int> list = new();
 			for (int k = 0; k < cells.CornerCount(b); k++)
 			{
 				int n = cells.Neighbour(b, k);
@@ -794,10 +794,10 @@ namespace Layout
 		/// hole closes stays until the planet's own ground is back under it
 		private void Swap(HashSet<int> wantFine, HashSet<int> wantBorder, Dictionary<int, Piece> newBorder)
 		{
-			List<TerrainHoles.Hole> add = new List<TerrainHoles.Hole>();
-			List<TerrainHoles.Hole> remove = new List<TerrainHoles.Hole>();
-			List<Piece> afterCut = new List<Piece>();
-			List<Piece> showAfterCut = new List<Piece>();
+			List<TerrainHoles.Hole> add = new();
+			List<TerrainHoles.Hole> remove = new();
+			List<Piece> afterCut = new();
+			List<Piece> showAfterCut = new();
 			bool hiding = Hiding;
 			// The time on the ground's clock from which the new set dissolves in and the old out; 0 for at once (cut as
 			// holes, when the drawing changes as each cut is done, or the dissolve switched off)
@@ -852,7 +852,7 @@ namespace Layout
 					}
 				}
 			}
-			List<int> goneBorder = new List<int>();
+			List<int> goneBorder = new();
 			foreach (KeyValuePair<int, Piece> entry in border)
 			{
 				if (wantBorder.Contains(entry.Key))
@@ -875,7 +875,7 @@ namespace Layout
 			}
 
 			// The holes: every fine and border cell cut, no other
-			HashSet<int> wantCut = new HashSet<int>(wantFine);
+			HashSet<int> wantCut = new(wantFine);
 			wantCut.UnionWith(wantBorder);
 			if (hiding)
 			{
@@ -898,7 +898,7 @@ namespace Layout
 					add.Add(hole);
 				}
 			}
-			List<int> uncut = new List<int>();
+			List<int> uncut = new();
 			foreach (KeyValuePair<int, TerrainHoles.Hole> entry in holes)
 			{
 				if (!byNearness && !wantCut.Contains(entry.Key))
@@ -959,9 +959,9 @@ namespace Layout
 				});
 			}
 			// The cells whose ground this swap changed: most of a swap is far from anyone
-			HashSet<int> changed = new HashSet<int>(wantFine);
+			HashSet<int> changed = new(wantFine);
 			changed.ExceptWith(shownFine);
-			HashSet<int> newlyBorder = new HashSet<int>(wantBorder);
+			HashSet<int> newlyBorder = new(wantBorder);
 			newlyBorder.ExceptWith(shownBorder);
 			changed.UnionWith(newlyBorder);
 			changed.UnionWith(newBorder.Keys);
@@ -1031,36 +1031,36 @@ namespace Layout
 			public Vector3 Position => body ? body.position : place.position;
 		}
 
-		private readonly List<Mover> movers = new List<Mover>();
-		private static readonly List<Rigidbody> Others = new List<Rigidbody>();
+		private readonly List<Mover> movers = new();
+		private static readonly List<Rigidbody> Others = new();
 		private float moversRead, nextLook, holesDue;
 		private bool holesPending;
 
 		/// Places held colliding whoever is near (HoldCollision), in the body's frame, by the number handed out
-		private readonly Dictionary<int, Vector3> holds = new Dictionary<int, Vector3>();
+		private readonly Dictionary<int, Vector3> holds = new();
 		private int holdsMade;
 
 		/// Each colliding cell's piece: its collider is on, and a hole for it is cut or asked for. And the pieces whose
 		/// cells have stopped colliding, whose colliders stay on until the planet says their holes are closed (closing: still
 		/// to be un-cut; awaiting: un-cut asked, the planet not yet done)
-		private readonly Dictionary<int, Piece> colliding = new Dictionary<int, Piece>();
-		private readonly List<(int cell, Piece piece)> closing = new List<(int, Piece)>();
-		private readonly List<(int cell, Piece piece)> awaiting = new List<(int, Piece)>();
-		private readonly HashSet<int> wanted = new HashSet<int>();
+		private readonly Dictionary<int, Piece> colliding = new();
+		private readonly List<(int cell, Piece piece)> closing = new();
+		private readonly List<(int cell, Piece piece)> awaiting = new();
+		private readonly HashSet<int> wanted = new();
 
 		/// The cells whose colliders are to be baked (the wider corridor), the pieces whose bakes are running, the places
 		/// arrived at without warning in this look (a jump, a held place: their own cell's bake is not waited for), and the
 		/// lent list a render mesh's triangles are read into
-		private readonly HashSet<int> toBake = new HashSet<int>();
-		private readonly List<Piece> bakes = new List<Piece>();
-		private readonly List<Vector3> arrived = new List<Vector3>();
-		private readonly List<int> bakeTriangles = new List<int>();
-		private readonly List<Vector3> bakePoints = new List<Vector3>();
+		private readonly HashSet<int> toBake = new();
+		private readonly List<Piece> bakes = new();
+		private readonly List<Vector3> arrived = new();
+		private readonly List<int> bakeTriangles = new();
+		private readonly List<Vector3> bakePoints = new();
 
 		/// Where the movers and held places were at this look (the body's frame), and the cells still to bake with how far
 		/// each is from the nearest of them: for the order of the starts
-		private readonly List<Vector3> lookedFrom = new List<Vector3>();
-		private readonly List<(float apart, int cell)> bakeOrder = new List<(float, int)>();
+		private readonly List<Vector3> lookedFrom = new();
+		private readonly List<(float apart, int cell)> bakeOrder = new();
 
 		/// Raised after a look that changed which cells collide: whoever keeps colliders on the ground (LayoutEdges' walls
 		/// and buildings) asks CollidesNear for its cells and follows
@@ -1144,7 +1144,7 @@ namespace Layout
 		/// to Collides
 		private static List<Rigidbody> Bodies()
 		{
-			List<Rigidbody> found = new List<Rigidbody>();
+			List<Rigidbody> found = new();
 			PlayerController player = GameWorld.Current?.Player;
 			if (player && player.GetComponent<Rigidbody>())
 			{
@@ -1554,7 +1554,7 @@ namespace Layout
 			{
 				return;
 			}
-			List<(int cell, Piece piece)> closed = new List<(int, Piece)>(closing);
+			List<(int cell, Piece piece)> closed = new(closing);
 			closing.Clear();
 			awaiting.AddRange(closed);
 			near.WhenHolesCut(() =>
@@ -1576,7 +1576,7 @@ namespace Layout
 		/// The cells in one set and not the other, for the log
 		private static string Except(HashSet<int> a, HashSet<int> b)
 		{
-			List<int> list = new List<int>();
+			List<int> list = new();
 			foreach (int c in a)
 			{
 				if (!b.Contains(c))
@@ -1594,7 +1594,7 @@ namespace Layout
 		/// The fine ground on a body, or null where there is none
 		public static LayoutCellGround For(CelestialBody body) => live.Find(ground => ground.body == body);
 
-		private static readonly List<LayoutCellGround> live = new List<LayoutCellGround>();
+		private static readonly List<LayoutCellGround> live = new();
 
 		/// Raised after each swap, when the fine cells shown have changed
 		public event System.Action FineChanged;
@@ -1664,9 +1664,9 @@ namespace Layout
 		/// directions (on the unit sphere) with the attributes carried across each input triangle. Safe on a worker
 		public GroundSurface.Laid ClipByNearTriangles(IReadOnlyList<Vector3> directions, IReadOnlyList<Vector4> attributes, System.Func<int, bool> keep)
 		{
-			GroundSurface.Laid cut = new GroundSurface.Laid();
-			List<Vector2d> polygon = new List<Vector2d>(8);
-			List<Vector2d> clipped = new List<Vector2d>(8);
+			GroundSurface.Laid cut = new();
+			List<Vector2d> polygon = new(8);
+			List<Vector2d> clipped = new(8);
 			for (int tri = 0; tri + 2 < directions.Count; tri += 3)
 			{
 				Vector3 da = directions[tri].normalized, db = directions[tri + 1].normalized, dc = directions[tri + 2].normalized;
@@ -1762,7 +1762,7 @@ namespace Layout
 		/// The fine ground shown now, as data to lay things on (read it on a worker; it doesn't change under you)
 		public GroundSurface Surface()
 		{
-			Dictionary<int, FineData> shown = new Dictionary<int, FineData>();
+			Dictionary<int, FineData> shown = new();
 			foreach (int c in shownFine)
 			{
 				if (fine.TryGetValue(c, out Piece piece) && piece.data != null)
@@ -1777,7 +1777,7 @@ namespace Layout
 		/// cell is built again when the cells round it change
 		public GroundSurface Surface(int cell)
 		{
-			Dictionary<int, FineData> shown = new Dictionary<int, FineData>();
+			Dictionary<int, FineData> shown = new();
 			if (shownFine.Contains(cell) && fine.TryGetValue(cell, out Piece piece) && piece.data != null)
 			{
 				shown[cell] = piece.data;
@@ -1990,7 +1990,7 @@ namespace Layout
 							return;
 						}
 						// The small triangle's plane, facing out
-						Vector3d p0 = new Vector3d(latticePositions[i0]), p1 = new Vector3d(latticePositions[i1]), p2 = new Vector3d(latticePositions[i2]);
+						Vector3d p0 = new(latticePositions[i0]), p1 = new(latticePositions[i1]), p2 = new(latticePositions[i2]);
 						Vector3d normal = Vector3d.Cross(p1 - p0, p2 - p0).Normalized;
 						if (Vector3d.Dot(normal, p0) < 0)
 						{
@@ -2114,10 +2114,10 @@ namespace Layout
 			{
 				position = normal = Vector3.zero;
 				Vector3 d = owner.surface.Foot(direction);
-				List<int> candidates = new List<int>();
+				List<int> candidates = new();
 				Candidates(d, d.normalized, 1, 1e-6f, candidates);
 				ISurfacePlane frame = owner.surface.Plane(d);
-				Vector2d x = new Vector2d(0, 0);
+				Vector2d x = new(0, 0);
 				Vector3 foundPosition = Vector3.zero, foundNormal = Vector3.zero;
 				foreach (int t in candidates)
 				{
@@ -2149,7 +2149,7 @@ namespace Layout
 						{
 							return false;
 						}
-						Vector3d p0 = new Vector3d(pa);
+						Vector3d p0 = new(pa);
 						Vector3d plane = Vector3d.Cross(new Vector3d(pb) - p0, new Vector3d(pc) - p0).Normalized;
 						UpLine(frame, x, out Vector3d origin, out Vector3d up);
 						foundPosition = (origin + up * (Vector3d.Dot(plane, p0 - origin) / Vector3d.Dot(plane, up))).ToVector3();
@@ -2210,9 +2210,9 @@ namespace Layout
 				this.y = y;
 			}
 
-			public static Vector2d operator +(Vector2d a, Vector2d b) => new Vector2d(a.x + b.x, a.y + b.y);
-			public static Vector2d operator -(Vector2d a, Vector2d b) => new Vector2d(a.x - b.x, a.y - b.y);
-			public static Vector2d operator *(Vector2d a, double s) => new Vector2d(a.x * s, a.y * s);
+			public static Vector2d operator +(Vector2d a, Vector2d b) => new(a.x + b.x, a.y + b.y);
+			public static Vector2d operator -(Vector2d a, Vector2d b) => new(a.x - b.x, a.y - b.y);
+			public static Vector2d operator *(Vector2d a, double s) => new(a.x * s, a.y * s);
 			public static double Cross(Vector2d a, Vector2d b) => a.x * b.y - a.y * b.x;
 		}
 
@@ -2233,12 +2233,12 @@ namespace Layout
 
 			public double Length => System.Math.Sqrt(x * x + y * y + z * z);
 			public Vector3d Normalized => this * (1 / Length);
-			public Vector3 ToVector3() => new Vector3((float)x, (float)y, (float)z);
-			public static Vector3d operator +(Vector3d a, Vector3d b) => new Vector3d(a.x + b.x, a.y + b.y, a.z + b.z);
-			public static Vector3d operator -(Vector3d a, Vector3d b) => new Vector3d(a.x - b.x, a.y - b.y, a.z - b.z);
-			public static Vector3d operator *(Vector3d a, double s) => new Vector3d(a.x * s, a.y * s, a.z * s);
+			public Vector3 ToVector3() => new((float)x, (float)y, (float)z);
+			public static Vector3d operator +(Vector3d a, Vector3d b) => new(a.x + b.x, a.y + b.y, a.z + b.z);
+			public static Vector3d operator -(Vector3d a, Vector3d b) => new(a.x - b.x, a.y - b.y, a.z - b.z);
+			public static Vector3d operator *(Vector3d a, double s) => new(a.x * s, a.y * s, a.z * s);
 			public static double Dot(Vector3d a, Vector3d b) => a.x * b.x + a.y * b.y + a.z * b.z;
-			public static Vector3d Cross(Vector3d a, Vector3d b) => new Vector3d(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+			public static Vector3d Cross(Vector3d a, Vector3d b) => new(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 		}
 
 		/// Anything standing on the ground a swap replaced is lifted onto the new ground if it now lies under it: a near
@@ -2307,7 +2307,7 @@ namespace Layout
 			{
 				return;
 			}
-			List<int> spare = new List<int>();
+			List<int> spare = new();
 			foreach (int c in fine.Keys)
 			{
 				if (!shownFine.Contains(c) && !shownBorder.Contains(c))
@@ -2689,12 +2689,12 @@ namespace Layout
 		/// three point numbers (with which near triangle it belongs to)
 		private class Lattice
 		{
-			public readonly List<long> keys = new List<long>();
-			public readonly Dictionary<long, int> index = new Dictionary<long, int>();
-			public readonly List<Vector3> directions = new List<Vector3>();
-			public readonly List<Vector4> shading = new List<Vector4>();
-			public readonly List<int> small = new List<int>();
-			public readonly List<int> smallOf = new List<int>();
+			public readonly List<long> keys = new();
+			public readonly Dictionary<long, int> index = new();
+			public readonly List<Vector3> directions = new();
+			public readonly List<Vector4> shading = new();
+			public readonly List<int> small = new();
+			public readonly List<int> smallOf = new();
 
 			public void Clear()
 			{
@@ -2715,51 +2715,51 @@ namespace Layout
 		/// an exception) is simply lost to the collector, which is safe
 		private class GroundScratch
 		{
-			private static readonly Stack<GroundScratch> Spare = new Stack<GroundScratch>();
+			private static readonly Stack<GroundScratch> Spare = new();
 
 			/// How many are kept between uses: the workers at once are a few fine cells, the borders, and the rivers' and edges' layings
 			private const int Kept = 12;
 
 			// A fine cell (MakeFine, Ring, MakeLattice, FineMesh)
-			public readonly Lattice lattice = new Lattice();
+			public readonly Lattice lattice = new();
 			public int[,] grid;
-			public readonly HashSet<int> own = new HashSet<int>();
-			public readonly HashSet<int> ringCorners = new HashSet<int>();
-			public readonly List<int> all = new List<int>();
-			public readonly List<int> ring = new List<int>();
-			public readonly Dictionary<long, Shared> known = new Dictionary<long, Shared>();
+			public readonly HashSet<int> own = new();
+			public readonly HashSet<int> ringCorners = new();
+			public readonly List<int> all = new();
+			public readonly List<int> ring = new();
+			public readonly Dictionary<long, Shared> known = new();
 			public Vector3[] positions;
 			public double[] nx, ny, nz;
-			public readonly Dictionary<int, int> meshIndex = new Dictionary<int, int>();
-			public readonly List<int> order = new List<int>();
-			public readonly List<int> triangles = new List<int>();
-			public readonly List<int> mine = new List<int>();
+			public readonly Dictionary<int, int> meshIndex = new();
+			public readonly List<int> order = new();
+			public readonly List<int> triangles = new();
+			public readonly List<int> mine = new();
 			public readonly int[] corners = new int[3];
 			public readonly int[] at = new int[3];
 			public RenderVertex[] render;
-			public readonly List<(long key, Shared point)> boundary = new List<(long key, Shared point)>();
+			public readonly List<(long key, Shared point)> boundary = new();
 
 			// A border cell (BorderArrays): the triangles across each edge as chains (an edge's last entry; each entry's triangle and the one before it)
-			public readonly Dictionary<long, int> byEdge = new Dictionary<long, int>();
-			public readonly List<int> edgeTriangle = new List<int>();
-			public readonly List<int> edgeBefore = new List<int>();
-			public readonly HashSet<int> fineTriangles = new HashSet<int>();
-			public readonly HashSet<int> fineCorners = new HashSet<int>();
-			public readonly List<RenderVertex> vertices = new List<RenderVertex>();
-			public readonly Dictionary<long, int> index = new Dictionary<long, int>();
-			public readonly List<int> loop = new List<int>();
+			public readonly Dictionary<long, int> byEdge = new();
+			public readonly List<int> edgeTriangle = new();
+			public readonly List<int> edgeBefore = new();
+			public readonly HashSet<int> fineTriangles = new();
+			public readonly HashSet<int> fineCorners = new();
+			public readonly List<RenderVertex> vertices = new();
+			public readonly Dictionary<long, int> index = new();
+			public readonly List<int> loop = new();
 
 			// A laying on the fine ground (GroundSurface.ConformTriangles, Weld)
-			public readonly GroundSurface.Laid laid = new GroundSurface.Laid();
-			public readonly GroundSurface.Laid welded = new GroundSurface.Laid();
-			public readonly List<int> candidates = new List<int>();
+			public readonly GroundSurface.Laid laid = new();
+			public readonly GroundSurface.Laid welded = new();
+			public readonly List<int> candidates = new();
 			public Vector2d[] flat;
 			public Vector3[] flatPositions, flatNormals;
 			public bool[] flatHere;
-			public readonly List<Vector2d> polygon = new List<Vector2d>(8);
-			public readonly List<Vector2d> clipped = new List<Vector2d>(8);
-			public readonly Dictionary<(long, long, long), (int first, int last)> buckets = new Dictionary<(long, long, long), (int first, int last)>();
-			public readonly List<int> next = new List<int>();
+			public readonly List<Vector2d> polygon = new(8);
+			public readonly List<Vector2d> clipped = new(8);
+			public readonly Dictionary<(long, long, long), (int first, int last)> buckets = new();
+			public readonly List<int> next = new();
 			public int[] remap;
 
 			public static GroundScratch Take()
@@ -2889,13 +2889,13 @@ namespace Layout
 
 		private static readonly VertexAttributeDescriptor[] RenderLayout =
 		{
-			new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal),
-			new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
-			new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
-			new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
+			new(VertexAttribute.Position), new(VertexAttribute.Normal),
+			new(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
+			new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+			new(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
 		};
 
-		private static readonly VertexAttributeDescriptor[] ColliderLayout = { new VertexAttributeDescriptor(VertexAttribute.Position) };
+		private static readonly VertexAttributeDescriptor[] ColliderLayout = { new(VertexAttribute.Position) };
 
 		/// What a fine cell's worker makes: the mesh's arrays, and the points it shares with its neighbours
 		private class FineArrays
@@ -2915,7 +2915,7 @@ namespace Layout
 		/// on a job, and the objects made (not shown until the swap)
 		private IEnumerator MakeFine(int cell)
 		{
-			System.Diagnostics.Stopwatch main = new System.Diagnostics.Stopwatch();
+			System.Diagnostics.Stopwatch main = new();
 			// The cell is worked out in lent scratch (GroundScratch): given back below only where this making ends with no worker
 			// still at it. If the making is dropped part-way, so is the scratch
 			GroundScratch scratch = GroundScratch.Take();
@@ -3046,7 +3046,7 @@ namespace Layout
 
 			main.Start();
 			arrays.data.cell = cell;
-			Piece piece = new Piece { cell = cell, fine = true, colliderMesh = colliderMesh, data = arrays.data };
+			Piece piece = new() { cell = cell, fine = true, colliderMesh = colliderMesh, data = arrays.data };
 			using (MeshesMarker.Auto())
 			{
 				piece.renderMesh = MakeMesh($"Cell {cell} Ground", arrays.render, arrays.count, RenderLayout, arrays.triangles, arrays.bounds);
@@ -3064,7 +3064,7 @@ namespace Layout
 		}
 
 		/// Each cell's Bank Faces (LayoutEdges.BankFaceSites), read from its plan once
-		private readonly System.Collections.Concurrent.ConcurrentDictionary<int, List<LayoutEdges.BankFaceSite>> bankFaces = new System.Collections.Concurrent.ConcurrentDictionary<int, List<LayoutEdges.BankFaceSite>>();
+		private readonly System.Collections.Concurrent.ConcurrentDictionary<int, List<LayoutEdges.BankFaceSite>> bankFaces = new();
 
 		/// The Bank Faces built by a cell and its neighbours, whose cuts may reach into it (on a worker: the reader is locked)
 		private List<LayoutEdges.BankFaceSite> BankFacesNear(int cell)
@@ -3140,7 +3140,7 @@ namespace Layout
 					continue;
 				}
 				Vector3 up = portal.centre.normalized;
-				GameObject floor = new GameObject("Portal Floor") { layer = piece.collider.layer };
+				GameObject floor = new("Portal Floor") { layer = piece.collider.layer };
 				floor.transform.SetParent(piece.collider.transform, false);
 				floor.transform.localPosition = (up * (radius + portal.height - PortalFloorDepth / 2) + portal.forward * (WorldTunnels.WallDepth + PortalFloorLength / 2)) / radius;
 				floor.transform.localRotation = Quaternion.LookRotation(portal.forward, up);
@@ -3242,7 +3242,7 @@ namespace Layout
 			}
 
 			scratch.boundary.Clear();
-			FineArrays arrays = new FineArrays
+			FineArrays arrays = new()
 			{
 				render = GroundScratch.Sized(ref scratch.render, order.Count), count = order.Count, collider = new Vector3[order.Count], triangles = triangles,
 				boundary = scratch.boundary,
@@ -3282,7 +3282,7 @@ namespace Layout
 			arrays.bounds.SetMinMax(min, max);
 
 			// The ground as data, for laying things on it
-			FineData data = new FineData { point = new Dictionary<long, int>(order.Count), positions = arrays.collider, normals = new Vector3[order.Count] };
+			FineData data = new() { point = new Dictionary<long, int>(order.Count), positions = arrays.collider, normals = new Vector3[order.Count] };
 			for (int m = 0; m < order.Count; m++)
 			{
 				data.point[lattice.keys[order[m]]] = m;
@@ -3473,7 +3473,7 @@ namespace Layout
 				min = Vector3.Min(min, collider[i]);
 				max = Vector3.Max(max, collider[i]);
 			}
-			Bounds bounds = new Bounds();
+			Bounds bounds = new();
 			bounds.SetMinMax(min, max);
 			int[] indices = triangles.ToArray();
 			GroundScratch.Give(scratch);
@@ -3493,7 +3493,7 @@ namespace Layout
 		/// done (MakeObjects), so the collider takes a mesh already baked
 		private (Piece piece, JobHandle bake) BorderMeshes(int cell, string around, BorderData arrays)
 		{
-			Piece piece = new Piece { cell = cell, fine = false, around = around };
+			Piece piece = new() { cell = cell, fine = false, around = around };
 			piece.renderMesh = MakeMesh($"Cell {cell} Border Ground", arrays.render, RenderLayout, arrays.indices, arrays.bounds);
 			JobHandle bake = default;
 			if (near.FineColliders && !ByNearness)
@@ -3535,7 +3535,7 @@ namespace Layout
 		private static Mesh MakeMesh<T>(string meshName, T[] vertices, int vertexCount, VertexAttributeDescriptor[] layout, List<int> triangles, Bounds bounds) where T : struct
 		{
 			const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
-			Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = meshName, hideFlags = HideFlags.DontSave };
 			mesh.SetVertexBufferParams(vertexCount, layout);
 			mesh.SetVertexBufferData(vertices, 0, 0, vertexCount, 0, quiet);
 			mesh.SetIndexBufferParams(triangles.Count, IndexFormat.UInt32);
@@ -3550,7 +3550,7 @@ namespace Layout
 		private static Mesh MakeMesh(string meshName, List<Vector3> vertices, List<int> triangles, Bounds bounds)
 		{
 			const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
-			Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = meshName, hideFlags = HideFlags.DontSave };
 			mesh.SetVertexBufferParams(vertices.Count, ColliderLayout);
 			mesh.SetVertexBufferData(vertices, 0, 0, vertices.Count, 0, quiet);
 			mesh.SetIndexBufferParams(triangles.Count, IndexFormat.UInt32);
@@ -3565,7 +3565,7 @@ namespace Layout
 		private static Mesh MakeMesh<T>(string meshName, T[] vertices, VertexAttributeDescriptor[] layout, int[] triangles, Bounds bounds) where T : struct
 		{
 			const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
-			Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = meshName, hideFlags = HideFlags.DontSave };
 			mesh.SetVertexBufferParams(vertices.Length, layout);
 			mesh.SetVertexBufferData(vertices, 0, 0, vertices.Length, 0, quiet);
 			mesh.SetIndexBufferParams(triangles.Length, IndexFormat.UInt32);
@@ -3615,8 +3615,8 @@ namespace Layout
 		/// per fine cell and a summary
 		public string CheckSeams()
 		{
-			List<(string name, Dictionary<Vector3, Vector3> normals)> shown = new List<(string, Dictionary<Vector3, Vector3>)>();
-			List<(string name, Mesh mesh)> fineMeshes = new List<(string, Mesh)>();
+			List<(string name, Dictionary<Vector3, Vector3> normals)> shown = new();
+			List<(string name, Mesh mesh)> fineMeshes = new();
 			foreach (Transform t in holder)
 			{
 				if (!t.gameObject.activeSelf || !t.TryGetComponent(out MeshFilter filter))
@@ -3626,7 +3626,7 @@ namespace Layout
 				Mesh mesh = filter.sharedMesh;
 				Vector3[] vertices = mesh.vertices;
 				Vector3[] normals = mesh.normals;
-				Dictionary<Vector3, Vector3> byPosition = new Dictionary<Vector3, Vector3>();
+				Dictionary<Vector3, Vector3> byPosition = new();
 				for (int i = 0; i < vertices.Length; i++)
 				{
 					byPosition[vertices[i]] = normals[i];
@@ -3637,14 +3637,14 @@ namespace Layout
 					fineMeshes.Add((t.name, mesh));
 				}
 			}
-			System.Text.StringBuilder report = new System.Text.StringBuilder();
+			System.Text.StringBuilder report = new();
 			int totalEdge = 0, totalUnmatched = 0, totalNormals = 0;
 			foreach ((string name, Mesh mesh) in fineMeshes)
 			{
 				int[] triangles = mesh.triangles;
 				Vector3[] vertices = mesh.vertices;
 				Vector3[] normals = mesh.normals;
-				Dictionary<long, int> uses = new Dictionary<long, int>();
+				Dictionary<long, int> uses = new();
 				for (int i = 0; i < triangles.Length; i += 3)
 				{
 					for (int k = 0; k < 3; k++)
@@ -3654,7 +3654,7 @@ namespace Layout
 						uses[key] = uses.TryGetValue(key, out int n) ? n + 1 : 1;
 					}
 				}
-				HashSet<int> edge = new HashSet<int>();
+				HashSet<int> edge = new();
 				foreach (KeyValuePair<long, int> entry in uses)
 				{
 					if (entry.Value == 1)

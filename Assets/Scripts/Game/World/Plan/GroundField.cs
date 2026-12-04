@@ -16,9 +16,9 @@ namespace World
 			Z = z;
 		}
 
-		public static Vec3 operator +(Vec3 a, Vec3 b) => new Vec3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
-		public static Vec3 operator -(Vec3 a, Vec3 b) => new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
-		public static Vec3 operator *(Vec3 a, double s) => new Vec3(a.X * s, a.Y * s, a.Z * s);
+		public static Vec3 operator +(Vec3 a, Vec3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+		public static Vec3 operator -(Vec3 a, Vec3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+		public static Vec3 operator *(Vec3 a, double s) => new(a.X * s, a.Y * s, a.Z * s);
 
 		public double Dot(Vec3 b) => X * b.X + Y * b.Y + Z * b.Z;
 		public double Length => Math.Sqrt(X * X + Y * Y + Z * Z);
@@ -66,14 +66,14 @@ namespace World
 
 		public static GroundField Read(byte[] bytes)
 		{
-			using (BinaryReader r = new BinaryReader(new MemoryStream(bytes), Encoding.UTF8))
+			using (BinaryReader r = new(new MemoryStream(bytes), Encoding.UTF8))
 			{
 				if (r.ReadString() != Magic)
 				{
 					throw new InvalidDataException("Not a ground field");
 				}
 
-				GroundField g = new GroundField { Width = r.ReadInt32(), Height = r.ReadInt32(), Radius = r.ReadSingle() };
+				GroundField g = new() { Width = r.ReadInt32(), Height = r.ReadInt32(), Radius = r.ReadSingle() };
 				g.Elevator = new Vec3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()).Normalised;
 				g.Provinces = new string[r.ReadInt32()];
 				for (int p = 0; p < g.Provinces.Length; p++)

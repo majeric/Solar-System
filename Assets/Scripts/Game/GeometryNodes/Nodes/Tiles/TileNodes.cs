@@ -35,7 +35,7 @@ namespace Heliopause.GeometryNodes
 
 		private static Geometry Sections(IEnumerable<Vector2[]> sections)
 		{
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			foreach (Vector2[] section in sections)
 			{
 				curves.AddSpline(section.Select(p => new Vector3(p.x, p.y, 0)).ToList(), true);
@@ -52,7 +52,7 @@ namespace Heliopause.GeometryNodes
 		/// point to fan the top and underside from, for an outline round it that is not convex; null makes each one face
 		public static void Prism(MeshData mesh, List<Vector3> outline, float bottom, Vector3? fan = null, System.Func<Vector3, Vector3, bool> open = null)
 		{
-			List<Vector3> top = new List<Vector3>();
+			List<Vector3> top = new();
 			foreach (Vector3 p in outline)
 			{
 				if (top.Count == 0 || (p - top[top.Count - 1]).sqrMagnitude > 1e-10f)
@@ -98,7 +98,7 @@ namespace Heliopause.GeometryNodes
 			else
 			{
 				mesh.AddFace(upper);
-				List<int> reversed = new List<int>(lower);
+				List<int> reversed = new(lower);
 				reversed.Reverse();
 				mesh.AddFace(reversed);
 			}
@@ -143,7 +143,7 @@ namespace Heliopause.GeometryNodes
 					continue;
 				}
 				travel.Normalize();
-				Vector3 left = new Vector3(-travel.z, 0, travel.x);
+				Vector3 left = new(-travel.z, 0, travel.x);
 				EndPieces.Quad(mesh, innerTop[i], outerTop[i], outerTop[i + 1], innerTop[i + 1], Vector3.up);
 				EndPieces.Quad(mesh, innerFoot[i], innerFoot[i + 1], outerFoot[i + 1], outerFoot[i], Vector3.down);
 				EndPieces.Quad(mesh, outerTop[i], outerFoot[i], outerFoot[i + 1], outerTop[i + 1], left);
@@ -175,10 +175,10 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			TileShape shape = new TileShape(Mathf.Max(1, ctx.Float("Size")));
+			TileShape shape = new(Mathf.Max(1, ctx.Float("Size")));
 			int channel = ctx.Int("Channel");
 			Socket cut = channel >= 0 ? Socket.Of(channel) : null;
-			MeshData ground = new MeshData();
+			MeshData ground = new();
 			// (a solid slab, its flat underside as deep as a channel's own section reaches)
 			float low = (cut != null ? cut.Surface : 0f) - Socket.SectionDepth;
 			List<Vector3> outline = shape.Corners().ToList();
@@ -202,14 +202,14 @@ namespace Heliopause.GeometryNodes
 					(p, q) => Mathf.Abs(p.z - q.z) < 1e-4f && (Mathf.Abs(p.z - cutA) < 1e-4f || Mathf.Abs(p.z - cutB) < 1e-4f));
 			}
 			ctx.Set("Ground", new Geometry { Mesh = ground });
-			MeshData water = new MeshData();
+			MeshData water = new();
 			if (cut != null && cut.Kind == SocketKind.River)
 			{
 				float half = SocketSectionNode.WaterSection(cut)[2].x;
 				TileSlabs.Prism(water, Clip(Clip(outline, -half, 1), half, -1).Select(p => new Vector3(p.x, cut.Line, p.z)).ToList(), cut.Line - 0.2f);
 			}
 			ctx.Set("Water", new Geometry { Mesh = water });
-			PointCloud spots = new PointCloud();
+			PointCloud spots = new();
 			float beside = cut != null ? cut.HalfWidth + 2.5f : 0;
 			float across = shape.Apothem * 0.55f, along = Mathf.Max(beside, shape.Apothem * 0.55f);
 			for (int side = -1; side <= 1; side += 2)
@@ -223,7 +223,7 @@ namespace Heliopause.GeometryNodes
 		/// The part of a convex outline on one side of a line of constant z: the keep side +1 keeps what lies north of it
 		private static List<Vector3> Clip(List<Vector3> outline, float z, int keep)
 		{
-			List<Vector3> kept = new List<Vector3>();
+			List<Vector3> kept = new();
 			for (int i = 0; i < outline.Count; i++)
 			{
 				Vector3 a = outline[i], b = outline[(i + 1) % outline.Count];
@@ -266,16 +266,16 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			TileShape shape = new TileShape(Mathf.Max(1, ctx.Float("Size")));
+			TileShape shape = new(Mathf.Max(1, ctx.Float("Size")));
 			Socket socket = Socket.Of(ctx.Int("Socket"));
 			int sides = ctx.Int("Sides"), arms = ctx.Int("Arms");
 			List<int> used = Enumerable.Range(0, TileShape.Sides).Where(side => (sides >> side & 1) != 0).ToList();
 			float verge = used.Max(side => Socket.OfArm(arms, side, socket).VergeWidth);
 			float radius = Mathf.Max(verge + 0.5f, ctx.Float("Corner Radius"));
-			List<Vector3> deck = new List<Vector3>();
-			MeshData verges = new MeshData();
-			CurveData kerbs = new CurveData();
-			PointCloud spots = new PointCloud();
+			List<Vector3> deck = new();
+			MeshData verges = new();
+			CurveData kerbs = new();
+			PointCloud spots = new();
 			for (int i = 0; i < used.Count; i++)
 			{
 				int a = used[i], b = used[(i + 1) % used.Count];
@@ -306,7 +306,7 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 			// (a closed slab, as deep as a strip's section, so a way's end and the plate's are alike)
-			MeshData plate = new MeshData();
+			MeshData plate = new();
 			TileSlabs.Prism(plate, deck, socket.Surface - Socket.SectionDepth, new Vector3(0, socket.Surface, 0));
 			ctx.Set("Deck", new Geometry { Mesh = plate });
 			ctx.Set("Verges", new Geometry { Mesh = verges });
@@ -322,9 +322,9 @@ namespace Heliopause.GeometryNodes
 		private static List<Vector3> Corner(TileShape shape, int a, int b, float gap, float halfA, float halfB, float radius, float y)
 		{
 			Vector3 alongA = TileShape.Facing(a), alongB = TileShape.Facing(b);
-			Vector3 rightA = new Vector3(alongA.z, 0, -alongA.x), leftB = new Vector3(-alongB.z, 0, alongB.x);
+			Vector3 rightA = new(alongA.z, 0, -alongA.x), leftB = new(-alongB.z, 0, alongB.x);
 			Vector3 startA = alongA * shape.Apothem + rightA * halfA, endB = alongB * shape.Apothem + leftB * halfB;
-			List<Vector3> points = new List<Vector3> { startA };
+			List<Vector3> points = new() { startA };
 			if (Mathf.Abs(gap - 180) > 0.5f)
 			{
 				if (gap > 180)
@@ -372,7 +372,7 @@ namespace Heliopause.GeometryNodes
 		/// edge a Gap off the deck's so the two don't touch face to face
 		public static void Band(MeshData mesh, List<Vector3> inner, List<Vector3> outer)
 		{
-			List<Vector3> apart = new List<Vector3>();
+			List<Vector3> apart = new();
 			for (int i = 0; i < inner.Count && i < outer.Count; i++)
 			{
 				Vector3 toward = outer[i] - inner[i];
@@ -410,7 +410,7 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			TileShape shape = new TileShape(Mathf.Max(1, ctx.Float("Size")));
+			TileShape shape = new(Mathf.Max(1, ctx.Float("Size")));
 			Socket socket = Socket.Of(ctx.Int("Socket"));
 			bool landing = ctx.Bool("Landing");
 			EndPieces.Furniture((TileKit.EndVariant)ctx.Int("Variant"), ctx.Int("Arms"), landing ? TileKit.LandingWall : TileKit.HeadWall, landing, out MeshData stone, out MeshData timber);
@@ -426,17 +426,17 @@ namespace Heliopause.GeometryNodes
 			}
 			float head = Mathf.Min(ctx.Float("Head Radius"), shape.Apothem - socket.VergeWidth - 0.5f);
 			List<Vector3> inner = Round(shape, socket.HalfWay, head, socket.Surface), outer = Round(shape, socket.HalfWidth, head + socket.VergeWidth, 0);
-			MeshData plate = new MeshData();
+			MeshData plate = new();
 			TileSlabs.Prism(plate, inner, socket.Surface - Socket.SectionDepth, new Vector3(0, socket.Surface, 0));
-			MeshData verges = new MeshData();
-			CurveData kerbs = new CurveData();
+			MeshData verges = new();
+			CurveData kerbs = new();
 			// (a planted verge is the ground's own: only a street's kerb is drawn round the head, PathStyle.DrawsEdge)
 			if (socket.VergeDrawn)
 			{
 				JunctionPlateNode.Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), outer);
 				kerbs.AddSpline(outer.GetRange(1, outer.Count - 2), false);
 			}
-			PointCloud spots = new PointCloud();
+			PointCloud spots = new();
 			float reach = head + socket.VergeWidth + 2.2f;
 			foreach (float angle in new[] { -65f, 0f, 65f })
 			{
@@ -453,7 +453,7 @@ namespace Heliopause.GeometryNodes
 		/// to its right, always the same number of points, so a deck's and a verge's edges pair up
 		private static List<Vector3> Round(TileShape shape, float half, float radius, float y)
 		{
-			List<Vector3> points = new List<Vector3> { new Vector3(-half, y, -shape.Apothem) };
+			List<Vector3> points = new() { new Vector3(-half, y, -shape.Apothem) };
 			float from = Mathf.PI - Mathf.Asin(Mathf.Clamp01(half / radius));
 			for (int i = 0; i <= Steps; i++)
 			{
@@ -473,13 +473,13 @@ namespace Heliopause.GeometryNodes
 		/// accents match the surrounding ground)
 		public static MeshData LandingDeck(TileShape shape, Socket socket, float pavedApothem)
 		{
-			TileShape paved = new TileShape(2 * Mathf.Clamp(pavedApothem, 1, shape.Apothem));
+			TileShape paved = new(2 * Mathf.Clamp(pavedApothem, 1, shape.Apothem));
 			float half = Mathf.Min(socket.HalfWay, paved.HalfSide);
 			float y = socket.Surface;
 			// (clockwise from above, from the neck's left at the socket round to its right: a fan from the middle covers it, the
 			// outline seen whole from there)
 			Vector3[] corners = paved.Corners();
-			List<Vector3> ring = new List<Vector3> { new Vector3(-half, y, -shape.Apothem), new Vector3(-half, y, -paved.Apothem) };
+			List<Vector3> ring = new() { new Vector3(-half, y, -shape.Apothem), new Vector3(-half, y, -paved.Apothem) };
 			for (int i = 0; i < TileShape.Sides; i++)
 			{
 				Vector3 corner = corners[(i + 5) % TileShape.Sides];
@@ -487,7 +487,7 @@ namespace Heliopause.GeometryNodes
 			}
 			ring.Add(new Vector3(half, y, -paved.Apothem));
 			ring.Add(new Vector3(half, y, -shape.Apothem));
-			MeshData plate = new MeshData();
+			MeshData plate = new();
 			TileSlabs.Prism(plate, ring, y - Socket.SectionDepth, new Vector3(0, y, 0));
 			return plate;
 		}
@@ -536,7 +536,7 @@ namespace Heliopause.GeometryNodes
 		private static List<Vector3> Far(float apothem, int first)
 		{
 			Vector3[] corners = new TileShape(2 * apothem).Corners();
-			List<Vector3> run = new List<Vector3>();
+			List<Vector3> run = new();
 			for (int k = 0; k <= 3; k++)
 			{
 				run.Add(corners[(first + k) % TileShape.Sides]);
@@ -596,7 +596,7 @@ namespace Heliopause.GeometryNodes
 		/// A five-bar field gate, shut, across a side, between two posts, its bars between two stiles
 		private static void Gate(MeshData mesh, int side, float surface)
 		{
-			Vector3 facing = TileShape.Facing(side), across = new Vector3(facing.z, 0, -facing.x);
+			Vector3 facing = TileShape.Facing(side), across = new(facing.z, 0, -facing.x);
 			Vector3 middle = facing * TileKit.GateReach + Vector3.up * surface;
 			float yaw = Mathf.Atan2(across.x, across.z) * Mathf.Rad2Deg, half = TileKit.GateWidth / 2;
 			foreach (float end in new[] { -1f, 1f })
@@ -616,7 +616,7 @@ namespace Heliopause.GeometryNodes
 			int[] p = new int[8];
 			for (int k = 0; k < 8; k++)
 			{
-				Vector3 corner = new Vector3((k & 1) == 0 ? -0.5f : 0.5f, (k & 2) == 0 ? -0.5f : 0.5f, (k & 4) == 0 ? -0.5f : 0.5f);
+				Vector3 corner = new((k & 1) == 0 ? -0.5f : 0.5f, (k & 2) == 0 ? -0.5f : 0.5f, (k & 4) == 0 ? -0.5f : 0.5f);
 				p[k] = mesh.AddPoint(centre + TileShape.Turned(Vector3.Scale(corner, size), yaw));
 			}
 			Vector3 right = TileShape.Turned(Vector3.right, yaw), forward = TileShape.Turned(Vector3.forward, yaw);
@@ -659,13 +659,13 @@ namespace Heliopause.GeometryNodes
 		{
 			Socket lane = Socket.Lane;
 			float z0 = ctx.Float("Deck") / 2, z1 = z0 + TileKit.RampLength, top = lane.Surface + TileKit.DeckEdge;
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			foreach (float x in new[] { -1f, 1f })
 			{
 				foreach (float z in new[] { -1f, 1f })
 				{
 					// (each ramp a closed wedge, its underside as deep as a strip's section, starting a Gap off the deck's end)
-					List<Vector3> ring = new List<Vector3>
+					List<Vector3> ring = new()
 					{
 						new Vector3(x * lane.HalfWay, top, z * (z0 + Socket.Gap)), new Vector3(x * lane.HalfWidth, top, z * (z0 + Socket.Gap)),
 						new Vector3(x * lane.HalfWidth, 0, z * z1), new Vector3(x * lane.HalfWay, lane.VergeTop, z * z1),
@@ -690,8 +690,8 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			string tile = ctx.Setting("Tile");
-			PointCloud points = new PointCloud();
-			List<Vector3> rotations = new List<Vector3>();
+			PointCloud points = new();
+			List<Vector3> rotations = new();
 			foreach (TileKit.Placed placed in TileKit.YardTiles.Where(p => p.Tile.Name == tile))
 			{
 				points.Add(placed.At);
@@ -716,7 +716,7 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			string runs = ctx.Setting("Runs");
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			float height = runs == "Track" ? Socket.Railway.Line : 0;
 			List<TileKit.YardRun> list = runs == "Lanes" ? TileKit.YardLanes() : TileKit.YardChannel(runs == "River" ? TileKit.YardTiles[1] : TileKit.YardTiles[2]);
 			foreach (TileKit.YardRun run in list)

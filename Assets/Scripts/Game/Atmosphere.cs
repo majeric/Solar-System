@@ -47,7 +47,7 @@ public class Atmosphere : CustomImageEffect
 		}
 
 		// Set
-		Sphere sphere = new Sphere() { centre = planet.transform.position, radius = (1 + atmosphereScale) * planet.BodyScale, waterRadius = planet.GetOceanRadius() };
+		Sphere sphere = new() { centre = planet.transform.position, radius = (1 + atmosphereScale) * planet.BodyScale, waterRadius = planet.GetOceanRadius() };
 
 		buffer = new ComputeBuffer(1, Sphere.Size);
 		buffer.SetData(new[] { sphere });

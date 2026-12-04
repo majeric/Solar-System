@@ -24,9 +24,9 @@ namespace Layout
 			{
 				return $"{body}: not baked";
 			}
-			RailPierSpots.Tally tally = new RailPierSpots.Tally();
+			RailPierSpots.Tally tally = new();
 			int laneBridges = 0;
-			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body));
+			using CellPack.Reader reader = new(CellPackBaker.PathFor(body), LayoutSurfaces.For(body));
 			for (int c = 0; c < reader.Count; c++)
 			{
 				CellPlan plan = reader.Read(c);
@@ -56,7 +56,7 @@ namespace Layout
 		{
 			LayoutSettings settings = LayoutSettingsAssets.For(body);
 			WorldHeights heights = WorldHeightsBaker.Load(body);
-			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body));
+			using CellPack.Reader reader = new(CellPackBaker.PathFor(body), LayoutSurfaces.For(body));
 			CellPlan plan = reader.Read(cell);
 			Vector2 least = Vector2.positiveInfinity, most = Vector2.negativeInfinity;
 			foreach (Vector2 corner in plan.corners)
@@ -66,8 +66,8 @@ namespace Layout
 			}
 			const int perMetre = 4;
 			int w = Mathf.CeilToInt((most.x - least.x) * perMetre), h = Mathf.CeilToInt((most.y - least.y) * perMetre);
-			Texture2D picture = new Texture2D(w, h, TextureFormat.RGB24, false);
-			Color grass = new Color(0.45f, 0.6f, 0.35f), sand = new Color(0.86f, 0.78f, 0.6f), water = new Color(0.25f, 0.45f, 0.75f), rail = new Color(0.5f, 0.5f, 0.5f);
+			Texture2D picture = new(w, h, TextureFormat.RGB24, false);
+			Color grass = new(0.45f, 0.6f, 0.35f), sand = new(0.86f, 0.78f, 0.6f), water = new(0.25f, 0.45f, 0.75f), rail = new(0.5f, 0.5f, 0.5f);
 			for (int y = 0; y < h; y++)
 			{
 				for (int x = 0; x < w; x++)
@@ -182,7 +182,7 @@ namespace Layout
 						first = start;
 						last = end;
 					}
-					System.Collections.Generic.List<(int point, RailPier kind)> wanted = new System.Collections.Generic.List<(int, RailPier)>();
+					System.Collections.Generic.List<(int point, RailPier kind)> wanted = new();
 					for (int k = first; k <= last; k++)
 					{
 						if (Raised(k) && (piece.firstPoint + k) % RailPiers.ColumnEvery == 0 && (k < end || k == n - 1) && LayoutEdges.Stretch(piece.editHeight, k) > LayoutEdges.ShortSpan)

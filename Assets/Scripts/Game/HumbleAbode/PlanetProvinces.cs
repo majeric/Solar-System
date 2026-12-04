@@ -39,7 +39,7 @@ namespace HumbleAbode
 				return Array.Empty<string>();
 			}
 
-			List<int> land = new List<int>();
+			List<int> land = new();
 			for (int i = 0; i < map.regions.Length; i++)
 			{
 				map.regions[i].province = -1;
@@ -60,7 +60,7 @@ namespace HumbleAbode
 			LandUseProvince[] provinces = new LandUseProvince[count];
 			for (int p = 0; p < count; p++)
 			{
-				List<int> mine = new List<int>();
+				List<int> mine = new();
 				for (int i = 0; i < owner.Length; i++)
 				{
 					if (owner[i] == p)
@@ -95,7 +95,7 @@ namespace HumbleAbode
 		private static int[] PickCentres(LandUseMap map, List<int> land, int seed, int count)
 		{
 			int[] centres = new int[count];
-			System.Random random = new System.Random(seed ^ 0x7F4A7C15);
+			System.Random random = new(seed ^ 0x7F4A7C15);
 			centres[0] = land[random.Next(land.Count)];
 
 			float[] nearest = new float[map.regions.Length];
@@ -144,7 +144,7 @@ namespace HumbleAbode
 			}
 
 			// A sorted set keyed by cost then region: a priority queue without the ceremony
-			SortedSet<(float Cost, int Region)> queue = new SortedSet<(float, int)>();
+			SortedSet<(float Cost, int Region)> queue = new();
 			for (int p = 0; p < centres.Length; p++)
 			{
 				owner[centres[p]] = p;
@@ -211,7 +211,7 @@ namespace HumbleAbode
 		/// A province's own numbers: what the land it got is like, which is what its character is then read from
 		private static LandUseProvince Measure(LandUseMap map, int index, int centre, List<int> regions)
 		{
-			LandUseProvince province = new LandUseProvince
+			LandUseProvince province = new()
 			{
 				centre = centre,
 				regions = regions.ToArray(),
@@ -235,7 +235,7 @@ namespace HumbleAbode
 			province.seaDistance = seaDistance / count;
 			province.roughness = slope / count;
 
-			List<int> places = new List<int>();
+			List<int> places = new();
 			if (map.places != null)
 			{
 				for (int i = 0; i < map.places.Length; i++)
@@ -269,7 +269,7 @@ namespace HumbleAbode
 				kind[i] ??= "green";
 			}
 
-			HashSet<string> taken = new HashSet<string>();
+			HashSet<string> taken = new();
 			for (int i = 0; i < n; i++)
 			{
 				Dress(provinces[i], kind[i]);

@@ -110,14 +110,14 @@ namespace HumbleAbode
 		public static Vector3[] Fibonacci(int n, float jitter, uint seed)
 		{
 			Vector3[] points = new Vector3[n];
-			WildRandom rng = new WildRandom(seed);
+			WildRandom rng = new(seed);
 			float spacing = Mathf.Sqrt(4 * Mathf.PI / n);
 			for (int i = 0; i < n; i++)
 			{
 				float y = 1 - (i + 0.5f) * 2 / n;
 				float r = Mathf.Sqrt(Mathf.Max(0, 1 - y * y));
 				float phi = i * Golden;
-				Vector3 p = new Vector3(Mathf.Cos(phi) * r, y, Mathf.Sin(phi) * r);
+				Vector3 p = new(Mathf.Cos(phi) * r, y, Mathf.Sin(phi) * r);
 				if (jitter > 0)
 				{
 					Tangents(p, out Vector3 east, out Vector3 north);
@@ -184,7 +184,7 @@ namespace HumbleAbode
 		{
 			int n = s.regions;
 			uint seed = (uint)s.seed;
-			LandUseMap map = new LandUseMap { seed = s.seed, seaRadius = sea, samples = s.samples };
+			LandUseMap map = new() { seed = s.seed, seaRadius = sea, samples = s.samples };
 			map.regionArea = 4 * Mathf.PI * sea * sea / n;
 
 			// ---- Samples of the planet: each direction, and a step east and north of it for the slope
@@ -215,7 +215,7 @@ namespace HumbleAbode
 			Vector3[] sites = Fibonacci(n, s.jitter, seed);
 			for (int it = 0; it < s.relax; it++)
 			{
-				SiteGrid grid = new SiteGrid(sites);
+				SiteGrid grid = new(sites);
 				Vector3[] sums = new Vector3[n];
 				for (int k = 0; k < m; k++)
 				{
@@ -231,7 +231,7 @@ namespace HumbleAbode
 			}
 
 			// ---- Each sample to its region; the samples on a border make the neighbours
-			SiteGrid final = new SiteGrid(sites);
+			SiteGrid final = new(sites);
 			int[] count = new int[n];
 			int[] landCount = new int[n];
 			double[] sumHeight = new double[n];
@@ -241,7 +241,7 @@ namespace HumbleAbode
 			{
 				peak[i] = float.MinValue;
 			}
-			Dictionary<long, int> borders = new Dictionary<long, int>();
+			Dictionary<long, int> borders = new();
 			float sampleChord = Mathf.Sqrt(4 * Mathf.PI / m);
 			for (int k = 0; k < m; k++)
 			{
@@ -314,7 +314,7 @@ namespace HumbleAbode
 				{
 					continue;
 				}
-				List<int> body = new List<int> { i };
+				List<int> body = new() { i };
 				seen[i] = true;
 				for (int q = 0; q < body.Count; q++)
 				{
@@ -338,7 +338,7 @@ namespace HumbleAbode
 			// ---- Distance to the water over the land (Dijkstra from the shore)
 			bool[] shore = new bool[n];
 			float[] dist = new float[n];
-			SortedSet<(float, int)> queue = new SortedSet<(float, int)>();
+			SortedSet<(float, int)> queue = new();
 			for (int i = 0; i < n; i++)
 			{
 				dist[i] = water[i] ? 0 : float.MaxValue;
@@ -414,7 +414,7 @@ namespace HumbleAbode
 				{
 					continue;
 				}
-				Dictionary<LandUse, int> votes = new Dictionary<LandUse, int>();
+				Dictionary<LandUse, int> votes = new();
 				foreach (int j in neighbours[i])
 				{
 					if (!Soft(use[j]))
@@ -438,9 +438,9 @@ namespace HumbleAbode
 			LandUse[] wild = (LandUse[])use.Clone();
 
 			// ---- The places left behind and still working
-			List<LandUsePlace> places = new List<LandUsePlace>();
+			List<LandUsePlace> places = new();
 			bool[] claimed = new bool[n];
-			NameMaker names = new NameMaker(seed);
+			NameMaker names = new(seed);
 
 			// The elevator's base
 			if (elevatorSite != Vector3.zero)
@@ -487,7 +487,7 @@ namespace HumbleAbode
 			}
 
 			// Towns: where it's flat, low and by the water, with room for suburbs round the centre
-			List<(float score, int i)> candidates = new List<(float score, int i)>();
+			List<(float score, int i)> candidates = new();
 			for (int i = 0; i < n; i++)
 			{
 				LandUseRegion r = regions[i];
@@ -537,7 +537,7 @@ namespace HumbleAbode
 				}
 
 				// The suburbs: the flattest free neighbours
-				List<int> ring = new List<int>();
+				List<int> ring = new();
 				foreach (int j in neighbours[i])
 				{
 					if (Buildable(j, s.suburbSlope))
@@ -557,7 +557,7 @@ namespace HumbleAbode
 				}
 
 				int index = places.Count;
-				List<int> town = new List<int> { i };
+				List<int> town = new() { i };
 				use[i] = LandUse.TownCentre;
 				claimed[i] = true;
 				foreach (int j in ring)
@@ -568,7 +568,7 @@ namespace HumbleAbode
 				}
 
 				// The fields beyond: gentle land round the town, meadow and orchard, worked and kept
-				List<int> farms = new List<int>();
+				List<int> farms = new();
 				foreach (int t in town.ToArray())
 				{
 					foreach (int j in neighbours[t])
@@ -627,7 +627,7 @@ namespace HumbleAbode
 					continue;
 				}
 				int index = places.Count;
-				List<int> village = new List<int> { i };
+				List<int> village = new() { i };
 				use[i] = LandUse.Village;
 				claimed[i] = true;
 				foreach (int j in neighbours[i])
@@ -731,7 +731,7 @@ namespace HumbleAbode
 			// towns, villages, posts, ruins and wild above are exactly as they were. Only free wild land is taken (no
 			// ruins, nothing claimed), on the largest flat, low, coastal stretches well away from the other places,
 			// preferring a climate band no other city has
-			List<ClimateBand> cityBands = new List<ClimateBand>();
+			List<ClimateBand> cityBands = new();
 			bool Free(int i, float maxSlope) => Buildable(i, maxSlope) && use[i] != LandUse.Ruins;
 			for (int c = 0; c < s.cities; c++)
 			{
@@ -764,8 +764,8 @@ namespace HumbleAbode
 					}
 					// Room: the free gentle regions round it (the districts' ring) and the ring beyond; too few and it's
 					// a town, not a city
-					HashSet<int> inner = new HashSet<int>();
-					HashSet<int> outer = new HashSet<int>();
+					HashSet<int> inner = new();
+					HashSet<int> outer = new();
 					foreach (int j in neighbours[i])
 					{
 						if (!Free(j, s.citySlope))
@@ -807,7 +807,7 @@ namespace HumbleAbode
 					break;
 				}
 				int index = places.Count;
-				List<int> city = new List<int> { best };
+				List<int> city = new() { best };
 				use[best] = LandUse.CityCore;
 				claimed[best] = true;
 				cityBands.Add(regions[best].Band);
@@ -815,7 +815,7 @@ namespace HumbleAbode
 				// Take a ring outward from the city so far: the flattest free regions first
 				List<int> Ring(float maxSlope, bool noBeach)
 				{
-					List<int> ring = new List<int>();
+					List<int> ring = new();
 					foreach (int t in city)
 					{
 						foreach (int j in neighbours[t])
@@ -885,8 +885,8 @@ namespace HumbleAbode
 
 			if (log != null)
 			{
-				List<float> land = new List<float>();
-				List<float> slopes = new List<float>();
+				List<float> land = new();
+				List<float> slopes = new();
 				int degree = 0;
 				for (int i = 0; i < n; i++)
 				{
@@ -981,7 +981,7 @@ namespace HumbleAbode
 
 		private static float Hash01(uint seed, int i, int salt)
 		{
-			WildRandom rng = new WildRandom(seed * 2654435761u ^ (uint)(i * 40503 + salt * 9176 + 1));
+			WildRandom rng = new(seed * 2654435761u ^ (uint)(i * 40503 + salt * 9176 + 1));
 			rng.Next();
 			return rng.Next();
 		}

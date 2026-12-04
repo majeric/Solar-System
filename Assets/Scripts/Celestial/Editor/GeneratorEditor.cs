@@ -14,7 +14,7 @@ public class GeneratorEditor : Editor
 
 	public override void OnInspectorGUI()
 	{
-		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new())
 		{
 			DrawDefaultInspector();
 			if (check.changed)
@@ -30,7 +30,7 @@ public class GeneratorEditor : Editor
 
 		if (GUILayout.Button("Randomize Shading"))
 		{
-			Random prng = new Random();
+			Random prng = new();
 			generator.body.shading.randomize = true;
 			generator.body.shading.seed = prng.Next(-10000, 10000);
 			Regenerate();
@@ -38,7 +38,7 @@ public class GeneratorEditor : Editor
 
 		if (GUILayout.Button("Randomize Shape"))
 		{
-			Random prng = new Random();
+			Random prng = new();
 			generator.body.shape.randomize = true;
 			generator.body.shape.seed = prng.Next(-10000, 10000);
 			Regenerate();
@@ -46,7 +46,7 @@ public class GeneratorEditor : Editor
 
 		if (GUILayout.Button("Randomize Both"))
 		{
-			Random prng = new Random();
+			Random prng = new();
 			generator.body.shading.randomize = true;
 			generator.body.shape.randomize = true;
 			generator.body.shape.seed = prng.Next(-10000, 10000);

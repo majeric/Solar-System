@@ -70,17 +70,17 @@ namespace Heliopause.GeometryNodes
 		public sealed class Plan
 		{
 			/// The plinth's outline, and the podium's (a park's width in)
-			public readonly List<Vector3> outline = new List<Vector3>(), podium = new List<Vector3>();
+			public readonly List<Vector3> outline = new(), podium = new();
 
 			/// The towers, the central one first
-			public readonly List<Tower> towers = new List<Tower>();
+			public readonly List<Tower> towers = new();
 
 			/// The broad white limbs sweeping down to the deck, the skybridges, the planting along the skybridges' tops, and the ribs over
 			/// the podium's walls and slope
-			public readonly List<Vector3[]> ribbons = new List<Vector3[]>(), bridges = new List<Vector3[]>(), gardens = new List<Vector3[]>(), ribs = new List<Vector3[]>();
+			public readonly List<Vector3[]> ribbons = new(), bridges = new(), gardens = new(), ribs = new();
 
 			/// The arched entrances (each at the podium's wall, facing away from the middle), and the trees
-			public readonly List<Vector3> entrances = new List<Vector3>(), trees = new List<Vector3>();
+			public readonly List<Vector3> entrances = new(), trees = new();
 		}
 
 		/// The curves' points each
@@ -89,7 +89,7 @@ namespace Heliopause.GeometryNodes
 		/// The arcology laid on a cell's outline (its corners in the arcology's frame, x and z), the seed choosing its small variations
 		public static Plan Lay(IList<Vector2> corners, int seed)
 		{
-			Plan plan = new Plan();
+			Plan plan = new();
 			List<Vector2> outline = Inset(corners, Margin);
 			List<Vector2> podium = Simplify(Inset(outline, Park), 2.4f * (SlopeIn + Rim));
 			List<Vector2> roof = Inset(podium, SlopeIn + Rim);
@@ -106,7 +106,7 @@ namespace Heliopause.GeometryNodes
 			// The five towers: sized to the roof's room, each pushed as far out its way as it fits, kept apart so space shows between them
 			float room = EdgeDistance(roof, Vector2.zero);
 			float central = Mathf.Clamp(room * 0.5f, 12, 30);
-			List<(Vector2 at, float radius)> towers = new List<(Vector2, float)> { (Vector2.zero, central) };
+			List<(Vector2 at, float radius)> towers = new() { (Vector2.zero, central) };
 			float lean = Mathf.Lerp(-0.08f, 0.08f, Hash(seed, 1));
 			Vector2[] ways = { new(-0.96f, 0.28f + lean), new(0.96f, 0.28f - lean), new(-0.55f, -0.84f), new(0.55f, -0.84f) };
 			float[] sizes = { Flanking, Flanking, Behind, Behind };
@@ -188,7 +188,7 @@ namespace Heliopause.GeometryNodes
 				for (int k = 1; k <= count; k++)
 				{
 					Vector2 at = a + edge * ((4 + (length - 8) * k / (count + 1)) / length);
-					List<Vector3> rib = new List<Vector3>();
+					List<Vector3> rib = new();
 					for (int s = 0; s <= 5; s++)
 					{
 						rib.Add(Flat(at - inward * 0.5f) + Vector3.up * (Deck + Wall * s / 5f));
@@ -234,7 +234,7 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < 24; k++)
 			{
 				float angle = Hash(seed, 300 + k) * 6.283f, t = Mathf.Lerp(0.3f, 0.9f, Hash(seed, 400 + k));
-				Vector2 way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+				Vector2 way = new(Mathf.Cos(angle), Mathf.Sin(angle));
 				Vector2 at = way * (RayToEdge(roof, way) * t);
 				if (EdgeDistance(roof, at) > 3 && plan.towers.TrueForAll(o => (new Vector2(o.at.x, o.at.z) - at).magnitude > o.radius * 1.5f + 4))
 				{
@@ -248,7 +248,7 @@ namespace Heliopause.GeometryNodes
 		/// land on the deck just before the podium's wall
 		private static void Limb(Plan plan, Tower tower, float side, Vector2 way, List<Vector2> podium)
 		{
-			Vector2 foot = new Vector2(tower.at.x, tower.at.z);
+			Vector2 foot = new(tower.at.x, tower.at.z);
 			float y = tower.at.y + tower.Height * 0.3f;
 			Vector3 start = OnTower(tower, side, y);
 			float reach = RayToEdge(podium, way, foot);
@@ -269,7 +269,7 @@ namespace Heliopause.GeometryNodes
 			Vector3 start = OnAxis(a, b.at, y), end = OnAxis(b, a.at, y);
 			Vector3[] whole = Whip(start, Vector3.Lerp(start, end, 0.33f) + Vector3.up * 9, Vector3.Lerp(start, end, 0.66f) + Vector3.up * 9, end);
 			plan.bridges.Add(whole);
-			List<Vector3> garden = new List<Vector3>();
+			List<Vector3> garden = new();
 			for (int i = 3; i <= whole.Length - 4; i++)
 			{
 				garden.Add(whole[i] + Vector3.up * BridgeGardenLift);
@@ -296,7 +296,7 @@ namespace Heliopause.GeometryNodes
 		/// The outline of a regular hexagon of a radius: the shape the graph is drawn with where no cell gives it one
 		public static List<Vector2> Hexagon(float radius)
 		{
-			List<Vector2> corners = new List<Vector2>();
+			List<Vector2> corners = new();
 			for (int k = 0; k < 6; k++)
 			{
 				float a = (30 + 60 * k) * Mathf.Deg2Rad;
@@ -305,7 +305,7 @@ namespace Heliopause.GeometryNodes
 			return corners;
 		}
 
-		private static Vector3 Flat(Vector2 v) => new Vector3(v.x, 0, v.y);
+		private static Vector3 Flat(Vector2 v) => new(v.x, 0, v.y);
 
 		/// A cubic curve as points
 		private static Vector3[] Whip(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3)
@@ -348,7 +348,7 @@ namespace Heliopause.GeometryNodes
 		/// podium's section, swept round it far in, doesn't cross itself at a cramped corner; still convex, a little smaller
 		private static List<Vector2> Simplify(List<Vector2> outline, float least)
 		{
-			List<Vector2> kept = new List<Vector2>(outline);
+			List<Vector2> kept = new(outline);
 			while (kept.Count > 4)
 			{
 				int shortest = -1;
@@ -404,7 +404,7 @@ namespace Heliopause.GeometryNodes
 				area += a.x * b.y - b.x * a.y;
 			}
 			float turn = area > 0 ? 1 : -1;
-			List<Vector2> moved = new List<Vector2>();
+			List<Vector2> moved = new();
 			for (int i = 0; i < n; i++)
 			{
 				Vector2 p = corners[(i + n - 1) % n], a = corners[i], c = corners[(i + 1) % n];
@@ -421,7 +421,7 @@ namespace Heliopause.GeometryNodes
 				moved.Add(p0 + e0 * t);
 			}
 			// (a corner whose short edges vanish when moved in is dropped)
-			List<Vector2> kept = new List<Vector2>();
+			List<Vector2> kept = new();
 			foreach (Vector2 p in moved)
 			{
 				if (kept.Count == 0 || (kept[kept.Count - 1] - p).magnitude > 2)

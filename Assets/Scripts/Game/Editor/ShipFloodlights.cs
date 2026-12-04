@@ -24,10 +24,10 @@ public static class ShipFloodlights
 		{
 			root.gameObject.AddComponent<ShipLights>();
 		}
-		GameObject group = new GameObject("Floodlights") { layer = root.gameObject.layer };
+		GameObject group = new("Floodlights") { layer = root.gameObject.layer };
 		group.transform.SetParent(root, false);
 		Material lens = AssetDatabase.LoadAssetAtPath<Material>(LensPath);
-		List<string> placed = new List<string>();
+		List<string> placed = new();
 		foreach ((float x, float z) in spots)
 		{
 			if (!Underside(root, model, x, z, out float y))
@@ -36,7 +36,7 @@ public static class ShipFloodlights
 				continue;
 			}
 			string side = x < 0 ? "Left" : x > 0 ? "Right" : "Middle";
-			GameObject lamp = new GameObject($"Floodlight {side}") { layer = root.gameObject.layer };
+			GameObject lamp = new($"Floodlight {side}") { layer = root.gameObject.layer };
 			lamp.transform.SetParent(group.transform, false);
 			lamp.transform.localPosition = new Vector3(x, y - 0.08f, z);
 			lamp.transform.localRotation = Quaternion.Euler(tiltDown, 0, 0);
@@ -70,7 +70,7 @@ public static class ShipFloodlights
 	private static bool Underside(Transform root, Transform model, float x, float z, out float y)
 	{
 		y = float.MaxValue;
-		Vector3 origin = new Vector3(x, -50, z);
+		Vector3 origin = new(x, -50, z);
 		foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>(true))
 		{
 			Mesh mesh = filter.sharedMesh;
@@ -100,7 +100,7 @@ public static class ShipFloodlights
 	{
 		height = 0;
 		// In plan (x, z): is the point inside the triangle?
-		Vector2 p = new Vector2(origin.x, origin.z), pa = new Vector2(a.x, a.z), pb = new Vector2(b.x, b.z), pc = new Vector2(c.x, c.z);
+		Vector2 p = new(origin.x, origin.z), pa = new(a.x, a.z), pb = new(b.x, b.z), pc = new(c.x, c.z);
 		float d = (pb.y - pc.y) * (pa.x - pc.x) + (pc.x - pb.x) * (pa.y - pc.y);
 		if (Mathf.Abs(d) < 1e-9f)
 		{

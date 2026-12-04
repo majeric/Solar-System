@@ -28,7 +28,7 @@ public class ColourTest : MonoBehaviour
 			materials = new Material[renderers.Length];
 		}
 
-		PRNG random = new PRNG(seed);
+		PRNG random = new(seed);
 		for (int i = 0; i < renderers.Length; i++)
 		{
 			if (materials[i] == null)

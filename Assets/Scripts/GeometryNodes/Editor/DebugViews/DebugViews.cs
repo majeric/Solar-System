@@ -56,7 +56,7 @@ namespace GeometryNodes.Editor
 
 		public static DebugShapes For(NodeCapture capture, Geometry result = null)
 		{
-			DebugShapes shapes = new DebugShapes();
+			DebugShapes shapes = new();
 			if (capture == null)
 			{
 				return shapes;
@@ -96,8 +96,8 @@ namespace GeometryNodes.Editor
 			Geometry context = FieldGeometry(capture, result);
 			Bounds anchorBounds = context != null && !context.IsEmpty ? context.Bounds() : new Bounds();
 			shapes.Scale = Mathf.Clamp(anchorBounds.size.magnitude * 0.02f, 0.1f, 3f);
-			List<string> constants = new List<string>();
-			List<(string Port, Field Field)> fields = new List<(string Port, Field Field)>();
+			List<string> constants = new();
+			List<(string Port, Field Field)> fields = new();
 			foreach (KeyValuePair<string, object> kv in capture.Outputs)
 			{
 				switch (kv.Value)
@@ -125,7 +125,7 @@ namespace GeometryNodes.Editor
 			{
 				FieldsView(fields, context, shapes);
 			}
-			Vector3 top = new Vector3(anchorBounds.center.x, anchorBounds.max.y, anchorBounds.center.z);
+			Vector3 top = new(anchorBounds.center.x, anchorBounds.max.y, anchorBounds.center.z);
 			shapes.AddLabel(top, capture.Name + (constants.Count > 0 ? "\n" + string.Join("\n", constants) : ""));
 		}
 
@@ -197,7 +197,7 @@ namespace GeometryNodes.Editor
 		public static void Regions(MeshData m, DebugShapes shapes)
 		{
 			int[] region = m.FaceAttrs.Get(RegionOps.RegionAttribute).Ints();
-			SortedDictionary<int, List<int>> faces = new SortedDictionary<int, List<int>>();
+			SortedDictionary<int, List<int>> faces = new();
 			for (int f = 0; f < m.FaceCount && f < region.Length; f++)
 			{
 				if (!faces.TryGetValue(region[f], out List<int> list))
@@ -250,11 +250,11 @@ namespace GeometryNodes.Editor
 		/// joined by position (to the millimetre), so faces with their own corners still make one outline.
 		public static List<Vector3[]> Outlines(MeshData m, IList<int> faceList)
 		{
-			Dictionary<Vector3Int, int> weld = new Dictionary<Vector3Int, int>();
-			List<Vector3> welded = new List<Vector3>();
+			Dictionary<Vector3Int, int> weld = new();
+			List<Vector3> welded = new();
 			int Weld(Vector3 p)
 			{
-				Vector3Int k = new Vector3Int(Mathf.RoundToInt(p.x * 1000), Mathf.RoundToInt(p.y * 1000), Mathf.RoundToInt(p.z * 1000));
+				Vector3Int k = new(Mathf.RoundToInt(p.x * 1000), Mathf.RoundToInt(p.y * 1000), Mathf.RoundToInt(p.z * 1000));
 				if (weld.TryGetValue(k, out int i))
 				{
 					return i;
@@ -264,8 +264,8 @@ namespace GeometryNodes.Editor
 				return welded.Count - 1;
 			}
 
-			Dictionary<(int, int), int> uses = new Dictionary<(int, int), int>();
-			List<(int A, int B)> directed = new List<(int A, int B)>();
+			Dictionary<(int, int), int> uses = new();
+			List<(int A, int B)> directed = new();
 			foreach (int f in faceList)
 			{
 				int n = m.FaceSize[f];
@@ -283,7 +283,7 @@ namespace GeometryNodes.Editor
 				}
 			}
 
-			Dictionary<int, Queue<int>> next = new Dictionary<int, Queue<int>>();
+			Dictionary<int, Queue<int>> next = new();
 			int left = 0;
 			foreach ((int a, int b) in directed)
 			{
@@ -299,7 +299,7 @@ namespace GeometryNodes.Editor
 				left++;
 			}
 
-			List<Vector3[]> loops = new List<Vector3[]>();
+			List<Vector3[]> loops = new();
 			while (left > 0)
 			{
 				int start = -1;
@@ -317,7 +317,7 @@ namespace GeometryNodes.Editor
 				{
 					break;
 				}
-				List<Vector3> loop = new List<Vector3> { welded[start] };
+				List<Vector3> loop = new() { welded[start] };
 				int at = start;
 				while (next.TryGetValue(at, out Queue<int> q) && q.Count > 0)
 				{
@@ -436,7 +436,7 @@ namespace GeometryNodes.Editor
 				return;
 			}
 			Vector3[] positions = g.Positions(domain);
-			FieldContext context = new FieldContext(g, domain);
+			FieldContext context = new(g, domain);
 			int samples = Math.Min(12, count);
 			string[] text = new string[samples];
 			bool coloured = false;

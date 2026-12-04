@@ -26,14 +26,14 @@ namespace Layout
 		/// The furthest any of it lies from its middle
 		public float Extent => (b - a).magnitude / 2 + radius;
 
-		public static MeetingGround Disc(Vector3 centre, float radius) => new MeetingGround { a = centre, b = centre, radius = radius };
+		public static MeetingGround Disc(Vector3 centre, float radius) => new() { a = centre, b = centre, radius = radius };
 
 		/// How far a turnout's ground runs from its toe (m): to where its leg, curving away at this radius, stands clear
 		public static float TurnoutLength(float legRadius) => Mathf.Sqrt(2 * Mathf.Max(legRadius, 50) * TurnoutClear);
 
 		/// A turnout's: from its toe the way its lines go, to where they have parted
 		public static MeetingGround Turnout(Vector3 toe, Vector3 along, float legRadius) =>
-			new MeetingGround { a = toe, b = toe + along.normalized * TurnoutLength(legRadius), radius = TurnoutHalf };
+			new() { a = toe, b = toe + along.normalized * TurnoutLength(legRadius), radius = TurnoutHalf };
 
 		/// A way's crossing of a river or a railway: along the way as far each side of the crossing's middle as what it
 		/// crosses reaches, and the way's own width with its verge and a little clear
@@ -118,13 +118,13 @@ namespace Layout
 		/// Every station of the corridors, once each
 		public static List<StationSite> All(WorldCorridors corridors)
 		{
-			List<StationSite> sites = new List<StationSite>();
+			List<StationSite> sites = new();
 			if (corridors == null)
 			{
 				return sites;
 			}
 
-			List<(Vector3 at, Corridor line, bool last)> ends = new List<(Vector3, Corridor, bool)>();
+			List<(Vector3 at, Corridor line, bool last)> ends = new();
 			foreach (Corridor line in corridors.Corridors)
 			{
 				if (line.track == null || line.points.Length < 2)
@@ -157,7 +157,7 @@ namespace Layout
 					ahead = Point(k);
 				}
 				Vector3 along = Vector3.ProjectOnPlane(ahead - at, up).normalized;
-				StationSite site = new StationSite { node = at, along = along, across = Vector3.Cross(up, along), terminus = count <= 1, centre = at, level = Track(0) };
+				StationSite site = new() { node = at, along = along, across = Vector3.Cross(up, along), terminus = count <= 1, centre = at, level = Track(0) };
 				if (site.terminus)
 				{
 					float run = 0;
@@ -255,7 +255,7 @@ namespace Layout
 		/// and stubs keep off it (Majeric, 2026-11-11: "Every procedural gen system needs to use the reservation system")
 		public List<MeetingGround> Grounds(WorldHeights heights, WorldCells cells, WorldSettlements settlements)
 		{
-			List<MeetingGround> grounds = new List<MeetingGround>();
+			List<MeetingGround> grounds = new();
 			float slope = Graded(Relief(heights, out float _));
 			grounds.Add(new MeetingGround { a = centre - along * HalfLength, b = centre + along * HalfLength, radius = Half + slope });
 			foreach (float side in Sides(cells, settlements))
@@ -279,8 +279,8 @@ namespace Layout
 	{
 		private const float Cell = 200;
 
-		private readonly Dictionary<Vector3Int, List<MeetingGround>> held = new Dictionary<Vector3Int, List<MeetingGround>>();
-		private readonly List<MeetingGround> stations = new List<MeetingGround>();
+		private readonly Dictionary<Vector3Int, List<MeetingGround>> held = new();
+		private readonly List<MeetingGround> stations = new();
 		private float furthest;
 
 		/// The stations' grounds (StationSite.Grounds), held among the rest
@@ -290,7 +290,7 @@ namespace Layout
 		/// its length: a way meeting a station stops short of its slope (and a stub's turning head with it)
 		public List<(float from, float to)> OffStations(Vector3 a, Vector3 b, float half)
 		{
-			List<(float, float)> free = new List<(float, float)>();
+			List<(float, float)> free = new();
 			List<MeetingGround> near = stations.FindAll(g => MeetingGround.SqrDistance(a, b, g.a, g.b) < (g.radius + half) * (g.radius + half));
 			if (near.Count == 0)
 			{
@@ -336,7 +336,7 @@ namespace Layout
 		public static MeetingGrounds From(WorldClaims claims, WorldCorridors corridors, bool laneCrossings = true, WorldHeights heights = null, WorldCells cells = null,
 			WorldSettlements settlements = null)
 		{
-			MeetingGrounds grounds = new MeetingGrounds();
+			MeetingGrounds grounds = new();
 			// Each station's whole ground, as its benches level and grade it (with no heights, a slope of 15 m round it and a
 			// forecourt either side)
 			foreach (StationSite site in StationSite.All(corridors))
@@ -370,7 +370,7 @@ namespace Layout
 			return grounds;
 		}
 
-		private static Vector3Int Key(Vector3 at) => new Vector3Int(Mathf.FloorToInt(at.x / Cell), Mathf.FloorToInt(at.y / Cell), Mathf.FloorToInt(at.z / Cell));
+		private static Vector3Int Key(Vector3 at) => new(Mathf.FloorToInt(at.x / Cell), Mathf.FloorToInt(at.y / Cell), Mathf.FloorToInt(at.z / Cell));
 
 		/// Whether no meeting holds any of this ground
 		public bool Free(MeetingGround ground)

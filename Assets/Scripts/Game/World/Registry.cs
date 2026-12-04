@@ -3,7 +3,7 @@ using System.Collections.Generic;
 /// Things of one kind in the world, kept by the things themselves (they join when they wake and leave when destroyed)
 public sealed class Registry<T> where T : UnityEngine.Object
 {
-	private readonly List<T> _items = new List<T>();
+	private readonly List<T> _items = new();
 
 	public IReadOnlyList<T> All => _items;
 

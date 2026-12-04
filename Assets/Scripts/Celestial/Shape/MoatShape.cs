@@ -26,7 +26,7 @@ public class MoatShape : CelestialBodyShape
 
 	protected override void SetShapeData()
 	{
-		PRNG prng = new PRNG(seed);
+		PRNG prng = new(seed);
 		continentNoise.SetComputeValues(heightMapCompute, prng, "_continents");
 		craterSettings.SetComputeValues(heightMapCompute, seed);
 

@@ -9,10 +9,7 @@ EditorBuildSettings:
     path: Assets/Scenes/Frontend.unity
     guid: d7ceeea81c3d090418658efcf69dc663
   - enabled: 1
-    path: Assets/Scenes/LargeSolarSystem.unity
-    guid: 3c6b5cb1c1dca204ca1e7051c19cd0d5
-  - enabled: 1
-    path: Assets/Scenes/NetworkTest.unity
-    guid: 567a3baa93b7ee745b5be0855b770464
+    path: Assets/Scenes/DualContourSolarSystem.unity
+    guid: f7ccc711799535245ac673bb543cedb3
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -13,14 +13,14 @@ public static class MeshBaker
 
 	public static void BakeMeshImmediate(Mesh mesh)
 	{
-		BakeJob job = new BakeJob(mesh.GetInstanceID());
+		BakeJob job = new(mesh.GetInstanceID());
 		JobHandle currentJob = job.Schedule();
 		currentJob.Complete();
 	}
 
 	public static void StartBakingMesh(Mesh mesh)
 	{
-		BakeJob job = new BakeJob(mesh.GetInstanceID());
+		BakeJob job = new(mesh.GetInstanceID());
 		JobHandle currentJob = job.Schedule();
 		jobsByMesh.Add(mesh, currentJob);
 	}

@@ -90,7 +90,7 @@ namespace World
 			{
 				if (body.bodyName == "Humble Abode" && body.GetComponent<PlanetRotation>() && !FindFirstObjectByType<RailNetwork>())
 				{
-					GameObject go = new GameObject("Railways");
+					GameObject go = new("Railways");
 					go.AddComponent<RailNetwork>()._body = body;
 				}
 			}
@@ -171,7 +171,7 @@ namespace World
 			Lines.AddRange(lines);
 			Routes = routes;
 			// Every sample's ground in one read-back
-			List<Vector3> all = new List<Vector3>();
+			List<Vector3> all = new();
 			foreach (RailLine line in Lines)
 			{
 				all.AddRange(line.Up);
@@ -264,7 +264,7 @@ namespace World
 				overLand = Mathf.Min(overLand, 20);
 				footing = Mathf.Min(footing, 30);
 				StationKind(up, out Color stone, out int size);
-				Dictionary<string, object> inputs = new Dictionary<string, object>
+				Dictionary<string, object> inputs = new()
 				{
 					["Seed"] = 1, ["Ground Town"] = town, ["Ground Ahead"] = ahead, ["Ground Behind"] = behind, ["Stone"] = stone, ["Size"] = size,
 					["Over Land"] = overLand, ["Footing"] = footing,
@@ -274,9 +274,9 @@ namespace World
 				stop.Forecourt = at + right * StationMeasures.StreetSocket(town) + up * town;
 
 				Vector3 padTop = at + right * StationMeasures.DeckX + up * StationMeasures.PadTop;
-				PadPlan pad = new PadPlan { name = $"{stop.Name} Pad", site = LandingPads.SiteOf(stop.Name), level = padTop.magnitude, up = padTop.normalized, north = forward };
+				PadPlan pad = new() { name = $"{stop.Name} Pad", site = LandingPads.SiteOf(stop.Name), level = padTop.magnitude, up = padTop.normalized, north = forward };
 				LandingPads.Stations.Add(pad);
-				PadTarget target = new PadTarget(pad, _body);
+				PadTarget target = new(pad, _body);
 				NavTargets.Registered.Add(target);
 				_pads.Add(target);
 			}
@@ -472,7 +472,7 @@ namespace World
 		/// Errors met so far
 		public string Errors()
 		{
-			List<string> errors = new List<string>();
+			List<string> errors = new();
 			foreach (Chunk c in _chunks)
 			{
 				if (c.Error != null && errors.Count < 6)
@@ -585,7 +585,7 @@ namespace World
 				}
 			}
 
-			GameObject go = new GameObject(c.Name) { layer = gameObject.layer };
+			GameObject go = new(c.Name) { layer = gameObject.layer };
 			go.transform.SetParent(_lineRoots[c.Line.Name], false);
 			go.transform.localPosition = c.Origin;
 			go.transform.localRotation = c.Rotation;
@@ -593,7 +593,7 @@ namespace World
 			{
 				Mesh mesh = shared.Meshes[k];
 				int slot = c.Arrays[k].Material;
-				GameObject part = new GameObject(SlotName(slot)) { layer = gameObject.layer };
+				GameObject part = new(SlotName(slot)) { layer = gameObject.layer };
 				part.transform.SetParent(go.transform, false);
 				part.AddComponent<MeshFilter>().sharedMesh = mesh;
 				part.AddComponent<MeshRenderer>().sharedMaterial = MaterialFor(slot);
@@ -604,7 +604,7 @@ namespace World
 				Transform colliders = Group(go.transform, "Colliders");
 				foreach (IColliderData data in c.Colliders)
 				{
-					GameObject box = new GameObject(string.IsNullOrEmpty(data.Name) ? "Box" : data.Name) { layer = gameObject.layer };
+					GameObject box = new(string.IsNullOrEmpty(data.Name) ? "Box" : data.Name) { layer = gameObject.layer };
 					box.transform.SetParent(colliders, false);
 					data.Build(box);
 				}
@@ -616,7 +616,7 @@ namespace World
 				int n = 0;
 				foreach (PointLightData data in c.Lights)
 				{
-					GameObject lamp = new GameObject($"Lamp {++n}") { layer = gameObject.layer };
+					GameObject lamp = new($"Lamp {++n}") { layer = gameObject.layer };
 					lamp.transform.SetParent(lamps, false);
 					lamp.transform.localPosition = data.Position;
 					Light light = lamp.AddComponent<Light>();
@@ -669,7 +669,7 @@ namespace World
 
 			// The nearest few lamps are real lights
 			Vector3 camPos = cam.transform.position;
-			List<(float d, Light l)> near = new List<(float d, Light l)>();
+			List<(float d, Light l)> near = new();
 			foreach (Chunk c in _chunks)
 			{
 				if (!c.Built)

@@ -107,7 +107,7 @@ namespace Heliopause.GeometryNodes
 		/// own (Layout.PropGround)
 		public static List<GroundKind> KitKinds()
 		{
-			List<GroundKind> kinds = new List<GroundKind>
+			List<GroundKind> kinds = new()
 			{
 				new("Village earth house", GroundMeeting.FoundationBase, 9, VillageKit.FoundationDepth, "VillageKit.FoundationDepth (Stone Plinth)"),
 				new("City bay (terrace, vault, eaves)", GroundMeeting.FoundationBase, 8, CityComposer.FootDepth(8, 6), "CityComposer.Foot"),

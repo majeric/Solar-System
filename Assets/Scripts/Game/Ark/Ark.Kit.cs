@@ -30,8 +30,8 @@ public partial class Ark
 		public bool Glass;
 	}
 
-	private static Hole Gap(float u0, float u1, float v0, float v1) => new Hole { U0 = u0, U1 = u1, V0 = v0, V1 = v1 };
-	private static Hole Pane(float u0, float u1, float v0, float v1) => new Hole { U0 = u0, U1 = u1, V0 = v0, V1 = v1, Glass = true };
+	private static Hole Gap(float u0, float u1, float v0, float v1) => new() { U0 = u0, U1 = u1, V0 = v0, V1 = v1 };
+	private static Hole Pane(float u0, float u1, float v0, float v1) => new() { U0 = u0, U1 = u1, V0 = v0, V1 = v1, Glass = true };
 
 	/// One part of the ark: a named GameObject with a mesh for each of its materials, and its colliders
 	private sealed class Part
@@ -45,7 +45,7 @@ public partial class Ark
 		public Part(Ark owner, string name, Transform parent)
 		{
 			_owner = owner;
-			GameObject go = new GameObject(name) { layer = owner.gameObject.layer };
+			GameObject go = new(name) { layer = owner.gameObject.layer };
 			go.transform.SetParent(parent, false);
 			Root = go.transform;
 		}
@@ -59,7 +59,7 @@ public partial class Ark
 					return kit;
 				}
 			}
-			Kit made = new Kit();
+			Kit made = new();
 			_kits.Add((name, material, made));
 			return made;
 		}
@@ -72,7 +72,7 @@ public partial class Ark
 				_colliders = new GameObject("Colliders") { layer = Root.gameObject.layer }.transform;
 				_colliders.SetParent(Root, false);
 			}
-			GameObject go = new GameObject($"Collider {++_boxes}") { layer = Root.gameObject.layer };
+			GameObject go = new($"Collider {++_boxes}") { layer = Root.gameObject.layer };
 			go.transform.SetParent(_colliders, false);
 			go.transform.localPosition = centre;
 			go.transform.localRotation = rotation;
@@ -84,7 +84,7 @@ public partial class Ark
 		/// A collider shaped as a kit
 		public void MeshCollider(string name, Kit kit)
 		{
-			GameObject go = new GameObject(name) { layer = Root.gameObject.layer };
+			GameObject go = new(name) { layer = Root.gameObject.layer };
 			go.transform.SetParent(Root, false);
 			go.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(name);
 		}
@@ -98,7 +98,7 @@ public partial class Ark
 				{
 					continue;
 				}
-				GameObject go = new GameObject(name) { layer = Root.gameObject.layer };
+				GameObject go = new(name) { layer = Root.gameObject.layer };
 				go.transform.SetParent(Root, false);
 				go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh($"{Root.name} {name}");
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -180,7 +180,7 @@ public partial class Ark
 		Kit wall = p.K(MaterialName(material), material);
 		Kit glass = p.K("Glass", _m.Glass);
 		Quaternion turn = Quaternion.LookRotation(n, v);
-		List<float> cuts = new List<float> { 0, w };
+		List<float> cuts = new() { 0, w };
 		foreach (Hole hole in holes)
 		{
 			cuts.Add(Mathf.Clamp(hole.U0, 0, w));
@@ -196,7 +196,7 @@ public partial class Ark
 				continue;
 			}
 			float mid = (a + b) / 2;
-			List<Hole> crossing = new List<Hole>();
+			List<Hole> crossing = new();
 			foreach (Hole hole in holes)
 			{
 				if (hole.U0 <= mid && hole.U1 >= mid)
@@ -212,7 +212,7 @@ public partial class Ark
 				if (hole.Glass)
 				{
 					Vector3 centre = o + u * mid + v * ((hole.V0 + hole.V1) / 2) + n * (T / 2);
-					Vector3 size = new Vector3(b - a, hole.V1 - hole.V0, 0.04f);
+					Vector3 size = new(b - a, hole.V1 - hole.V0, 0.04f);
 					Bx(glass, centre, size, turn);
 					p.Collider(centre, new Vector3(size.x, size.y, T), turn);
 				}
@@ -287,7 +287,7 @@ public partial class Ark
 	/// A real point light, switched on near the camera (Ark.LateUpdate)
 	private Light Lamp(Part p, Vector3 at, Color colour, float range, float intensity)
 	{
-		GameObject go = new GameObject($"Lamp {_lamps.Count + 1}") { layer = gameObject.layer };
+		GameObject go = new($"Lamp {_lamps.Count + 1}") { layer = gameObject.layer };
 		go.transform.SetParent(p.Root, false);
 		go.transform.localPosition = at;
 		Light light = go.AddComponent<Light>();
@@ -323,7 +323,7 @@ public partial class Ark
 	private static void Blob(Kit kit, Vector3 centre, float radius, float height, float a0)
 	{
 		float low = height * 0.35f;
-		Vector3 across = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0));
+		Vector3 across = new(Mathf.Cos(a0), 0, Mathf.Sin(a0));
 		kit.Frustum(centre - Vector3.up * low, centre, radius * 0.55f, radius, 7, across);
 		kit.Frustum(centre, centre + Vector3.up * (height - low), radius, 0, 7, across, false);
 	}
@@ -380,7 +380,7 @@ public partial class Ark
 
 		private Material Make(Color colour, float gloss, Color? glow = null)
 		{
-			Material m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
+			Material m = new(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
 			UrpMaterials.SetSmoothness(m, gloss);
 			if (glow.HasValue)
 			{

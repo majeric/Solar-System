@@ -18,7 +18,7 @@ namespace Layout
 		/// known (another body, the railways not yet read)
 		private List<(Vector3[] points, bool left, bool right)> DeckSides(Vector3[] points)
 		{
-			List<(Vector3[] points, bool left, bool right)> pieces = new List<(Vector3[], bool, bool)>();
+			List<(Vector3[] points, bool left, bool right)> pieces = new();
 			World.RailNetwork network = World.RailNetwork.Instance;
 			if (!network || !network.Ready || network.Body != body || network.Routes == null || points.Length < 2)
 			{

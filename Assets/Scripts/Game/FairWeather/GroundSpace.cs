@@ -136,7 +136,7 @@ namespace FairWeather
 		}
 
 		/// Fair Weather's own ring: 1.5 km across, a 400 m floor in 96 facets, its canal 44 m wide
-		public static RingStrip FairWeather() => new RingStrip(1500, 200, 96, 22, 40, -1.0f);
+		public static RingStrip FairWeather() => new(1500, 200, 96, 22, 40, -1.0f);
 
 		public float Theta(float s) => s / Radius;
 		public float S(float theta) => Mathf.Repeat(theta, 2 * Mathf.PI) * Radius;
@@ -159,7 +159,7 @@ namespace FairWeather
 		public override Vector3 ToLocal(float s, float a, float h)
 		{
 			float theta = Theta(s);
-			Vector3 radial = new Vector3(Mathf.Cos(theta), 0, Mathf.Sin(theta));
+			Vector3 radial = new(Mathf.Cos(theta), 0, Mathf.Sin(theta));
 			return radial * (FacetRadius(theta) - h) + Vector3.up * a;
 		}
 

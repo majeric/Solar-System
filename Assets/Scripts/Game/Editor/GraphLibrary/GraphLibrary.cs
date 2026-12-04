@@ -35,8 +35,8 @@ public static class GraphLibrary
 	private const double FrameBudget = 0.3;
 	private const float FieldOfView = 30;
 
-	private static readonly Color Sky = new Color(0.63f, 0.69f, 0.76f);
-	private static readonly Color GroundColour = new Color(0.56f, 0.56f, 0.53f);
+	private static readonly Color Sky = new(0.63f, 0.69f, 0.76f);
+	private static readonly Color GroundColour = new(0.56f, 0.56f, 0.53f);
 	/// Where the camera looks from: three-quarters, from the front left and above (the library's view; set another for a look at
 	/// one graph, then back)
 	public static readonly Vector3 LibraryView = new Vector3(-1f, 0.8f, -1f).normalized;
@@ -55,7 +55,7 @@ public static class GraphLibrary
 		string root = Directory.GetParent(Application.dataPath)!.FullName;
 		Directory.CreateDirectory(Path.Combine(root, Folder));
 		string log = Path.Combine(root, Folder, "driver.log");
-		ProcessStartInfo start = new ProcessStartInfo("cmd.exe", $"/c python tools/graph-library.py > \"{log}\" 2>&1")
+		ProcessStartInfo start = new("cmd.exe", $"/c python tools/graph-library.py > \"{log}\" 2>&1")
 		{
 			WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true
 		};
@@ -116,7 +116,7 @@ public static class GraphLibrary
 		}
 
 		Stopwatch frame = Stopwatch.StartNew();
-		StringBuilder records = new StringBuilder();
+		StringBuilder records = new();
 		while (next < jobs.Count && frame.Elapsed.TotalSeconds < FrameBudget)
 		{
 			(string graph, string thumb, string mesh, string set) = jobs[next++];
@@ -147,7 +147,7 @@ public static class GraphLibrary
 	private static string RenderOne(string path, string thumb, string meshPath, string set = "")
 	{
 		Stopwatch watch = Stopwatch.StartNew();
-		List<Mesh> made = new List<Mesh>();
+		List<Mesh> made = new();
 		string given = "";
 		try
 		{
@@ -169,7 +169,7 @@ public static class GraphLibrary
 			}
 
 			GeometryOutput output = graph.Build(inputs);
-			List<(Mesh Mesh, Matrix4x4 Matrix, int Material)> draws = new List<(Mesh, Matrix4x4, int)>();
+			List<(Mesh Mesh, Matrix4x4 Matrix, int Material)> draws = new();
 			void AddParts(List<GeometryOutput.MeshPart> parts)
 			{
 				foreach (GeometryOutput.MeshPart part in parts)
@@ -200,7 +200,7 @@ public static class GraphLibrary
 				}
 			}
 
-			HashSet<Mesh> seen = new HashSet<Mesh>();
+			HashSet<Mesh> seen = new();
 			long triangles = 0;
 			bool any = false;
 			Bounds bounds = default;
@@ -258,7 +258,7 @@ public static class GraphLibrary
 	/// list one, else 14 x 11 m), an 8 x 6 m rectangle for a Footprint
 	private static Dictionary<string, object> Inputs(GeometryGraph graph, out string given)
 	{
-		Dictionary<string, object> inputs = new Dictionary<string, object>();
+		Dictionary<string, object> inputs = new();
 		given = "";
 		string name = graph.name;
 		foreach (GraphParameter input in graph.inputs)
@@ -280,8 +280,8 @@ public static class GraphLibrary
 			}
 			else if (input.name == "Footprint")
 			{
-				CurveData curves = new CurveData();
-				curves.AddSpline(new List<Vector3> { new Vector3(-4, 0, -3), new Vector3(4, 0, -3), new Vector3(4, 0, 3), new Vector3(-4, 0, 3) }, true);
+				CurveData curves = new();
+				curves.AddSpline(new List<Vector3> { new(-4, 0, -3), new(4, 0, -3), new(4, 0, 3), new(-4, 0, 3) }, true);
 				inputs["Footprint"] = new Geometry { Curves = curves };
 				given = "footprint 8x6";
 			}
@@ -347,13 +347,13 @@ public static class GraphLibrary
 	/// colours (bytes r, g, b, a) and indices (int32). The driver welds, quantises and bundles them into glTF
 	private static bool Export(List<(Mesh Mesh, Matrix4x4 Matrix, int Material)> draws, string meshPath)
 	{
-		List<Vector3> positions = new List<Vector3>();
-		List<Color32> colours = new List<Color32>();
-		List<int> indices = new List<int>();
-		Color32 plain = new Color32(200, 200, 196, 255);
-		List<Vector3> vertices = new List<Vector3>();
-		List<Color32> tints = new List<Color32>();
-		List<int> sub = new List<int>();
+		List<Vector3> positions = new();
+		List<Color32> colours = new();
+		List<int> indices = new();
+		Color32 plain = new(200, 200, 196, 255);
+		List<Vector3> vertices = new();
+		List<Color32> tints = new();
+		List<int> sub = new();
 		foreach ((Mesh mesh, Matrix4x4 matrix, int _) in draws)
 		{
 			mesh.GetVertices(vertices);
@@ -389,7 +389,7 @@ public static class GraphLibrary
 		}
 
 		Directory.CreateDirectory(Path.GetDirectoryName(meshPath)!);
-		using BinaryWriter writer = new BinaryWriter(File.Create(meshPath));
+		using BinaryWriter writer = new(File.Create(meshPath));
 		writer.Write(Encoding.ASCII.GetBytes("GLM1"));
 		writer.Write(positions.Count);
 		writer.Write(indices.Count);
@@ -436,7 +436,7 @@ public static class GraphLibrary
 	/// A unit square on the ground, its corners grey, for the default material's vertex colours
 	private static Mesh Ground()
 	{
-		Mesh mesh = new Mesh { name = "Graph library ground", hideFlags = HideFlags.HideAndDontSave };
+		Mesh mesh = new() { name = "Graph library ground", hideFlags = HideFlags.HideAndDontSave };
 		mesh.vertices = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(-0.5f, 0, 0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(0.5f, 0, -0.5f) };
 		mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
 		mesh.colors = new[] { GroundColour, GroundColour, GroundColour, GroundColour };
@@ -474,7 +474,7 @@ public static class GraphLibrary
 			}
 		}
 
-		Texture2D small = new Texture2D(size, size, TextureFormat.RGB24, false);
+		Texture2D small = new(size, size, TextureFormat.RGB24, false);
 		small.SetPixels(result);
 		small.Apply();
 		return small;
@@ -484,7 +484,7 @@ public static class GraphLibrary
 	{
 		Vector3 centre = m.MultiplyPoint3x4(b.center);
 		Vector3 e = b.extents;
-		Vector3 extents = new Vector3(
+		Vector3 extents = new(
 			Mathf.Abs(m.m00) * e.x + Mathf.Abs(m.m01) * e.y + Mathf.Abs(m.m02) * e.z,
 			Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z,
 			Mathf.Abs(m.m20) * e.x + Mathf.Abs(m.m21) * e.y + Mathf.Abs(m.m22) * e.z);
@@ -495,7 +495,7 @@ public static class GraphLibrary
 
 	private static string Quote(string text)
 	{
-		StringBuilder quoted = new StringBuilder("\"");
+		StringBuilder quoted = new("\"");
 		foreach (char ch in text ?? "")
 		{
 			if (ch == '"' || ch == '\\')

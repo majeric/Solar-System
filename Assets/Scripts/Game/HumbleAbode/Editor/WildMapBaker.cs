@@ -62,7 +62,7 @@ namespace HumbleAbode
 		/// Bakes the map (and, given a path, draws its picture there); returns the log
 		public static string Bake(string picture)
 		{
-			StringBuilder log = new StringBuilder();
+			StringBuilder log = new();
 			if (!LandUseBaker.FindPlanet(out CelestialBodyShape shape, out CelestialBodyShading shading, out float radius))
 			{
 				return "Wild map: no " + LandUseBaker.BodyName + " with a shape";
@@ -83,7 +83,7 @@ namespace HumbleAbode
 				return "Wild map: bake the coast map first (Heliopause > Humble Abode > Bake coast map)";
 			}
 			// The climate as the wild feels it, the sea at the radius (the land-use baker's)
-			ClimateSettings climate = new ClimateSettings { planetRadius = radius, iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91 };
+			ClimateSettings climate = new() { planetRadius = radius, iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91 };
 			WildCatalogue catalogue = WildCatalogue.Default();
 			List<WildPlant>[] treesOf = new List<WildPlant>[ClimateSample.Bands];
 			WildBand[] bands = new WildBand[ClimateSample.Bands];
@@ -103,7 +103,7 @@ namespace HumbleAbode
 			// Which regional look each cell's wood took (1 on, in the order of the bands' themes; 0 none), for the looks'
 			// picture (Majeric, 2026-10-08: "Draw those regions on the map. I want to see them")
 			byte[] themeOf = new byte[cells.Length];
-			List<WildTheme> allThemes = new List<WildTheme>();
+			List<WildTheme> allThemes = new();
 			foreach (WildBand b in bands)
 			{
 				if (b != null)
@@ -285,7 +285,7 @@ namespace HumbleAbode
 			log.AppendLine($"grown in {watch.ElapsedMilliseconds} ms: {rounds} rounds, {treeCount:N0} trees on {fertileCount:N0} cells that can grow ({cover:P0} cover); " +
 			               $"{bushCount:N0} thicket cells in {bushRounds} rounds ({bushCover:P0} cover); {rocks:N0} rock cells");
 
-			WildMap map = new WildMap(n, cells);
+			WildMap map = new(n, cells);
 			Directory.CreateDirectory(Path.GetDirectoryName(Output));
 			File.WriteAllBytes(Output, map.ToBytes());
 			if (!EditorApplication.isPlaying)
@@ -354,7 +354,7 @@ namespace HumbleAbode
 			const int Block = 4;
 			int side = n / Block;
 			(int column, int row)[] places = { (2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1) };
-			Texture2D texture = new Texture2D(side * 4, side * 3, TextureFormat.RGB24, false);
+			Texture2D texture = new(side * 4, side * 3, TextureFormat.RGB24, false);
 			Color32[] pixels = new Color32[texture.width * texture.height];
 			for (int f = 0; f < CubeSphereGrid.FaceCount; f++)
 			{
@@ -392,7 +392,7 @@ namespace HumbleAbode
 			const int Block = 4;
 			int side = n / Block;
 			(int column, int row)[] places = { (2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1) };
-			Texture2D texture = new Texture2D(side * 4, side * 3, TextureFormat.RGB24, false);
+			Texture2D texture = new(side * 4, side * 3, TextureFormat.RGB24, false);
 			Color32[] pixels = new Color32[texture.width * texture.height];
 			for (int f = 0; f < CubeSphereGrid.FaceCount; f++)
 			{

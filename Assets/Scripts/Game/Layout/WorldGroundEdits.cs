@@ -35,7 +35,7 @@ namespace Layout
 		[Tooltip("A junction's pad is level out to this share of its radius, then blends to the ground")]
 		[Range(0, 1)] public float PadFlat;
 
-		public static GroundEditSettings Default => new GroundEditSettings { Terraces = false, SideSlope = 2, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, BankWidth = 4, ChannelDepth = 2, PadFlat = 0.6f };
+		public static GroundEditSettings Default => new() { Terraces = false, SideSlope = 2, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, BankWidth = 4, ChannelDepth = 2, PadFlat = 0.6f };
 	}
 
 	/// One line's edit, in whatever frame the caller uses: points along it, the half width of its bed or channel, its
@@ -146,7 +146,7 @@ namespace Layout
 		public static WorldGroundEdits Work(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldCorridors corridors, RouteSettings routeSettings,
 			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null, WorldLakes lakes = null, float seaLevel = float.NaN)
 		{
-			List<Vector3> underpasses = new List<Vector3>();
+			List<Vector3> underpasses = new();
 			if (lanes != null)
 			{
 				foreach (LaneNode node in lanes.Nodes)
@@ -159,8 +159,8 @@ namespace Layout
 			}
 			// Where a line crosses a river it is a bridge: the bed isn't levelled across the channel, the river keeps its
 			// channel and water, and the track crosses on a deck over its spot (the corridors' bridge, its radius)
-			List<Node> bridges = new List<Node>();
-			List<Node> culverts = new List<Node>();
+			List<Node> bridges = new();
+			List<Node> culverts = new();
 			foreach (Node node in corridors.Nodes)
 			{
 				if (node.kind == NodeKind.Bridge)
@@ -172,16 +172,16 @@ namespace Layout
 					culverts.Add(node);
 				}
 			}
-			List<PadEdit> pads = new List<PadEdit>();
-			List<int> mouths = new List<int>();
+			List<PadEdit> pads = new();
+			List<int> mouths = new();
 			// (each line's portals, paired once every line has given its own: WorldTunnels.Paired)
-			List<TunnelPortal> portals = new List<TunnelPortal>();
+			List<TunnelPortal> portals = new();
 			LineEdit[] lines = new LineEdit[corridors.Corridors.Length];
 			for (int k = 0; k < lines.Length; k++)
 			{
 				Corridor corridor = corridors.Corridors[k];
 				int n = corridor.points.Length;
-				LineEdit line = new LineEdit
+				LineEdit line = new()
 				{
 					railway = WorldCorridors.IsRailway(corridor.kind), points = corridor.points, half = new float[n], sides = new float[n], height = new float[n],
 				};
@@ -296,7 +296,7 @@ namespace Layout
 			for (int s = 0; s < places; s++)
 			{
 				float slope = 0;
-				List<Vector3> outline = new List<Vector3>();
+				List<Vector3> outline = new();
 				foreach (int c in settlements.Places[s].cells)
 				{
 					float seedHeight = heights.HeightAt(cells.Seeds[c]);
@@ -841,7 +841,7 @@ namespace Layout
 			for (int l = 0; l < Lines.Length; l++)
 			{
 				LineEdit line = Lines[l];
-				Dictionary<int, List<int>> segmentsOf = new Dictionary<int, List<int>>();
+				Dictionary<int, List<int>> segmentsOf = new();
 				for (int s = 0; s < line.points.Length - 1; s++)
 				{
 					float reach = Mathf.Max(line.half[s] + Full(line, s), line.half[s + 1] + Full(line, s + 1));
@@ -875,7 +875,7 @@ namespace Layout
 		public static LineEdit Piece(LineEdit line, int first, int last)
 		{
 			int n = last - first + 1;
-			LineEdit piece = new LineEdit { railway = line.railway, points = new Vector3[n], half = new float[n], sides = new float[n], height = new float[n] };
+			LineEdit piece = new() { railway = line.railway, points = new Vector3[n], half = new float[n], sides = new float[n], height = new float[n] };
 			System.Array.Copy(line.points, first, piece.points, 0, n);
 			System.Array.Copy(line.half, first, piece.half, 0, n);
 			System.Array.Copy(line.sides, first, piece.sides, 0, n);
@@ -903,7 +903,7 @@ namespace Layout
 		/// The cells a segment, or its reach either side, touches: its ends and middle, moved out sideways too
 		public static HashSet<int> Reached(WorldCells cells, Vector3 a, Vector3 b, float reach)
 		{
-			HashSet<int> found = new HashSet<int>();
+			HashSet<int> found = new();
 			Vector3 along = b - a;
 			Vector3 up = cells.Surface.Up((a + b) / 2);
 			Vector3 side = along.sqrMagnitude > 1e-6f ? Vector3.Cross(up, along).normalized : Vector3.Cross(up, Vector3.right).normalized;
@@ -966,8 +966,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -1034,8 +1034,8 @@ namespace Layout
 
 		public static WorldGroundEdits FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a ground edits file");
@@ -1049,7 +1049,7 @@ namespace Layout
 			LineEdit[] lines = new LineEdit[reader.ReadInt32()];
 			for (int k = 0; k < lines.Length; k++)
 			{
-				LineEdit line = new LineEdit { railway = reader.ReadBoolean() };
+				LineEdit line = new() { railway = reader.ReadBoolean() };
 				int n = reader.ReadInt32();
 				line.points = new Vector3[n];
 				line.half = new float[n];

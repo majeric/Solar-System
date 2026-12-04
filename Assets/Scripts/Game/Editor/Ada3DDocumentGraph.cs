@@ -29,7 +29,7 @@ public static class Ada3DDocumentGraph
 			return null;
 		}
 
-		JsonObject asset = new JsonObject
+		JsonObject asset = new()
 		{
 			["kind"] = "ada3d-graph",
 			["format"] = 1,
@@ -45,7 +45,7 @@ public static class Ada3DDocumentGraph
 		asset["materialSlots"] = mesh?["materialSlots"]?.DeepClone() ?? new JsonArray();
 
 		// Every material of the document, as GraphAssetMaterial carries it (Set Material by Name finds its own)
-		JsonArray materials = new JsonArray();
+		JsonArray materials = new();
 		if (document["materials"] is JsonObject all)
 		{
 			foreach (KeyValuePair<string, JsonNode> pair in all)
@@ -72,7 +72,7 @@ public static class Ada3DDocumentGraph
 	public static List<string> TopParts(string assetJson)
 	{
 		JsonObject graph = Graph(JsonNode.Parse(assetJson));
-		List<string> parts = new List<string>();
+		List<string> parts = new();
 		string join = FinalJoin(graph);
 		foreach (JsonNode link in Links(graph))
 		{
@@ -230,9 +230,9 @@ public static class Ada3DDocumentGraph
 	/// The Group Input ports a node reads, however far back
 	private static HashSet<string> InputsRead(JsonObject graph, string from)
 	{
-		HashSet<string> ports = new HashSet<string>();
-		HashSet<string> seen = new HashSet<string>();
-		Stack<string> open = new Stack<string>();
+		HashSet<string> ports = new();
+		HashSet<string> seen = new();
+		Stack<string> open = new();
 		open.Push(from);
 		while (open.Count > 0)
 		{

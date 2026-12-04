@@ -1985,7 +1985,7 @@
             "model": "Buildings/Farm/Farm Block",
             "text": "What is the purpose of this block?",
             "status": "answered",
-            "reply": "It is a placeholder: a plain white block of a building's size, used by FarmPlanner where a farm's building has no form chosen (species 0) and listed among the heroes (Heroes.cs). Nothing designed stands there. Shall I retire it (replace its uses with a real farm form), or keep it?",
+            "reply": "Replaced, then retired, as you chose. Where it stood there are now three real buildings in the house style (white walls on a stone plinth, planted gable roof, timber doors, blue glass), each with a door and steps, windows on both sides and the back, and something at its foot marked to meet the ground: World/Crops/Keeper Hut (the lighthouse keeper's hut: chimney, bed and water butt), World/Crops/Gantry Shed (the launch gantry's shed: wide door, slabs before it, water butt), and World/Crops/Farm Building (a farm with no form: a two-storey house with a back door and solar, or a one-storey working building with a wide door). Farm Block is in Assets/GeometryNodes/Deprecated, with its Ada3D document and bake; nothing deleted. The plans are unchanged.",
             "pinned": false,
             "on": "",
             "point": {
@@ -2599,7 +2599,7 @@
             "model": "Composed/Dryfield house",
             "text": "Window intersects wall.",
             "status": "answered",
-            "reply": "Partly fixed: the glazing now stands on the wall's face (z 0.43 to 0.66), clearing the glass and frame. The Glazed Front graph's cob header and cheeks still run into the wall by design; that graph is shared with your Landscape scene. Shall I cut them to the wall?",
+            "reply": "Fixed (your call, cut it to the wall): the Glazed Front's cob cheeks are now solid wedges from the wall's face to the glass's foot, and its planted header stands out from the wall over the glass's head; nothing of it runs into the house any more (it reached 1.65 m in, now 8 cm, its head beam). The glazing itself was moved onto the wall's face earlier.",
             "pinned": true,
             "on": "model",
             "point": {

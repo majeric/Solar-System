@@ -21,7 +21,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// headland. Local to the bench's origin.
 		public static List<Vector3> TestLine(float length = 940)
 		{
-			List<Vector3> points = new List<Vector3>();
+			List<Vector3> points = new();
 			Vector2 position = Vector2.zero;
 			for (float s = 0; s <= length; s += 2f)
 			{
@@ -43,7 +43,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		public static Geometry CurveGeometry(IList<Vector3> points)
 		{
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(new List<Vector3>(points), false);
 			return new Geometry { Curves = curves };
 		}
@@ -51,7 +51,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A short S for the part sheets
 		public static List<Vector3> PartLine(float length = 80, float y = 0)
 		{
-			List<Vector3> points = new List<Vector3>();
+			List<Vector3> points = new();
 			for (float z = 0; z <= length; z += 2f)
 			{
 				points.Add(new Vector3(8f * Mathf.Sin(z / length * Mathf.PI * 1.5f), y, z));
@@ -64,7 +64,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static string Report(string unused = "")
 		{
 			Dictionary<string, GeometryGraph> graphs = RailGraphs.CreateAll(save: false);
-			List<string> lines = new List<string>();
+			List<string> lines = new();
 			List<Vector3> Straight(float length) => Enumerable.Range(0, Mathf.RoundToInt(length / 2f) + 1).Select(i => new Vector3(0, 0, i * 2f)).ToList();
 			foreach (string name in new[] { "Rail Track", "Rail Viaduct", "Rail Bore", "Rail Glass Tunnel" })
 			{
@@ -186,7 +186,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 			}
 
-			List<int> triangles = new List<int>();
+			List<int> triangles = new();
 			for (int j = 0; j < nz - 1; j++)
 			{
 				for (int i = 0; i < nx - 1; i++)
@@ -196,14 +196,14 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 			}
 
-			Mesh mesh = new Mesh { name = "Bench terrain", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			Mesh mesh = new() { name = "Bench terrain", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.vertices = vertices;
 			mesh.colors = colours;
 			mesh.triangles = triangles.ToArray();
 			mesh.RecalculateNormals();
 
 			sea = new Mesh { name = "Bench sea" };
-			Color water = new Color(0.10f, 0.38f, 0.58f, 0.62f);
+			Color water = new(0.10f, 0.38f, 0.58f, 0.62f);
 			sea.vertices = new[] { new Vector3(-xHalf, SeaLevel, z0), new Vector3(-xHalf, SeaLevel, z1), new Vector3(xHalf, SeaLevel, z1), new Vector3(xHalf, SeaLevel, z0) };
 			sea.colors = new[] { water, water, water, water };
 			sea.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
@@ -224,7 +224,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			public GameObject Make(string name)
 			{
-				GameObject go = new GameObject(name);
+				GameObject go = new(name);
 				SceneManager.MoveGameObjectToScene(go, Scene);
 				go.transform.position = Far;
 				return go;
@@ -233,7 +233,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static Stage Open(int width, int height)
 		{
-			Stage stage = new Stage { Scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive) };
+			Stage stage = new() { Scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive) };
 			stage.Others.AddRange(Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != stage.Scene));
 			foreach (Light l in stage.Others)
 			{
@@ -280,7 +280,7 @@ namespace Heliopause.GeometryNodes.Editor
 			stage.Camera.transform.position = Far + from;
 			stage.Camera.transform.rotation = Quaternion.LookRotation(to - from, Vector3.up);
 			stage.Camera.Render();
-			Texture2D picture = new Texture2D(stage.Target.width, stage.Target.height, TextureFormat.RGB24, false);
+			Texture2D picture = new(stage.Target.width, stage.Target.height, TextureFormat.RGB24, false);
 			RenderTexture.active = stage.Target;
 			picture.ReadPixels(new Rect(0, 0, stage.Target.width, stage.Target.height), 0, 0);
 			RenderTexture.active = null;
@@ -311,7 +311,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static string RenderDemo(string directory)
 		{
 			List<Vector3> line = TestLine();
-			Land land = new Land(line, RailGraphs.DemoStopLengths);
+			Land land = new(line, RailGraphs.DemoStopLengths);
 			Stage stage = Open(1600, 900);
 			try
 			{
@@ -328,7 +328,7 @@ namespace Heliopause.GeometryNodes.Editor
 				water.AddComponent<MeshRenderer>().sharedMaterial = materials[RailGraphs.GlassSlot];
 				Physics.SyncTransforms();
 
-				Dictionary<string, object> parameters = new Dictionary<string, object> { ["Curve"] = CurveGeometry(line) };
+				Dictionary<string, object> parameters = new() { ["Curve"] = CurveGeometry(line) };
 				GameObject kit = Place(stage, RailGraphs.CreateAll(save: false)["Rail Demo"], parameters, "Rail Demo", materials);
 
 				Vector3 Frame(float s, out Vector3 forward, out Vector3 right)
@@ -377,12 +377,12 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				List<Material> materials = Materials();
 				Dictionary<string, GeometryGraph> graphs = RailGraphs.CreateAll(save: false);
-				Mesh floor = new Mesh { name = "Part ground" };
+				Mesh floor = new() { name = "Part ground" };
 				stage.Meshes.Add(floor);
 				const float g = 400;
 				floor.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) };
 				floor.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
-				Color grass = new Color(0.42f, 0.58f, 0.27f);
+				Color grass = new(0.42f, 0.58f, 0.27f);
 				floor.colors = new[] { grass, grass, grass, grass };
 				floor.triangles = new[] { 0, 1, 2, 0, 2, 3 };
 				GameObject plane = stage.Make("Part ground");
@@ -397,7 +397,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Geometry lineHigh = CurveGeometry(PartLine(96, 0.3f));
 				foreach (string name in new[] { "Rail Track", "Rail Station", "Rail Train", "Rail Mountain Portal", "Rail Shore Portal", "Rail Viaduct", "Rail Bore", "Rail Glass Tunnel" })
 				{
-					Dictionary<string, object> parameters = new Dictionary<string, object> { ["Seed"] = 1 };
+					Dictionary<string, object> parameters = new() { ["Seed"] = 1 };
 					if (name is "Rail Track" or "Rail Viaduct" or "Rail Bore" or "Rail Glass Tunnel")
 					{
 						parameters["Curve"] = name == "Rail Viaduct" ? lineHigh : line;

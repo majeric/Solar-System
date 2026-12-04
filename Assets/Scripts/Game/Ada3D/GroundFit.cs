@@ -26,7 +26,7 @@ public static class GroundFit
 			return false;
 		}
 
-		List<Vector4> marks = new List<Vector4>();
+		List<Vector4> marks = new();
 		mesh.GetUVs(Channel, marks);
 		foreach (Vector4 mark in marks)
 		{
@@ -53,7 +53,7 @@ public static class GroundFit
 		Vector3 up = ((Vector3)toWorld.GetColumn(1)).normalized;
 		float tall = Mathf.Max(1e-6f, ((Vector3)toWorld.GetColumn(1)).magnitude);
 		// (a rooted piece's vertices share one anchor: the ground is asked once for each)
-		Dictionary<Vector2, float> asked = new Dictionary<Vector2, float>();
+		Dictionary<Vector2, float> asked = new();
 		float farthest = 0;
 		for (int i = 0; i < vertices.Length && i < marks.Count; i++)
 		{
@@ -62,7 +62,7 @@ public static class GroundFit
 				continue;
 			}
 
-			Vector2 anchor = new Vector2(marks[i].x, marks[i].y);
+			Vector2 anchor = new(marks[i].x, marks[i].y);
 			if (!asked.TryGetValue(anchor, out float rise))
 			{
 				Vector3 level = toWorld.MultiplyPoint3x4(new Vector3(anchor.x, 0, anchor.y));

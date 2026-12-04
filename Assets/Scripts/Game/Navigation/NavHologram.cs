@@ -173,7 +173,7 @@ public class NavHologram : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Navigation Hologram") { layer = station.gameObject.layer };
+		GameObject go = new("Navigation Hologram") { layer = station.gameObject.layer };
 		go.transform.SetParent(station.seatPoint.parent, false);
 		NavHologram hologram = go.AddComponent<NavHologram>();
 		hologram._ship = ship;
@@ -324,9 +324,9 @@ public class NavHologram : MonoBehaviour
 		// The cursor stays locked (the frontend owns it): the mouse's movement moves a pointer of our own, one to one like
 		// a desktop cursor. Mouse X/Y read 0.1 per pixel (the input settings), so ten times that is pixels, then canvas
 		// units. (Scaled by the look sensitivity, tuned for turning the camera, it crawled: Majeric, 2026-10-03)
-		Vector2 delta = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * (10 / Mathf.Max(_canvas.ScaleFactor, 1e-3f));
+		Vector2 delta = GameInput.Look * (10 / Mathf.Max(_canvas.ScaleFactor, 1e-3f));
 
-		if (Input.GetMouseButtonDown(0))
+		if (GameInput.Click.WasPressedThisFrame())
 		{
 			_pressed = true;
 			_dragging = false;
@@ -334,7 +334,7 @@ public class NavHologram : MonoBehaviour
 			_pressTaken = PointerPressed != null && PointerPressed(_pointer);
 		}
 
-		if (_pressed && Input.GetMouseButton(0))
+		if (_pressed && GameInput.Click.IsPressed())
 		{
 			if (_pressTaken)
 			{
@@ -366,7 +366,7 @@ public class NavHologram : MonoBehaviour
 
 		_pointer = new Vector2(Mathf.Clamp(_pointer.x, 0, size.x), Mathf.Clamp(_pointer.y, 0, size.y));
 
-		float wheel = Input.mouseScrollDelta.y;
+		float wheel = GameInput.Wheel;
 		if (wheel != 0)
 		{
 			Zoom(Mathf.Pow(zoomStep, -wheel));
@@ -520,7 +520,7 @@ public class NavHologram : MonoBehaviour
 
 		_scale = new NavHologramScale(radius, _range, FocusBody.radius, DrawnRadius(FocusBody), radius * 0.2f);
 		_focusPosition = FocusBody.SimPosition;
-		Bounds bounds = new Bounds(Vector3.zero, Vector3.one * radius * 3);
+		Bounds bounds = new(Vector3.zero, Vector3.one * radius * 3);
 
 		BuildBodies(bodies);
 		BuildShip();
@@ -537,7 +537,7 @@ public class NavHologram : MonoBehaviour
 	private void FindSolarPlane(CelestialBody[] bodies)
 	{
 		CelestialBody sun = Sun(bodies);
-		Vector3d sum = new Vector3d();
+		Vector3d sum = new();
 		if (sun)
 		{
 			foreach (CelestialBody b in bodies)
@@ -564,7 +564,7 @@ public class NavHologram : MonoBehaviour
 		}
 		_north = sum / n;
 		// East: the world's x laid in the plane (any fixed direction would do; this one never changes)
-		Vector3d x = new Vector3d(1, 0, 0);
+		Vector3d x = new(1, 0, 0);
 		Vector3d east = x - _north * Dot(x, _north);
 		if (east.SqrMagnitude < 1e-6)
 		{
@@ -591,7 +591,7 @@ public class NavHologram : MonoBehaviour
 		}
 
 		CelestialBody sun = Sun(bodies);
-		Vector3d ship = new Vector3d(_ship.Rigidbody.position);
+		Vector3d ship = new(_ship.Rigidbody.position);
 		CelestialBody best = sun;
 		double bestSphere = double.MaxValue;
 		foreach (CelestialBody b in bodies)
@@ -736,7 +736,7 @@ public class NavHologram : MonoBehaviour
 		for (int k = 0; k < 4; k++)
 		{
 			float a = k * Mathf.PI / 2;
-			Vector3 direction = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+			Vector3 direction = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 			_plane.Segment(direction * _scale.FocusDrawn * 1.15f, direction * radius, gridColour * 0.12f, 0.0004f);
 		}
 
@@ -813,7 +813,7 @@ public class NavHologram : MonoBehaviour
 			_points.Clear();
 			_pointColours.Clear();
 			double swept = 0.0;
-			Vector3d previous = new Vector3d();
+			Vector3d previous = new();
 			int nextBurn = 0;
 			for (int i = 0; i < end; i++)
 			{
@@ -1028,7 +1028,7 @@ public class NavHologram : MonoBehaviour
 			return;
 		}
 		right.Normalize();
-		Vector2 last = new Vector2(-1000, -1000);
+		Vector2 last = new(-1000, -1000);
 		foreach (double d in _rings)
 		{
 			if (!DisplayToCanvas(cam, right * _scale.Map(d), out Vector2 at) || (at - last).magnitude < 58)
@@ -1302,10 +1302,10 @@ public class NavHologram : MonoBehaviour
 	/// A unit sphere (radius 1), its normals out, for the bodies' shells; UV w = 0 marks it a surface for the shader
 	private static Mesh SphereMesh(int around, int rings)
 	{
-		List<Vector3> vertices = new List<Vector3>();
-		List<Vector4> uvs = new List<Vector4>();
-		List<Color> colours = new List<Color>();
-		List<int> indices = new List<int>();
+		List<Vector3> vertices = new();
+		List<Vector4> uvs = new();
+		List<Color> colours = new();
+		List<int> indices = new();
 		for (int j = 0; j <= rings; j++)
 		{
 			float v = Mathf.PI * j / rings;
@@ -1333,7 +1333,7 @@ public class NavHologram : MonoBehaviour
 			}
 		}
 
-		Mesh mesh = new Mesh { name = "Hologram Sphere" };
+		Mesh mesh = new() { name = "Hologram Sphere" };
 		mesh.SetVertices(vertices);
 		mesh.SetNormals(vertices);
 		mesh.SetUVs(0, uvs);

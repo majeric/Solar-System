@@ -78,7 +78,7 @@ namespace DualContour
 			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), DualContourWorld.Body, 0, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
 				out WorldLakes _, out List<RailCourse> railways);
 			reader.Dispose();
-			List<(float length, string line)> found = new List<(float, string)>();
+			List<(float length, string line)> found = new();
 			foreach (RailCourse course in railways)
 			{
 				for (int i = 0; i < course.bore.Length; i++)
@@ -99,7 +99,7 @@ namespace DualContour
 				}
 			}
 			found.Sort((a, b) => b.length.CompareTo(a.length));
-			StringBuilder report = new StringBuilder();
+			StringBuilder report = new();
 			foreach ((float _, string line) in found)
 			{
 				report.AppendLine(line);
@@ -114,7 +114,7 @@ namespace DualContour
 			DualContourWorld.Read(DualContourWorld.Files(DualContourWorld.Body), DualContourWorld.Body, 0, out WorldCells cells, out CellPack.Reader reader, out GroundRecipe recipe, out List<RiverCourse> _,
 				out WorldLakes _, out List<RailCourse> railways);
 			reader.Dispose();
-			List<(float tall, string line)> found = new List<(float, string)>();
+			List<(float tall, string line)> found = new();
 			int points = 0;
 			foreach (RailCourse course in railways)
 			{
@@ -140,7 +140,7 @@ namespace DualContour
 				}
 			}
 			found.Sort((a, b) => b.tall.CompareTo(a.tall));
-			StringBuilder report = new StringBuilder();
+			StringBuilder report = new();
 			report.AppendLine($"{found.Count} embankments, {points * 10 / 1000f:F1} km in all");
 			for (int i = 0; i < found.Count && i < 20; i++)
 			{
@@ -157,7 +157,7 @@ namespace DualContour
 		/// baked layout: Humble Abode, or Fair Weather's ring (DualContourWorld.RingBody), whose chart is anchored at the cell
 		public static string DryRun(int cell, float reach, string body = DualContourWorld.Body)
 		{
-			StringBuilder report = new StringBuilder();
+			StringBuilder report = new();
 			string[] files = DualContourWorld.Files(body);
 			Stopwatch watch = Stopwatch.StartNew();
 			// (the ring's chart continuous about the cell's place along it)
@@ -169,12 +169,12 @@ namespace DualContour
 
 			Vector3 at = frame.Lift(frame.FootOf(cells.Seeds[cell]), recipe.BaseRadius);
 			Vector3 here = frame.Foot(at);
-			ConcurrentBag<float[]> densities = new ConcurrentBag<float[]>();
-			HashSet<int> planned = new HashSet<int>();
+			ConcurrentBag<float[]> densities = new();
+			HashSet<int> planned = new();
 			watch.Restart();
 			GroundShapes.CarriedRuns = new System.Collections.Concurrent.ConcurrentQueue<string>();
 			DualContourWorld.Round round = DualContourWorld.Work(recipe, cells, reader, planned, densities, at, reach, new Dictionary<Vector3Int, int>(), new HashSet<int>(), reach);
-			List<string> carriedRuns = new List<string>(GroundShapes.CarriedRuns);
+			List<string> carriedRuns = new(GroundShapes.CarriedRuns);
 			GroundShapes.CarriedRuns = null;
 			reader.Dispose();
 			report.AppendLine($"densities {watch.ElapsedMilliseconds} ms: {round.wanted.Count} boxes with ground, {round.cells.Count} cells read, {round.buildings.Count} buildings, {recipe.PlotCount} plots, {recipe.Ways.Count} stretches of way; plans {round.plansMs:F0} ms, {round.worked} boxes' densities {round.fillsMs:F0} ms");
@@ -193,17 +193,17 @@ namespace DualContour
 					most = Mathf.Max(most, (box.y + 1) * recipe.BoxSize);
 				}
 				HashSet<int> covered = DualContourWorld.FloorCovered(band.Space, here.x, reach);
-				List<int> coveredList = new List<int>(covered);
+				List<int> coveredList = new(covered);
 				coveredList.Sort();
 				report.AppendLine($"ring: boxes from {leastS:F0} to {mostS:F0} m along the view, {leastA:F0} to {mostA:F0} m across (the floor's edges at -{band.Space.HalfWidth:F0} and {band.Space.HalfWidth:F0}; the ground stops {DualContourWorld.Voxel:F0} m into each wall and {GroundRecipe.RingFloorDepth:F0} m under the floor), heights {least:F0} to {most:F0} m; {covered.Count} of the old floor's {band.Space.Chunks} chunks stand down: {string.Join(", ", coveredList)}");
 				// The canal across the middle, at the view and half the reach either way along: the shaped ground's height
-				GroundRecipe.Scratch canalScratch = new GroundRecipe.Scratch();
+				GroundRecipe.Scratch canalScratch = new();
 				foreach (float along in new[] { -reach / 2, 0, reach / 2 })
 				{
-					StringBuilder line = new StringBuilder($"canal at {along:F0} m along:");
+					StringBuilder line = new($"canal at {along:F0} m along:");
 					foreach (float a in new[] { -40f, -30f, -22f, -16f, -8f, 0f, 8f, 16f, 22f, 30f, 40f })
 					{
-						Vector3 foot = new Vector3(here.x + along, 0, a);
+						Vector3 foot = new(here.x + along, 0, a);
 						line.Append($" {a:F0}: {recipe.RadiusAt(foot, canalScratch):F2}");
 					}
 					report.AppendLine(line.ToString());
@@ -218,18 +218,18 @@ namespace DualContour
 			}
 			else
 			{
-				GameObject holder = new GameObject("Dual Contour Dry Run") { hideFlags = HideFlags.HideAndDontSave };
-				GroundMesher mesher = new GroundMesher(compute, DualContourWorld.Cells, DualContourWorld.Voxel, frame.Flat ? 1 : 1 / recipe.BaseRadius, 16);
+				GameObject holder = new("Dual Contour Dry Run") { hideFlags = HideFlags.HideAndDontSave };
+				GroundMesher mesher = new(compute, DualContourWorld.Cells, DualContourWorld.Voxel, frame.Flat ? 1 : 1 / recipe.BaseRadius, 16);
 				if (frame is StripFrame strip)
 				{
 					mesher.RingRadius = strip.Space.Radius;
 					mesher.RingStep = 2 * Mathf.PI / strip.Space.Chunks;
 				}
-				List<GroundChunk> chunks = new List<GroundChunk>();
+				List<GroundChunk> chunks = new();
 				watch.Restart();
 				foreach ((Vector3Int box, float[] density, int faces) in round.fills)
 				{
-					GroundChunk chunk = new GroundChunk(box, frame.Flat ? recipe.BoxSize : recipe.BoxSize / recipe.BaseRadius, holder.transform, null, 0) { Density = density, Faces = faces };
+					GroundChunk chunk = new(box, frame.Flat ? recipe.BoxSize : recipe.BoxSize / recipe.BaseRadius, holder.transform, null, 0) { Density = density, Faces = faces };
 					chunks.Add(chunk);
 					mesher.Request(chunk, true);
 				}
@@ -243,7 +243,7 @@ namespace DualContour
 				// The bed as the vertices carry it, read from the colliders' meshes (the drawn ones never leave the GPU)
 				int bedVertices = 0, bedInside = 0, bedBad = 0;
 				float bedLeast = float.PositiveInfinity, bedMost = float.NegativeInfinity;
-				List<Vector2> beds = new List<Vector2>();
+				List<Vector2> beds = new();
 				foreach (GroundChunk chunk in chunks)
 				{
 					MeshCollider collider = chunk.Holder.GetComponent<MeshCollider>();
@@ -276,14 +276,14 @@ namespace DualContour
 			}
 
 			// Rivers in their beds
-			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			GroundRecipe.Scratch scratch = new();
 			float cosine = Mathf.Cos(reach / Mathf.Max(recipe.BaseRadius, 1));
 			// (whether a foot is out of reach: by the angle on the sphere, across the chart on the ring)
 			// (on the ring a band the floor's whole width, as the world walks it)
 			bool Far(Vector3 foot) => frame.Flat ? Mathf.Abs(foot.x - here.x) > reach : Vector3.Dot(foot, at.normalized) < cosine;
 			int stations = 0, offBed = 0, dryBanks = 0, rises = 0, hollows = 0, lakeStations = 0, dryHollows = 0;
 			float worstHollow = 0;
-			StringBuilder hollowsSeen = new StringBuilder();
+			StringBuilder hollowsSeen = new();
 			int river = -1;
 			float worstBed = 0;
 			int culverted = 0;
@@ -432,18 +432,18 @@ namespace DualContour
 			float worstPlot = 0;
 			string worstPlotAt = "";
 			int offPlot = 0, levelled = 0, farmBuildings = 0, glassHouses = 0;
-			SortedSet<int> farmCells = new SortedSet<int>();
+			SortedSet<int> farmCells = new();
 			int stood = 0;
-			List<string> heroes = new List<string>();
+			List<string> heroes = new();
 			int[] bordered = new int[5], plantedKinds = new int[System.Enum.GetValues(typeof(CellFeatureKind)).Length];
-			SortedSet<int> cropCells = new SortedSet<int>();
+			SortedSet<int> cropCells = new();
 			int joinTiles = 0, turnouts = 0, dressed = 0, dressedRocks = 0, bankFaces = 0, troughBlocks = 0;
-			List<string> faceCells = new List<string>();
-			SortedSet<int> dressedCells = new SortedSet<int>();
-			SortedSet<int> tileCells = new SortedSet<int>();
+			List<string> faceCells = new();
+			SortedSet<int> dressedCells = new();
+			SortedSet<int> tileCells = new();
 			int[] pierParts = new int[4];
-			SortedSet<int> pierCells = new SortedSet<int>();
-			List<PlannedBuilding> everything = new List<PlannedBuilding>(round.buildings);
+			SortedSet<int> pierCells = new();
+			List<PlannedBuilding> everything = new(round.buildings);
 			everything.AddRange(round.carriedBuildings);
 			foreach (PlannedBuilding building in everything)
 			{
@@ -537,7 +537,7 @@ namespace DualContour
 			report.AppendLine($"river crossings' stonework: {bankFaces} culvert faces, {troughBlocks} blocks of troughs, {recipe.FaceCutCount} places the bank stops at a headwall; in cells {string.Join(", ", faceCells)}");
 			report.AppendLine($"rivers' dressing: {dressed} things ({dressed - dressedRocks} river grass and reeds, {dressedRocks} stones) in cells {string.Join(", ", dressedCells)}");
 			int[] spanKinds = new int[4];
-			List<string> spanLines = new List<string>();
+			List<string> spanLines = new();
 			foreach (PlannedSpan span in round.spans)
 			{
 				spanKinds[(int)span.kind]++;
@@ -560,7 +560,7 @@ namespace DualContour
 			int[] kinds = new int[6];
 			float worstEnd = 0, worstPanel = 0;
 			int offEnds = 0;
-			SortedSet<long> crossingCells = new SortedSet<long>();
+			SortedSet<long> crossingCells = new();
 			foreach (PlannedCrossing crossing in round.crossings)
 			{
 				kinds[(int)crossing.kind]++;
@@ -585,7 +585,7 @@ namespace DualContour
 			float worstWay = 0, fellBefore = 0, fellNow = 0, steepestNow = 0;
 			// (what has the say where a way is off: a plot, a railway, a channel, or nothing but the ways)
 			int offByPlot = 0, offByRail = 0, offByChannel = 0, offByNone = 0;
-			List<(float off, string line)> worstWays = new List<(float, string)>();
+			List<(float off, string line)> worstWays = new();
 			foreach (WayReach way in recipe.Ways)
 			{
 				// (on the sphere as it was, so Humble Abode's count is unchanged; on the ring the band)

@@ -43,7 +43,7 @@ namespace Layout
 		[Tooltip("Wild ground at least this high (m above the sea) next to rock is fell")]
 		[Range(0, 800)] public float FellFrom;
 
-		public static CoverSettings Default => new CoverSettings { WetFrom = 0.6f, DryBelow = 0.35f, ManagedWithin = 1.5f, FellFrom = 250 };
+		public static CoverSettings Default => new() { WetFrom = 0.6f, DryBelow = 0.35f, ManagedWithin = 1.5f, FellFrom = 250 };
 	}
 
 	/// Woods and wild: what grows on each wood, wild and rock cell, from its climate (the game's one climate table, as
@@ -141,8 +141,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -157,8 +157,8 @@ namespace Layout
 
 		public static WorldCover FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world cover file");

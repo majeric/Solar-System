@@ -67,7 +67,7 @@ namespace Visualization
 				lastFrameInputReceived = Time.frameCount;
 
 				// Store all unique meshes in inactive queue to be recycled
-				HashSet<Mesh> usedMeshes = new HashSet<Mesh>();
+				HashSet<Mesh> usedMeshes = new();
 				// Don't recycle cached meshes
 				usedMeshes.Add(sphereMesh);
 				usedMeshes.Add(cylinderMesh);

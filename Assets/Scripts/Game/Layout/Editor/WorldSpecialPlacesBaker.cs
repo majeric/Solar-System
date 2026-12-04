@@ -41,7 +41,7 @@ namespace Layout
 		public static string Summary(WorldSpecialPlaces special)
 		{
 			int[] counts = special.Counts();
-			System.Text.StringBuilder parts = new System.Text.StringBuilder();
+			System.Text.StringBuilder parts = new();
 			foreach (SpecialKind kind in System.Enum.GetValues(typeof(SpecialKind)))
 			{
 				if (counts[(int)kind] > 0)

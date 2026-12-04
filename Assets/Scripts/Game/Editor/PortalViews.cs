@@ -18,7 +18,7 @@ public static class PortalViews
 	public static string Shots(int number, string folder, string label)
 	{
 		CelestialBody body = System.Array.Find(Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None), b => b.bodyName == "Humble Abode");
-		List<Layout.PadEdit> portals = new List<Layout.PadEdit>(Layout.LayoutGround.PortalsOf(body));
+		List<Layout.PadEdit> portals = new(Layout.LayoutGround.PortalsOf(body));
 		IRotatingFrame frame = body ? RotatingFrame.Of(body) : null;
 		if (frame == null || number < 0 || number >= portals.Count)
 		{

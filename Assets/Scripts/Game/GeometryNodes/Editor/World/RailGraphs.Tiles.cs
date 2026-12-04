@@ -218,7 +218,7 @@ namespace Heliopause.GeometryNodes.Editor
 			JunctionInputs(b);
 			Param(b, "Stone", ValueKind.Color, PathStyle.Stone(null), "The province's stone, for the walls and parapets (PathStyle.Stone)");
 			bool landing = TileKit.IsLanding(tile);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { Part(b, "Plate", p => EndDeck(p, tile)) };
+			List<GraphBuilder.NodeRef> parts = new() { Part(b, "Plate", p => EndDeck(p, tile)) };
 			if (ground)
 			{
 				parts.Insert(0, TileGroundOf(b, tile));
@@ -341,7 +341,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A white post beside the causeway's end, capped dark, for how deep the water runs
 		private static GraphBuilder.NodeRef DepthPost(GraphBuilder b, float end)
 		{
-			Vector3 at = new Vector3(Socket.Lane.HalfWidth + 0.3f, 0, end * (TileKit.Causeway - 0.4f));
+			Vector3 at = new(Socket.Lane.HalfWidth + 0.3f, 0, end * (TileKit.Causeway - 0.4f));
 			return Join(b, Slot(b, BoxAt(b, new Vector3(0.15f, 1.6f, 0.15f), at + new Vector3(0, 0.8f, 0), White), Plain),
 				Slot(b, BoxAt(b, new Vector3(0.17f, 0.2f, 0.17f), at + new Vector3(0, 1.7f, 0), PostCap), Plain)).Label("Depth post");
 		}
@@ -357,7 +357,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// joining every socket, the river and the track running out to the table's edges
 		private static void TileYardGraph(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> parts = new()
 			{
 				Part(b, "Table", YardTable), Part(b, "Lanes", YardLanes), Part(b, "River", YardRiver), Part(b, "Track", YardTrack),
 			};

@@ -46,9 +46,9 @@ namespace Heliopause.GeometryNodes
 			float half0 = Mathf.Clamp(ctx.Float("Base"), 30, 140) / 2;
 			int tiers = Mathf.Clamp(ctx.Int("Tiers"), 3, 14);
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
-			PointCloud rubble = new PointCloud(), rubbleOn = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			RuinWriter w = new(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
+			PointCloud rubble = new(), rubbleOn = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 101);
 			bool Chance(float p) => R(0, 1) < p;
@@ -90,7 +90,7 @@ namespace Heliopause.GeometryNodes
 				float yb = k == 0 ? baseY - 0.5f : Y(k), yt = Y(k + 1);
 				for (int f = 0; f < 4; f++)
 				{
-					Vector2 n = outs[f], t = new Vector2(n.y, -n.x);
+					Vector2 n = outs[f], t = new(n.y, -n.x);
 					int blocks = Mathf.Max(3, Mathf.RoundToInt(2 * s0 / BlockLength));
 					for (int b = 0; b < blocks; b++)
 					{
@@ -190,7 +190,7 @@ namespace Heliopause.GeometryNodes
 				{
 					Vector2 a = k4[side], b = k4[(side + 1) % 4];
 					Vector2 dir = (b - a).normalized;
-					Vector2 outward = new Vector2(dir.y, -dir.x);
+					Vector2 outward = new(dir.y, -dir.x);
 					if (Vector2.Dot(outward, (a + b) / 2 - new Vector2(0, cz)) < 0)
 					{
 						outward = -outward;
@@ -243,7 +243,7 @@ namespace Heliopause.GeometryNodes
 						continue;
 					}
 					float xa = left ? -Hx : 0, xb = left ? 0 : Hx, za = back ? cz - Hz : cz, zb = back ? cz : cz + Hz;
-					Vector3 min = new Vector3(xa - 0.2f, y0 + Wall, za - 0.2f), max = new Vector3(xb + 0.2f, y0 + Wall + 0.7f, zb + 0.2f);
+					Vector3 min = new(xa - 0.2f, y0 + Wall, za - 0.2f), max = new(xb + 0.2f, y0 + Wall + 0.7f, zb + 0.2f);
 					w.Block(min, max, lime, Color.Lerp(Limestone, RuinWriter.Weathering, R(0.2f, 0.4f)));
 					w.Slab(new[] { new Vector3(xa, y0 + Wall - 0.01f, za), new Vector3(xb, y0 + Wall - 0.01f, za), new Vector3(xb, y0 + Wall - 0.01f, zb),
 						new Vector3(xa, y0 + Wall - 0.01f, zb) }, Vector3.down, 0.02f, Opening);
@@ -274,7 +274,7 @@ namespace Heliopause.GeometryNodes
 			for (int q = 0; q < 50; q++)
 			{
 				int f = Mathf.FloorToInt(R(0, 4));
-				Vector2 n = outs[f], t = new Vector2(n.y, -n.x);
+				Vector2 n = outs[f], t = new(n.y, -n.x);
 				float u = R(-1, 1);
 				if (f == 0 && Mathf.Abs(u * half0) < StairWide / 2 + Balustrade + 1)
 				{

@@ -41,8 +41,8 @@ namespace Layout
 		/// The woods on a body, or null where there are none
 		public static LayoutWoods For(CelestialBody body) => live.Find(woods => woods.body == body);
 
-		private static readonly List<LayoutWoods> live = new List<LayoutWoods>();
-		private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("LayoutWoods.Draw");
+		private static readonly List<LayoutWoods> live = new();
+		private static readonly ProfilerMarker DrawMarker = new("LayoutWoods.Draw");
 
 		/// How many cells are planned at once
 		private const int AtOnce = 4;
@@ -71,7 +71,7 @@ namespace Layout
 
 		/// A stand-in has no self-shadowing, so it reads pale and minty beside the full trees: its albedo is brought down
 		/// to theirs (a material's colour, no light added)
-		private static readonly Color FarTint = new Color(0.68f, 0.76f, 0.56f);
+		private static readonly Color FarTint = new(0.68f, 0.76f, 0.56f);
 
 		/// The lists are made again when the camera has moved this far (m) or turned this far (degrees)
 		private const float MoveAgain = 15, TurnAgain = 12;
@@ -120,14 +120,14 @@ namespace Layout
 			public float trunkRadius;
 			public Matrix4x4 local = Matrix4x4.identity;
 			public bool small;
-			public readonly List<Matrix4x4> nearList = new List<Matrix4x4>();
-			public readonly List<Matrix4x4> farList = new List<Matrix4x4>();
-			public readonly List<Matrix4x4> farShadowList = new List<Matrix4x4>();
+			public readonly List<Matrix4x4> nearList = new();
+			public readonly List<Matrix4x4> farList = new();
+			public readonly List<Matrix4x4> farShadowList = new();
 
 			/// Each list's plants by cell, in order, with their bounds
-			public readonly List<Run> nearRuns = new List<Run>();
-			public readonly List<Run> farRuns = new List<Run>();
-			public readonly List<Run> farShadowRuns = new List<Run>();
+			public readonly List<Run> nearRuns = new();
+			public readonly List<Run> farRuns = new();
+			public readonly List<Run> farShadowRuns = new();
 		}
 
 		/// One cell's plants in a list: from start to the next run's start, their roots within min and max in the planet's frame
@@ -173,7 +173,7 @@ namespace Layout
 		}
 
 		/// The cells in view while the lists are made, nearest first, so that a call's runs lie near each other
-		private readonly List<Built> listing = new List<Built>();
+		private readonly List<Built> listing = new();
 		private static readonly System.Comparison<Built> Nearer = (a, b) => a.distance.CompareTo(b.distance);
 
 		/// The body this streams on
@@ -190,20 +190,20 @@ namespace Layout
 		private float seedLevel, seaLevel, treeEnd;
 
 		private Model[] models;
-		private readonly Dictionary<string, int> modelIndex = new Dictionary<string, int>();
-		private readonly Dictionary<int, Built> built = new Dictionary<int, Built>();
-		private readonly HashSet<int> planning = new HashSet<int>();
-		private readonly HashSet<int> replan = new HashSet<int>();
-		private readonly Dictionary<int, WoodField> fields = new Dictionary<int, WoodField>();
+		private readonly Dictionary<string, int> modelIndex = new();
+		private readonly Dictionary<int, Built> built = new();
+		private readonly HashSet<int> planning = new();
+		private readonly HashSet<int> replan = new();
+		private readonly Dictionary<int, WoodField> fields = new();
 		/// The cells whose points are being made, each with the cell whose plan is making them
-		private readonly Dictionary<int, int> fieldsMaking = new Dictionary<int, int>();
+		private readonly Dictionary<int, int> fieldsMaking = new();
 
 		/// The loader that says when: the cells asked of it and not yet planned, those whose plan came to nothing (no wood
 		/// after all: not asked for again until planned afresh), and the tallest tree each kind of cover grows (m)
 		private CellLoader loader;
-		private readonly HashSet<int> wanted = new HashSet<int>();
-		private readonly HashSet<int> none = new HashSet<int>();
-		private readonly List<int> scratch = new List<int>();
+		private readonly HashSet<int> wanted = new();
+		private readonly HashSet<int> none = new();
+		private readonly List<int> scratch = new();
 		private float[] tallest;
 		private int askedRound;
 		private bool wantRound;
@@ -212,10 +212,10 @@ namespace Layout
 		/// there or to be planned again. A plan once started always finishes, so the woods abandon nothing
 		public int Building => loader ? loader.UnderWay(FrameBudget.Builder.Woods) : 0;
 		public int Waiting => (loader ? loader.Waiting(FrameBudget.Builder.Woods) : 0) + replan.Count;
-		private readonly Dictionary<(Material, string), Material> materials = new Dictionary<(Material, string), Material>();
-		private readonly Dictionary<(Mesh, string), Mesh> recoloured = new Dictionary<(Mesh, string), Mesh>();
+		private readonly Dictionary<(Material, string), Material> materials = new();
+		private readonly Dictionary<(Mesh, string), Mesh> recoloured = new();
 
-		private Vector3 listedAt = new Vector3(float.MaxValue, 0, 0);
+		private Vector3 listedAt = new(float.MaxValue, 0, 0);
 		private Vector3 listedLook;
 		private bool listsStale = true;
 		private MaterialPropertyBlock[] blocks;
@@ -322,12 +322,12 @@ namespace Layout
 			}
 			seaLevel = host.SeaLevel;
 			MakeModels();
-			GameObject holder = new GameObject("Trunk Colliders") { layer = gameObject.layer };
+			GameObject holder = new("Trunk Colliders") { layer = gameObject.layer };
 			holder.transform.SetParent(transform, false);
 			capsules = new CapsuleCollider[Capsules];
 			for (int k = 0; k < Capsules; k++)
 			{
-				GameObject trunk = new GameObject($"Trunk {k + 1}") { layer = gameObject.layer };
+				GameObject trunk = new($"Trunk {k + 1}") { layer = gameObject.layer };
 				trunk.transform.SetParent(holder.transform, false);
 				capsules[k] = trunk.AddComponent<CapsuleCollider>();
 				trunk.SetActive(false);
@@ -356,8 +356,8 @@ namespace Layout
 		/// the wild's palette), and the two made in code on the wild trees' leaf material
 		private void MakeModels()
 		{
-			List<Model> list = new List<Model>();
-			HashSet<string> names = new HashSet<string>();
+			List<Model> list = new();
+			HashSet<string> names = new();
 			foreach (Cover kind in new[] { Cover.Coppice, Cover.Oak, Cover.Beech, Cover.Pine, Cover.Birch, Cover.Evergreen, Cover.Rainforest, Cover.Mangrove, Cover.Bamboo })
 			{
 				foreach (ClimateBand band in new[] { ClimateBand.Tropical, ClimateBand.Warm, ClimateBand.Temperate, ClimateBand.Boreal })
@@ -379,7 +379,7 @@ namespace Layout
 				}
 				InstancePrototypes.Prototype source = library.prototypes[index];
 				string family = WildPalette.Family(name);
-				Model model = new Model
+				Model model = new()
 				{
 					name = name, near = Parts(source.near, family), far = Parts(source.far, family, true), height = Mathf.Max(0.01f, source.height), trunkRadius = source.trunkRadius,
 					local = source.model, small = name.StartsWith("WildBush"),
@@ -467,7 +467,7 @@ namespace Layout
 			{
 				return;
 			}
-			Bounds bounds = new Bounds();
+			Bounds bounds = new();
 			bool first = true;
 			foreach (InstancePrototypes.Part part in source.near)
 			{
@@ -536,7 +536,7 @@ namespace Layout
 
 		private Part[] Parts(List<InstancePrototypes.Part> parts, string family, bool far = false)
 		{
-			List<Part> list = new List<Part>();
+			List<Part> list = new();
 			foreach (InstancePrototypes.Part part in parts)
 			{
 				if (!part.mesh || !part.material)
@@ -879,7 +879,7 @@ namespace Layout
 		/// The same for every built Energy garden, as their planting has changed; which cells
 		public static List<int> ReplanEnergyGardens()
 		{
-			List<int> cells = new List<int>();
+			List<int> cells = new();
 			foreach (LayoutWoods woods in live)
 			{
 				foreach (int cell in woods.built.Keys)
@@ -1001,7 +1001,7 @@ namespace Layout
 					return null;
 				}
 				float half = read.plan.use == LandUse.Wild ? 0.5f : 1;
-				List<List<Vector2>> paths = new List<List<Vector2>>();
+				List<List<Vector2>> paths = new();
 				List<WoodPlant> plants = WoodStands.Plan(read.plan, read.ground, recipe, rules, sea, wooded, neighbours, half, paths);
 				Built result = Place(read.plan, read.ground, plants);
 				foreach (List<Vector2> path in paths)
@@ -1037,7 +1037,7 @@ namespace Layout
 			made.laying = true;
 			ISurface surface = host.Surface;
 			float half = Heliopause.GeometryNodes.Socket.WoodlandPath.WayWidth / 2;
-			List<Vector3> directions = new List<Vector3>();
+			List<Vector3> directions = new();
 			foreach (Vector3[] path in made.paths)
 			{
 				for (int i = 0; i < path.Length; i++)
@@ -1080,7 +1080,7 @@ namespace Layout
 				vertices[i] = surface.At(feet[i], heights[i] * scale + PathLift);
 				colours[i] = earth;
 			}
-			List<int> triangles = new List<int>();
+			List<int> triangles = new();
 			int first = 0;
 			foreach (Vector3[] path in made.paths)
 			{
@@ -1092,7 +1092,7 @@ namespace Layout
 				}
 				first += 2 * path.Length;
 			}
-			Mesh strip = new Mesh { name = "Woodland paths", indexFormat = IndexFormat.UInt32, vertices = vertices, colors = colours };
+			Mesh strip = new() { name = "Woodland paths", indexFormat = IndexFormat.UInt32, vertices = vertices, colors = colours };
 			strip.SetTriangles(triangles, 0);
 			strip.RecalculateNormals();
 			strip.RecalculateBounds();
@@ -1149,7 +1149,7 @@ namespace Layout
 		/// A cell of a wood across cells: the ground of every planted cell that can reach it, then the seeding on a worker
 		private IEnumerator BuildSeeded(int cell)
 		{
-			Dictionary<int, WoodField> near = new Dictionary<int, WoodField>();
+			Dictionary<int, WoodField> near = new();
 			foreach (int other in seeding.Near(cell))
 			{
 				IEnumerator making = MakeField(other, cell);
@@ -1251,7 +1251,7 @@ namespace Layout
 		/// as small ones), so a cell not built down to its understorey is never walked through it
 		private Built Place(CellPlan plan, WoodGround ground, List<WoodPlant> plants)
 		{
-			List<Placed> trees = new List<Placed>(plants.Count), small = new List<Placed>();
+			List<Placed> trees = new(plants.Count), small = new();
 			ISurface surface = plan.surface;
 			float radius = 0;
 			foreach (WoodPlant plant in plants)
@@ -1462,7 +1462,7 @@ namespace Layout
 		/// The woodland paths of the cells near enough to see them
 		private void DrawPaths(Vector3 camera, Matrix4x4 bodyToWorld)
 		{
-			RenderParams draw = new RenderParams(LayoutEdges.PathStripMaterial) { layer = gameObject.layer, receiveShadows = true, shadowCastingMode = ShadowCastingMode.Off };
+			RenderParams draw = new(LayoutEdges.PathStripMaterial) { layer = gameObject.layer, receiveShadows = true, shadowCastingMode = ShadowCastingMode.Off };
 			foreach (Built cell in built.Values)
 			{
 				if (cell.pathStrip && (cell.centre - camera).sqrMagnitude < (PathReach + cell.radius) * (PathReach + cell.radius))
@@ -1504,7 +1504,7 @@ namespace Layout
 				Bounds bounds = ToWorld(bodyToWorld, min - Vector3.one * CasterHeight, max + Vector3.one * CasterHeight);
 				foreach (Part part in parts)
 				{
-					RenderParams rp = new RenderParams(part.material)
+					RenderParams rp = new(part.material)
 					{
 						worldBounds = bounds, matProps = block, shadowCastingMode = shadows, receiveShadows = true, layer = gameObject.layer,
 					};
@@ -1528,7 +1528,7 @@ namespace Layout
 		private static Bounds ToWorld(Matrix4x4 bodyToWorld, Vector3 min, Vector3 max)
 		{
 			Vector3 half = (max - min) * 0.5f;
-			Vector3 extents = new Vector3(
+			Vector3 extents = new(
 				Mathf.Abs(bodyToWorld.m00) * half.x + Mathf.Abs(bodyToWorld.m01) * half.y + Mathf.Abs(bodyToWorld.m02) * half.z,
 				Mathf.Abs(bodyToWorld.m10) * half.x + Mathf.Abs(bodyToWorld.m11) * half.y + Mathf.Abs(bodyToWorld.m12) * half.z,
 				Mathf.Abs(bodyToWorld.m20) * half.x + Mathf.Abs(bodyToWorld.m21) * half.y + Mathf.Abs(bodyToWorld.m22) * half.z);

@@ -52,7 +52,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				EnsureFolder(Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Field Wall"] = Make(Folder, "Field Wall", FieldWall, save),
 				["Garden Wall"] = Make(Folder, "Garden Wall", GardenWall, save),

@@ -231,7 +231,7 @@ namespace FairWeather.Generation
 
 			public Parcels Build()
 			{
-				HashSet<string> done = new HashSet<string>();
+				HashSet<string> done = new();
 				foreach ((string id, string[] needs, Action run) in Layers)
 				{
 					List<string> missing = needs.Where(n => !done.Contains(n)).ToList();
@@ -423,10 +423,10 @@ namespace FairWeather.Generation
 					float ds = p1.x - p0.x;
 					float da = p1.y - p0.y;
 					float len2 = Mathf.Max(1e-4f, ds * ds + da * da);
-					Vector2 local = new Vector2(p.s - p0.x, p.a - p0.y);
+					Vector2 local = new(p.s - p0.x, p.a - p0.y);
 					local.x = Space.Delta(p0.x, p.s);
 					float t = Mathf.Clamp01((local.x * ds + local.y * da) / len2);
-					Vector2 q = new Vector2(p0.x + ds * t, p0.y + da * t);
+					Vector2 q = new(p0.x + ds * t, p0.y + da * t);
 					float d = Space.Distance(q.x, q.y, p.s, p.a);
 					if (d < best && d < reach)
 					{
@@ -452,7 +452,7 @@ namespace FairWeather.Generation
 					for (int k = 0; k < steps; k++)
 					{
 						float angle = phase + 2 * Mathf.PI * k / steps;
-						Vector2 p = new Vector2(Space.Wrap(s + Mathf.Cos(angle) * r), a + Mathf.Sin(angle) * r);
+						Vector2 p = new(Space.Wrap(s + Mathf.Cos(angle) * r), a + Mathf.Sin(angle) * r);
 						if (ok != null && !ok(p))
 						{
 							continue;

@@ -49,8 +49,8 @@ public static class SolarpunkShuttleBuilder
 		public string MeshesPath => $"Assets/Prefabs/{Name}.Baked/{Name} Meshes.asset";
 	}
 
-	public static readonly Model Solarpunk = new Model { Name = "Solarpunk Shuttle", ModelPath = "Assets/Ada3D/Solarpunk Shuttle.ada3d", MassFromLength = true };
-	public static readonly Model Small = new Model { Name = "Small Shuttle", ModelPath = "Assets/Ada3D/Small Shuttle.ada3d", MassFromLength = false, DoorDepth = 0.5f, FollowsStartPlaces = true, OpeningShare = 0.8f };
+	public static readonly Model Solarpunk = new() { Name = "Solarpunk Shuttle", ModelPath = "Assets/Ada3D/Solarpunk Shuttle.ada3d", MassFromLength = true };
+	public static readonly Model Small = new() { Name = "Small Shuttle", ModelPath = "Assets/Ada3D/Small Shuttle.ada3d", MassFromLength = false, DoorDepth = 0.5f, FollowsStartPlaces = true, OpeningShare = 0.8f };
 
 	public static string PrefabPath => Solarpunk.PrefabPath;
 	public static string ModelPath => Solarpunk.ModelPath;
@@ -95,7 +95,7 @@ public static class SolarpunkShuttleBuilder
 
 	public static string Build(Model model)
 	{
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		string asset = Ada3DDocumentGraph.ToGraphAsset(File.ReadAllText(model.ModelPath), model.Name, out string problem);
 		if (asset == null)
 		{
@@ -131,7 +131,7 @@ public static class SolarpunkShuttleBuilder
 		Material structure = global::GeometryNodes.GeometryOutput.DefaultMaterial;
 		Material glass = AssetDatabase.LoadAssetAtPath<Material>(GlassPath);
 		Material glow = AssetDatabase.LoadAssetAtPath<Material>(GlowPath);
-		List<(Color colour, int group)> slots = new List<(Color, int)>();
+		List<(Color colour, int group)> slots = new();
 		foreach (string id in read.MaterialSlots)
 		{
 			GraphAssetMaterial m = read.Materials.Find(x => x.Id == id);
@@ -165,7 +165,7 @@ public static class SolarpunkShuttleBuilder
 		GameObject jalopy = AssetDatabase.LoadAssetAtPath<GameObject>(JalopyPath);
 		Ship jalopyShip = jalopy.GetComponent<Ship>();
 		PhysicsMaterial physics = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(ShipStationsBuilder.PhysicsMaterialPath);
-		GameObject root = new GameObject(model.Name) { layer = jalopy.layer };
+		GameObject root = new(model.Name) { layer = jalopy.layer };
 		try
 		{
 			Rigidbody rigidbody = root.AddComponent<Rigidbody>();
@@ -296,7 +296,7 @@ public static class SolarpunkShuttleBuilder
 			// The afterburner's real lights, one behind each engine's exhaust
 			Piece engines = Piece.Run(Ada3DDocumentGraph.Cut(asset, new[] { "Engines" }, null, null));
 			GameObject burners = Child(root, "Afterburner Lights", Vector3.zero);
-			List<Light> lights = new List<Light>();
+			List<Light> lights = new();
 			foreach (float side in new[] { -1f, 1f })
 			{
 				Bounds engine = engines.BoundsWhere(p => p.x * side > 0.3f);
@@ -371,8 +371,8 @@ public static class SolarpunkShuttleBuilder
 		GameObject oldPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShuttleBuilder.PrefabPath);
 		GameObject newPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Small.PrefabPath);
 		UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-		StringBuilder log = new StringBuilder();
-		List<GameObject> olds = new List<GameObject>();
+		StringBuilder log = new();
+		List<GameObject> olds = new();
 		foreach (Ship ship in Object.FindObjectsByType<Ship>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 		{
 			if (ship.gameObject.scene == scene && PrefabUtility.GetCorrespondingObjectFromSource(ship.gameObject) == oldPrefab && PrefabUtility.IsOutermostPrefabInstanceRoot(ship.gameObject))
@@ -401,7 +401,7 @@ public static class SolarpunkShuttleBuilder
 			}
 
 			// What pointed at the old shuttle now points at the new one, by kind
-			Dictionary<Object, Object> swap = new Dictionary<Object, Object> { { old, made }, { from, made.transform } };
+			Dictionary<Object, Object> swap = new() { { old, made }, { from, made.transform } };
 			foreach (System.Type kind in new[] { typeof(Ship), typeof(Rigidbody), typeof(ShuttleBerth) })
 			{
 				if (old.GetComponent(kind) && made.GetComponent(kind))
@@ -409,7 +409,7 @@ public static class SolarpunkShuttleBuilder
 					swap[old.GetComponent(kind)] = made.GetComponent(kind);
 				}
 			}
-			HashSet<Object> inside = new HashSet<Object>();
+			HashSet<Object> inside = new();
 			foreach (Component c in old.GetComponentsInChildren<Component>(true))
 			{
 				inside.Add(c);
@@ -423,7 +423,7 @@ public static class SolarpunkShuttleBuilder
 					{
 						continue;
 					}
-					SerializedObject so = new SerializedObject(c);
+					SerializedObject so = new(c);
 					SerializedProperty p = so.GetIterator();
 					bool changed = false;
 					while (p.Next(true))
@@ -469,7 +469,7 @@ public static class SolarpunkShuttleBuilder
 
 	private static List<(string, Vector3, Vector3)> HullBoxes(Piece hull, Piece hatch, Piece cockpit, float floor, float end)
 	{
-		List<(string, Vector3, Vector3)> boxes = new List<(string, Vector3, Vector3)>();
+		List<(string, Vector3, Vector3)> boxes = new();
 		const float step = 1f;
 		float axis = floor + 0.9f;
 		int n = -1;
@@ -486,7 +486,7 @@ public static class SolarpunkShuttleBuilder
 			}
 			n++;
 			float zc = (z0 + z1) / 2, depth = z1 - z0;
-			Vector3 at = new Vector3(0, axis, zc);
+			Vector3 at = new(0, axis, zc);
 			if (!Skin(hull, at, Vector3.right, out float inX, out float outX) || !Skin(hull, at, Vector3.up, out float inUp, out float outUp) || !Skin(hull, at, Vector3.down, out float inDown, out float outDown))
 			{
 				Bounds solid = hull.BoundsWhere(p => p.z >= z0 && p.z <= z1);
@@ -586,8 +586,8 @@ public static class SolarpunkShuttleBuilder
 	/// The jalopy's handling and keys (everything but its parts), as ShuttleBuilder copies them
 	private static void CopyHandling(Ship from, Ship to)
 	{
-		SerializedObject source = new SerializedObject(from);
-		SerializedObject target = new SerializedObject(to);
+		SerializedObject source = new(from);
+		SerializedObject target = new(to);
 		SerializedProperty p = source.GetIterator();
 		bool enter = true;
 		while (p.NextVisible(enter))
@@ -604,7 +604,7 @@ public static class SolarpunkShuttleBuilder
 
 	private static GameObject Child(GameObject parent, string name, Vector3 local)
 	{
-		GameObject child = new GameObject(name) { layer = parent.layer };
+		GameObject child = new(name) { layer = parent.layer };
 		child.transform.SetParent(parent.transform, false);
 		child.transform.localPosition = local;
 		return child;
@@ -641,7 +641,7 @@ public static class SolarpunkShuttleBuilder
 			}
 			GraphResult result = read.Evaluate(runner);
 			MeshData mesh = result.Mesh;
-			Piece piece = new Piece
+			Piece piece = new()
 			{
 				Positions = mesh?.Positions ?? new float[0],
 				Normals = mesh?.Normals ?? new float[0],
@@ -655,13 +655,13 @@ public static class SolarpunkShuttleBuilder
 			return piece;
 		}
 
-		private Vector3 Vertex(int i) => new Vector3(Positions[i * 3], Positions[i * 3 + 1], Positions[i * 3 + 2]);
+		private Vector3 Vertex(int i) => new(Positions[i * 3], Positions[i * 3 + 1], Positions[i * 3 + 2]);
 
 		/// The bounds of the vertices that pass
 		public Bounds BoundsWhere(System.Func<Vector3, bool> keep)
 		{
 			bool any = false;
-			Bounds bounds = new Bounds();
+			Bounds bounds = new();
 			for (int i = 0; i < Positions.Length / 3; i++)
 			{
 				Vector3 p = Vertex(i);
@@ -684,7 +684,7 @@ public static class SolarpunkShuttleBuilder
 
 		public Bounds BoundsOfSlot(int slot)
 		{
-			HashSet<int> used = new HashSet<int>();
+			HashSet<int> used = new();
 			for (int t = 0; t < Slots.Length; t++)
 			{
 				if (Slots[t] == slot)
@@ -694,7 +694,7 @@ public static class SolarpunkShuttleBuilder
 					used.Add(TriangleIndices[t * 3 + 2]);
 				}
 			}
-			Bounds bounds = new Bounds(Vertex(0), Vector3.zero);
+			Bounds bounds = new(Vertex(0), Vector3.zero);
 			bool any = false;
 			foreach (int v in used)
 			{
@@ -714,7 +714,7 @@ public static class SolarpunkShuttleBuilder
 		/// Every distance along the ray at which it crosses a triangle, either face, nearest first
 		public List<float> Hits(Vector3 origin, Vector3 direction)
 		{
-			List<float> hits = new List<float>();
+			List<float> hits = new();
 			for (int t = 0; t + 2 < TriangleIndices.Length; t += 3)
 			{
 				Vector3 a = Vertex(TriangleIndices[t]), e1 = Vertex(TriangleIndices[t + 1]) - a, e2 = Vertex(TriangleIndices[t + 2]) - a;
@@ -744,7 +744,7 @@ public static class SolarpunkShuttleBuilder
 			}
 			hits.Sort();
 			// One skin, one hit: triangles meeting on an edge are both crossed there
-			List<float> distinct = new List<float>();
+			List<float> distinct = new();
 			foreach (float h in hits)
 			{
 				if (distinct.Count == 0 || h - distinct[distinct.Count - 1] > 0.02f)
@@ -759,7 +759,7 @@ public static class SolarpunkShuttleBuilder
 		/// each fitting the points of the triangles that fall in it
 		public List<(string, Vector3, Vector3)> SideBoxes(string name, int slices)
 		{
-			List<(string, Vector3, Vector3)> boxes = new List<(string, Vector3, Vector3)>();
+			List<(string, Vector3, Vector3)> boxes = new();
 			float length = Max.z - Min.z;
 			Bounds?[,] bins = new Bounds?[2, slices];
 			for (int t = 0; t + 2 < TriangleIndices.Length; t += 3)
@@ -808,7 +808,7 @@ public static class SolarpunkShuttleBuilder
 				normals[i] = new Vector3(Normals[i * 3], Normals[i * 3 + 1], Normals[i * 3 + 2]);
 				colours[i] = Color.white;
 			}
-			List<int>[] byGroup = { new List<int>(), new List<int>(), new List<int>() };
+			List<int>[] byGroup = { new(), new(), new() };
 			for (int t = 0; t < Slots.Length; t++)
 			{
 				(Color colour, int group) slot = Slots[t] >= 0 && Slots[t] < slots.Count ? slots[Slots[t]] : (Color.white, 0);
@@ -819,12 +819,12 @@ public static class SolarpunkShuttleBuilder
 					byGroup[slot.group].Add(v);
 				}
 			}
-			Mesh mesh = new Mesh { name = name, indexFormat = count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+			Mesh mesh = new() { name = name, indexFormat = count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
 			mesh.vertices = positions;
 			mesh.normals = normals;
 			mesh.colors = colours;
-			List<Material> used = new List<Material>();
-			List<List<int>> submeshes = new List<List<int>>();
+			List<Material> used = new();
+			List<List<int>> submeshes = new();
 			for (int g = 0; g < byGroup.Length; g++)
 			{
 				if (byGroup[g].Count > 0)

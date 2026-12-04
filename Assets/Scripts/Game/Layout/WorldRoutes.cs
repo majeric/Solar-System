@@ -101,7 +101,7 @@ namespace Layout
 		[Tooltip("A branch line's corridor width (m): single track")]
 		[Range(3, 12)] public float BranchWidth;
 
-		public static RouteSettings Default => new RouteSettings
+		public static RouteSettings Default => new()
 		{
 			MainGrade = 0.03f, BranchGrade = 0.04f, EarthworkPerMetre = 0.15f, ViaductFrom = 6, ViaductCost = 3, ViaductPerMetre = 0.08f,
 			TunnelFrom = 10, TunnelCost = 6, BridgePerMetre = 8, LakeCost = 10, SeaCost = 25, MainWidth = 9, BranchWidth = 4.5f,
@@ -213,8 +213,8 @@ namespace Layout
 
 		public static WorldRoutes Plan(WorldCells cells, WorldShore shore, WorldRivers rivers, WorldSettlements settlements, RouteSettings settings)
 		{
-			List<int> hubs = new List<int>();
-			List<int> towns = new List<int>();
+			List<int> hubs = new();
+			List<int> towns = new();
 			for (int s = 0; s < settlements.Places.Length; s++)
 			{
 				SettlementKind kind = settlements.Places[s].kind;
@@ -228,7 +228,7 @@ namespace Layout
 				}
 			}
 
-			List<Route> routes = new List<Route>();
+			List<Route> routes = new();
 			Vector3 At(int s) => cells.Seeds[settlements.Places[s].centre];
 			int places = settlements.Places.Length;
 			int[] stations = new int[places];
@@ -237,7 +237,7 @@ namespace Layout
 
 			// A line between two places: from and to each one's station, or where there is none yet from its centre, cut
 			// back to the first of its cells the line enters, which becomes its station
-			HashSet<int> network = new HashSet<int>();
+			HashSet<int> network = new();
 			Route Connect(int a, int b, float grade)
 			{
 				Route Find(float steepFrom, HashSet<int> keepOff) => Search(cells, shore, rivers, settings, stations[a] >= 0 ? stations[a] : settlements.Places[a].centre,
@@ -297,8 +297,8 @@ namespace Layout
 			}
 
 			// Branches: each town, nearest first, to the nearest place already on the network
-			List<int> connected = new List<int>(hubs);
-			List<int> waiting = new List<int>(towns);
+			List<int> connected = new(hubs);
+			List<int> waiting = new(towns);
 			while (waiting.Count > 0)
 			{
 				int bestTown = -1;
@@ -366,7 +366,7 @@ namespace Layout
 				cameFrom[c] = -1;
 			}
 			Vector3 goalAt = cells.Seeds[goal];
-			SortedSet<(float estimate, int cell)> open = new SortedSet<(float, int)>();
+			SortedSet<(float estimate, int cell)> open = new();
 			best[start] = 0;
 			open.Add((Vector3.Distance(cells.Seeds[start], goalAt), start));
 			bool found = false;
@@ -422,7 +422,7 @@ namespace Layout
 				return null;
 			}
 
-			List<int> path = new List<int>();
+			List<int> path = new();
 			for (int c = goal; c >= 0; c = cameFrom[c])
 			{
 				path.Add(c);
@@ -453,7 +453,7 @@ namespace Layout
 			}
 			float needed = Mathf.Abs(Ground(goal, cells, shore, rivers) - Ground(start, cells, shore, rivers)) / Mathf.Max(1, length);
 			float lineGrade = Mathf.Max(grade, needed * 1.05f);
-			Route route = new Route { cells = path.ToArray(), track = FitProfile(path, cells, shore, rivers, lineGrade), structures = new RouteStructure[path.Count], grade = lineGrade };
+			Route route = new() { cells = path.ToArray(), track = FitProfile(path, cells, shore, rivers, lineGrade), structures = new RouteStructure[path.Count], grade = lineGrade };
 			for (int i = 0; i < path.Count; i++)
 			{
 				int c = path[i];
@@ -602,8 +602,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -634,8 +634,8 @@ namespace Layout
 
 		public static WorldRoutes FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world routes file");
@@ -649,7 +649,7 @@ namespace Layout
 			Route[] routes = new Route[reader.ReadInt32()];
 			for (int r = 0; r < routes.Length; r++)
 			{
-				Route route = new Route { main = reader.ReadBoolean(), from = reader.ReadInt32(), to = reader.ReadInt32(), grade = reader.ReadSingle() };
+				Route route = new() { main = reader.ReadBoolean(), from = reader.ReadInt32(), to = reader.ReadInt32(), grade = reader.ReadSingle() };
 				int length = reader.ReadInt32();
 				route.cells = new int[length];
 				route.track = new float[length];

@@ -119,7 +119,7 @@ public class CloudEffect
 		// The first layer sets the lighting shared by all layers; every layer brings its own height, shape and colour
 		CloudSettings settings = layers[0];
 		settings.SetSharedProperties(cloudMaterial);
-		Vector2 shell = new Vector2(float.MaxValue, 0);
+		Vector2 shell = new(float.MaxValue, 0);
 		int count = Mathf.Min(layers.Count, MaxLayers);
 		for (int i = 0; i < MaxLayers; i++)
 		{

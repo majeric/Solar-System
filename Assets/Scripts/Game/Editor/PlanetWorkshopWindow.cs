@@ -106,7 +106,7 @@ public class PlanetWorkshopWindow : EditorWindow
 	/// which way. With it off the sun stays where the workshop's own Sun Angle and Sun Elevation put it
 	private static void DrawSun(PlanetWorkshop workshop)
 	{
-		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new())
 		{
 			bool follows = EditorGUILayout.Toggle(new GUIContent("Sun follows the view", "Always daylight on the ground looked at (K in play). Not while the sun is set going round (L)"), workshop.sunFollowsView);
 			float tilt = workshop.sunFollowTilt, bearing = workshop.sunFollowBearing;

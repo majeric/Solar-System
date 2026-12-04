@@ -54,7 +54,7 @@ namespace Layout
 		/// The stops in order round the ring
 		public static StripStop[] StopsOf(RingStrip space, Networks networks)
 		{
-			List<StripStop> stops = new List<StripStop>();
+			List<StripStop> stops = new();
 			foreach (Networks.Route route in networks.routes)
 			{
 				if (route.kind == Networks.Kind.StationDeck)
@@ -70,7 +70,7 @@ namespace Layout
 
 		public static StripPlaces Plan(WorldCells cells, WorldShore shore, RingStrip space, StripStop[] stops, RegionSettings regions, SettlementSettings settlements, LandUseSettings landUse)
 		{
-			StripPlaces places = new StripPlaces { Space = space, Stops = stops };
+			StripPlaces places = new() { Space = space, Stops = stops };
 			places.Chart(cells);
 			places.Exhibits(cells, shore);
 			places.WorkClimate(cells);
@@ -169,27 +169,27 @@ namespace Layout
 			{
 				taken[c] = -1;
 			}
-			List<Settlement> found = new List<Settlement>();
+			List<Settlement> found = new();
 			for (int k = 0; k < Stops.Length; k++)
 			{
 				StripStop stop = Stops[k];
 				found.Add(Found(cells, shore, taken, found.Count, stop.Central ? SettlementKind.City : SettlementKind.Town, k, stop.Central ? CityCells : TownCells, stop.S));
 			}
 
-			List<int> order = new List<int>();
+			List<int> order = new();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				order.Add(c);
 			}
 			order.Sort((a, b) => Hash(cells.Settings.Seed, a).CompareTo(Hash(cells.Settings.Seed, b)));
-			List<float> villages = new List<float>();
+			List<float> villages = new();
 			foreach (int c in order)
 			{
 				if (villages.Count >= Villages || !VillageSite(shore, c, taken, villages))
 				{
 					continue;
 				}
-				List<int> own = new List<int> { c };
+				List<int> own = new() { c };
 				taken[c] = found.Count;
 				int next = VillageNeighbour(cells, shore, taken, c);
 				if (next >= 0)
@@ -214,7 +214,7 @@ namespace Layout
 		/// The nearest free land cells to a stop, on either bank
 		private Settlement Found(WorldCells cells, WorldShore shore, int[] taken, int id, SettlementKind kind, int province, int size, float stop)
 		{
-			List<int> free = new List<int>();
+			List<int> free = new();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				if (shore.Kinds[c] == CellKind.Land && taken[c] < 0 && WorldLandUse.Slope(cells, c) < 20)
@@ -290,7 +290,7 @@ namespace Layout
 			int[] from = new int[count];
 			int[] hops = new int[count];
 			float[] reach = new float[count];
-			Queue<int> queue = new Queue<int>();
+			Queue<int> queue = new();
 			for (int c = 0; c < count; c++)
 			{
 				from[c] = Settlements.SettlementOf[c];
@@ -329,7 +329,7 @@ namespace Layout
 				lake[c] = shore.Kinds[c] == CellKind.Land ? -1 : 0;
 				none[c] = -1;
 			}
-			WorldRivers water = new WorldRivers(default, none, (float[])cells.Mean.Clone(), new float[count], lake, new[] { 0f });
+			WorldRivers water = new(default, none, (float[])cells.Mean.Clone(), new float[count], lake, new[] { 0f });
 			EnergyGardens.Place(uses, reach, from, cells, Climate, water, Settlements, new WorldRoutes(default, new Route[0], new int[0], new float[0]));
 			// (the farms spaced out with meadows between them, as on the planet)
 			WorldLandUse.SpaceOut(uses, cells, settings.Seed);

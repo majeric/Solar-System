@@ -15,7 +15,7 @@ public static class Ada3DBaked
 {
 	private const string GraphsRoot = "Assets/GeometryNodes/", ResourcesRoot = "Assets/Resources/", BakedRoot = "Assets/Ada3D/Baked/", Preference = "Ada3DBaked.Use";
 
-	private static readonly Dictionary<string, List<(Mesh Mesh, int Slot)>> Found = new Dictionary<string, List<(Mesh, int)>>();
+	private static readonly Dictionary<string, List<(Mesh Mesh, int Slot)>> Found = new();
 	private static int use = -1;
 
 	/// <summary>Whether baked models are drawn where they exist (Tools &gt; Ada3D &gt; Draw baked models); kept between runs.</summary>
@@ -41,7 +41,7 @@ public static class Ada3DBaked
 	public static int Swapped => Names.Count;
 
 	/// <summary>Which they were, in the order first drawn: a kit part's graph, or a plot building's with how it was fitted.</summary>
-	public static readonly List<string> Names = new List<string>();
+	public static readonly List<string> Names = new();
 
 	/// <summary>
 	///     Where the baked model of one variant of a graph is kept (Majeric, 2026-11-17: "Bake each variant"): a folder
@@ -64,7 +64,7 @@ public static class Ada3DBaked
 			return "default";
 		}
 
-		System.Text.StringBuilder name = new System.Text.StringBuilder(rest.Length);
+		System.Text.StringBuilder name = new(rest.Length);
 		foreach (char c in rest)
 		{
 			name.Append(char.IsLetterOrDigit(c) || c == ' ' || c == '.' || c == '-' ? c : '_');
@@ -214,7 +214,7 @@ public static class Ada3DBaked
 			return known;
 		}
 
-		List<(Mesh, int)> made = new List<(Mesh, int)>();
+		List<(Mesh, int)> made = new();
 		if (whole.subMeshCount == 1 && plotWidth <= 0)
 		{
 			made.Add((whole, 0));
@@ -241,11 +241,11 @@ public static class Ada3DBaked
 		Vector3[] positions = whole.vertices, normals = whole.normals;
 		Color32[] colours = whole.colors32;
 		int[] triangles = whole.GetTriangles(slot);
-		Dictionary<int, int> moved = new Dictionary<int, int>();
-		List<Vector3> newPositions = new List<Vector3>(), newNormals = new List<Vector3>();
-		List<Color32> newColours = new List<Color32>();
+		Dictionary<int, int> moved = new();
+		List<Vector3> newPositions = new(), newNormals = new();
+		List<Color32> newColours = new();
 		// (its ground marks go with it, each anchor moved and scaled in plan as its vertex is: GroundFit)
-		List<Vector4> marks = new List<Vector4>(), newMarks = new List<Vector4>();
+		List<Vector4> marks = new(), newMarks = new();
 		whole.GetUVs(GroundFit.Channel, marks);
 		bool marked = false;
 		for (int i = 0; i < triangles.Length; i++)
@@ -267,7 +267,7 @@ public static class Ada3DBaked
 			triangles[i] = index;
 		}
 
-		Mesh mesh = new Mesh { name = $"{whole.name} (slot {slot})", indexFormat = newPositions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, hideFlags = HideFlags.DontSave };
+		Mesh mesh = new() { name = $"{whole.name} (slot {slot})", indexFormat = newPositions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, hideFlags = HideFlags.DontSave };
 		mesh.SetVertices(newPositions);
 		mesh.SetNormals(newNormals);
 		mesh.SetColors(newColours);

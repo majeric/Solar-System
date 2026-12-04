@@ -51,7 +51,7 @@ namespace Layout
 		[Tooltip("The site the planet's capital stands round (a PlanetSites name), or empty to site it like any city")]
 		public string CapitalSite;
 
-		public static SettlementSettings Default => new SettlementSettings
+		public static SettlementSettings Default => new()
 		{
 			CitiesPerProvince = 2, TownsPerProvince = 5, VillagesPerProvince = 7, ResearchStations = 3,
 			CityCells = 24, CapitalCells = 40, TownCells = 6, VillageCells = 2, StationCells = 1, Spacing = 2.5f, CapitalSite = "Space Elevator",
@@ -153,8 +153,8 @@ namespace Layout
 			{
 				taken[c] = -1;
 			}
-			List<Settlement> places = new List<Settlement>();
-			List<(Vector3 at, float keep)> kept = new List<(Vector3, float)>();
+			List<Settlement> places = new();
+			List<(Vector3 at, float keep)> kept = new();
 			float cellSize = cells.Settings.Size;
 			int provinces = regions.Seats.Length;
 
@@ -223,7 +223,7 @@ namespace Layout
 				}
 			}
 
-			WorldSettlements result = new WorldSettlements(settings, places.ToArray(), count);
+			WorldSettlements result = new(settings, places.ToArray(), count);
 			result.MeasureRings(cells);
 			return result;
 
@@ -231,7 +231,7 @@ namespace Layout
 			void Site(SettlementKind kind, int province, int size, System.Func<int, bool> inProvince)
 			{
 				float across = cellSize * Mathf.Sqrt(size);
-				List<(float score, int cell)> candidates = new List<(float, int)>();
+				List<(float score, int cell)> candidates = new();
 				for (int c = 0; c < count; c++)
 				{
 					if (taken[c] >= 0 || !inProvince(c))
@@ -271,8 +271,8 @@ namespace Layout
 			// How many free cells a place founded here could reach, counting no further than it needs
 			int Room(int centre, int province, int size)
 			{
-				HashSet<int> reached = new HashSet<int> { centre };
-				Queue<int> queue = new Queue<int>();
+				HashSet<int> reached = new() { centre };
+				Queue<int> queue = new();
 				queue.Enqueue(centre);
 				while (queue.Count > 0 && reached.Count < size)
 				{
@@ -296,9 +296,9 @@ namespace Layout
 			void Found(SettlementKind kind, int province, int centre, int size)
 			{
 				int id = places.Count;
-				List<int> filled = new List<int>();
-				SortedSet<(float cost, int cell)> open = new SortedSet<(float, int)> { (0, centre) };
-				HashSet<int> seen = new HashSet<int> { centre };
+				List<int> filled = new();
+				SortedSet<(float cost, int cell)> open = new() { (0, centre) };
+				HashSet<int> seen = new() { centre };
 				while (open.Count > 0 && filled.Count < size)
 				{
 					(float cost, int c) = open.Min;
@@ -327,7 +327,7 @@ namespace Layout
 		{
 			for (int s = 0; s < Places.Length; s++)
 			{
-				Queue<int> queue = new Queue<int>();
+				Queue<int> queue = new();
 				Ring[Places[s].centre] = 0;
 				queue.Enqueue(Places[s].centre);
 				while (queue.Count > 0)
@@ -348,8 +348,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -377,8 +377,8 @@ namespace Layout
 
 		public static WorldSettlements FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world settlements file");
@@ -400,7 +400,7 @@ namespace Layout
 					places[s].cells[i] = reader.ReadInt32();
 				}
 			}
-			WorldSettlements result = new WorldSettlements(settings, places, cellCount);
+			WorldSettlements result = new(settings, places, cellCount);
 			int rings = reader.ReadInt32();
 			for (int c = 0; c < rings; c++)
 			{

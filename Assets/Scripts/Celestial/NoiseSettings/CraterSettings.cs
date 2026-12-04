@@ -43,7 +43,7 @@ public class CraterSettings
 
 		Random.InitState(craterSeed + masterSeed);
 		Crater[] craters = new Crater[numCraters];
-		PRNG prng = new PRNG(masterSeed);
+		PRNG prng = new(masterSeed);
 
 		// Create craters
 		for (int i = 0; i < numCraters; i++)

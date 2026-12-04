@@ -26,9 +26,9 @@ namespace Layout
 		public bool house;
 		public CityComposer.Form form;
 
-		public static readonly BuildingChoice House = new BuildingChoice { house = true };
+		public static readonly BuildingChoice House = new() { house = true };
 
-		public static implicit operator BuildingChoice(CityComposer.Form form) => new BuildingChoice { form = form };
+		public static implicit operator BuildingChoice(CityComposer.Form form) => new() { form = form };
 
 		/// Whether it is this form of the composer's
 		public bool Is(CityComposer.Form which) => !house && form == which;
@@ -304,12 +304,12 @@ namespace Layout
 		/// The quarters' characters, a quarter taking one by its square's place among the city's squares
 		public QuarterCharacter[] quarters;
 
-		public TowerRecipe towers = new TowerRecipe();
-		public BlockRecipe block = new BlockRecipe();
-		public TerraceRecipe terrace = new TerraceRecipe();
-		public HallRecipe hall = new HallRecipe();
-		public SquareRecipe square = new SquareRecipe();
-		public PlantingRecipe planting = new PlantingRecipe();
+		public TowerRecipe towers = new();
+		public BlockRecipe block = new();
+		public TerraceRecipe terrace = new();
+		public HallRecipe hall = new();
+		public SquareRecipe square = new();
+		public PlantingRecipe planting = new();
 
 		public RoleRecipe Role(CellRole role)
 		{
@@ -452,12 +452,12 @@ namespace Layout
 	public class RecipeBook
 	{
 		/// The least ground the village's earth house stands on (m)
-		public Vector2 houseLeast = new Vector2(11, 9.5f);
+		public Vector2 houseLeast = new(11, 9.5f);
 
 		public SettlementRecipe[] settlements;
 		public CityRecipe[] cities;
 		public FarmRecipe[] farms;
-		public FarmlandRecipe farmland = new FarmlandRecipe();
+		public FarmlandRecipe farmland = new();
 
 		/// The book the planners read. Planners work on other threads: put a whole new book here, never change one being read
 		public static RecipeBook Current { get; set; } = Defaults();
@@ -528,11 +528,11 @@ namespace Layout
 			return general;
 		}
 
-		private static FormChain Try(float upTo, params BuildingChoice[] tries) => new FormChain { upTo = upTo, tries = tries };
+		private static FormChain Try(float upTo, params BuildingChoice[] tries) => new() { upTo = upTo, tries = tries };
 
-		private static RingRule Ring(int ring, params FormChain[] chains) => new RingRule { ring = ring, chains = chains };
+		private static RingRule Ring(int ring, params FormChain[] chains) => new() { ring = ring, chains = chains };
 
-		private static RoleStep Step(CityStep step, bool familyOnly = false, float threshold = 0) => new RoleStep { step = step, familyOnly = familyOnly, threshold = threshold };
+		private static RoleStep Step(CityStep step, bool familyOnly = false, float threshold = 0) => new() { step = step, familyOnly = familyOnly, threshold = threshold };
 
 		/// The first planners' rules, as they stood on 2026-11-21
 		public static RecipeBook Defaults()
@@ -550,7 +550,7 @@ namespace Layout
 				Ring(2, Try(0.6f, Town, house), Try(1, Steps, Town, house)),
 				Ring(RingRule.Otherwise, Try(1, house)),
 			};
-			DowntownRecipe downtown = new DowntownRecipe
+			DowntownRecipe downtown = new()
 			{
 				forms = new[]
 				{
@@ -568,7 +568,7 @@ namespace Layout
 
 			// A city's quarters by role: by the square market rows, terraces, courts and now and then a pebble tower; then terraces,
 			// courts and town houses; then town houses and earth houses; in the gardens an earth house or an allotment
-			BlockRecipe block = new BlockRecipe
+			BlockRecipe block = new()
 			{
 				rings = new[]
 				{
@@ -580,7 +580,7 @@ namespace Layout
 				},
 			};
 			RoleStep[] builtSquare = { Step(CityStep.Buildings, true), Step(CityStep.Square), Step(CityStep.Avenues) };
-			CityRecipe city = new CityRecipe
+			CityRecipe city = new()
 			{
 				name = "City by role",
 				families = new[] { "Saltmere", "Carrowmoor", "Appleforth" },
@@ -608,7 +608,7 @@ namespace Layout
 				},
 			};
 
-			List<BandCrops> crops = new List<BandCrops>
+			List<BandCrops> crops = new()
 			{
 				new BandCrops { band = HumbleAbode.ClimateBand.Polar, crops = new[] { FieldCrop.Greens, FieldCrop.Kale, FieldCrop.Fallow } },
 				new BandCrops { band = HumbleAbode.ClimateBand.Boreal, crops = new[] { FieldCrop.Greens, FieldCrop.Kale, FieldCrop.Ploughed, FieldCrop.Fallow } },

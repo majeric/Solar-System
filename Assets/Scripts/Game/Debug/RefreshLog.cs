@@ -19,7 +19,7 @@ public static class RefreshLog
 	private static Vector3 lastAt;
 
 	/// The last lines written, with when (for PerfCapture's reports of frame rate dips)
-	private static readonly Queue<(float at, string line)> last = new Queue<(float, string)>();
+	private static readonly Queue<(float at, string line)> last = new();
 	private const int LastKept = 200;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -35,7 +35,7 @@ public static class RefreshLog
 	/// The lines written in the last few seconds, oldest first
 	public static List<string> Recent(float seconds)
 	{
-		List<string> lines = new List<string>();
+		List<string> lines = new();
 		foreach ((float at, string line) in last)
 		{
 			if (at >= Time.unscaledTime - seconds)

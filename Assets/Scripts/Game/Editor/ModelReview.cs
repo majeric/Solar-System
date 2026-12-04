@@ -29,37 +29,37 @@ public class ModelReview : EditorWindow
 	private const string HolderName = "Model Review";
 	private const double PollEvery = 0.4;
 
-	private ModelReviewState _state = new ModelReviewState();
-	private ModelReviewComments _notes = new ModelReviewComments();
+	private ModelReviewState _state = new();
+	private ModelReviewComments _notes = new();
 	private DateTime _stateStamp, _notesStamp, _modelStamp;
 	private double _nextPoll;
 
 	private GameObject _holder, _model, _ground;
 	private Mesh _groundMesh;
-	private readonly List<Mesh> _meshes = new List<Mesh>();
+	private readonly List<Mesh> _meshes = new();
 	/// The model's and the ground's triangles as they stand, for finding the spot under a click
-	private readonly List<(Vector3[] Points, int[] Triangles)> _modelHit = new List<(Vector3[], int[])>();
+	private readonly List<(Vector3[] Points, int[] Triangles)> _modelHit = new();
 	private (Vector3[] Points, int[] Triangles) _groundHit;
 	/// Each mesh's vertices as built and their ground marks (null with none), which Place fits to the terrain
-	private readonly List<(Vector3[] Points, Vector4[] Ground)> _modelBase = new List<(Vector3[], Vector4[])>();
+	private readonly List<(Vector3[] Points, Vector4[] Ground)> _modelBase = new();
 	private int _groundVertices;
 	private bool _onPlot;
 	/// A composed building's pieces (ModelReviewBuild.Compose), each with its object under the model; null for a model of its own
 	[NonSerialized] private List<ModelReviewBuild.Piece> _pieces;
-	private readonly List<Transform> _pieceObjects = new List<Transform>();
+	private readonly List<Transform> _pieceObjects = new();
 	private Bounds _bounds;
 	private string _report = "", _problem;
 	/// The two checks' lines and whether each passed (ModelReviewChecks)
 	private string _manifold = "", _grounded = "", _partsLine = "";
 	/// The shown model's properties, and the geometry the game hands it that can't be given here (ModelReviewBuild)
-	private List<ModelReviewBuild.Input> _inputs = new List<ModelReviewBuild.Input>();
-	private List<string> _geometry = new List<string>();
+	private List<ModelReviewBuild.Input> _inputs = new();
+	private List<string> _geometry = new();
 	private bool _followsCurve;
 
 	/// The graph library's record of every graph and why it is in use: a model it says is only "used inside" another
 	/// is a part, not a model the game places, and is left out of the list unless asked for
 	private const string LibraryPath = "docs/journal/graph-library.json";
-	private readonly HashSet<string> _parts = new HashSet<string>();
+	private readonly HashSet<string> _parts = new();
 	private DateTime _libraryStamp;
 	private bool _showParts;
 	private int _hidden;
@@ -142,7 +142,7 @@ public class ModelReview : EditorWindow
 
 	private void ListModels()
 	{
-		List<string> found = new List<string>();
+		List<string> found = new();
 		if (Directory.Exists(Ada3DBake.ModelsFolder))
 		{
 			foreach (string file in Directory.GetFiles(Ada3DBake.ModelsFolder, "*.ada3d", SearchOption.AllDirectories))
@@ -508,7 +508,7 @@ public class ModelReview : EditorWindow
 			_modelHit.Add((mesh.vertices, mesh.triangles));
 			_modelBase.Add((mesh.vertices, baked.GroundVertices > 0 ? baked.Ground.ToArray() : null));
 			_groundVertices += baked.GroundVertices;
-			GameObject part = new GameObject(name) { hideFlags = HideFlags.DontSave };
+			GameObject part = new(name) { hideFlags = HideFlags.DontSave };
 			part.transform.SetParent(_model.transform, false);
 			part.AddComponent<MeshFilter>().sharedMesh = mesh;
 			Material[] slots = new Material[mesh.subMeshCount];
@@ -548,7 +548,7 @@ public class ModelReview : EditorWindow
 		int standing = 0;
 		foreach (ModelReviewBuild.Piece piece in _pieces)
 		{
-			GameObject part = new GameObject(piece.Name) { hideFlags = HideFlags.DontSave };
+			GameObject part = new(piece.Name) { hideFlags = HideFlags.DontSave };
 			part.transform.SetParent(_model.transform, false);
 			part.AddComponent<MeshFilter>().sharedMesh = piece.Mesh;
 			Material[] slots = new Material[piece.Mesh.subMeshCount];
@@ -573,7 +573,7 @@ public class ModelReview : EditorWindow
 	/// itself moved to its own ground (GroundFit, as the world does), and the checks read from the pieces as placed
 	private void PlaceComposed()
 	{
-		List<(ModelReviewBuild.Piece, Vector3[])> placed = new List<(ModelReviewBuild.Piece, Vector3[])>();
+		List<(ModelReviewBuild.Piece, Vector3[])> placed = new();
 		_modelHit.Clear();
 		ModelReviewBuild.Stand(_pieces, _state, 0);
 		foreach (ModelReviewBuild.Piece piece in _pieces)
@@ -642,7 +642,7 @@ public class ModelReview : EditorWindow
 		if (_modelHit.Count > 0)
 		{
 			_grounded = ModelReviewChecks.Ground(_state, _bounds, _modelHit, _followsCurve, out _groundedOk);
-			List<(Vector3[] Points, Vector4[] Marks)> marked = new List<(Vector3[], Vector4[])>();
+			List<(Vector3[] Points, Vector4[] Marks)> marked = new();
 			for (int i = 0; i < _modelBase.Count && i < _modelHit.Count; i++)
 			{
 				marked.Add((_modelHit[i].Points, _modelBase[i].Ground));
@@ -929,7 +929,7 @@ public class ModelReview : EditorWindow
 		{
 			ModelReviewInput set = _state.inputs.Find(g => g.name == input.Name);
 			object value = (set == null ? null : ModelReviewBuild.Parse(input.Type, set.value)) ?? input.Default;
-			GUIContent label = new GUIContent(input.Name, input.Description);
+			GUIContent label = new(input.Name, input.Description);
 			bool ranged = input.Min.HasValue && input.Max.HasValue && input.Max > input.Min;
 			using (new EditorGUILayout.HorizontalScope())
 			{
@@ -1053,7 +1053,7 @@ public class ModelReview : EditorWindow
 	/// which stands and fits itself on the terrain's collider wherever it is moved. It goes when the window closes
 	private void DropCopy()
 	{
-		GameObject copy = new GameObject($"{Path.GetFileName(_state.model)} (conforms by itself)") { hideFlags = HideFlags.DontSave };
+		GameObject copy = new($"{Path.GetFileName(_state.model)} (conforms by itself)") { hideFlags = HideFlags.DontSave };
 		copy.transform.SetParent(_holder.transform, false);
 		copy.transform.position = _model.transform.position + new Vector3(Mathf.Max(4, _bounds.size.x + 2), 0, 0);
 		Material[] materials = ModelBench.Materials();
@@ -1175,7 +1175,7 @@ public class ModelReview : EditorWindow
 					}
 
 					string line = $"#{note.id}  {Path.GetFileName(note.model)}: {note.text.Replace('\n', ' ')}";
-					GUIContent row = new GUIContent(line, "Show this comment's model, with the terrain and the view it was made on");
+					GUIContent row = new(line, "Show this comment's model, with the terrain and the view it was made on");
 					if (GUILayout.Button(row, selected ? EditorStyles.boldLabel : EditorStyles.label, GUILayout.MinWidth(40)))
 					{
 						pick = note;
@@ -1378,12 +1378,12 @@ public class ModelReview : EditorWindow
 		camera.nearClipPlane = view.camera.nearClipPlane;
 		camera.farClipPlane = view.camera.farClipPlane;
 		camera.scene = SceneManager.GetActiveScene();
-		RenderTexture target = new RenderTexture(Width, Height, 24);
+		RenderTexture target = new(Width, Height, 24);
 		camera.targetTexture = target;
 		Vector3 spot = camera.WorldToScreenPoint(_model.transform.TransformPoint(note.point));
 		camera.Render();
 		RenderTexture.active = target;
-		Texture2D picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+		Texture2D picture = new(Width, Height, TextureFormat.RGB24, false);
 		picture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
 		RenderTexture.active = null;
 		camera.targetTexture = null;
@@ -1485,7 +1485,7 @@ public class ModelReview : EditorWindow
 		// In the model's own frame, which is the scene's moved up or down: the same ray serves the model and the ground
 		Ray ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
 		Vector3 lifted = _model.transform.position;
-		Ray inModel = new Ray(ray.origin - lifted, ray.direction);
+		Ray inModel = new(ray.origin - lifted, ray.direction);
 		float nearest = float.MaxValue;
 		string on = "";
 		foreach ((Vector3[] points, int[] triangles) in _modelHit)

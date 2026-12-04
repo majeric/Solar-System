@@ -29,7 +29,7 @@ namespace Layout
 	public class LayoutTiles
 	{
 		private const int BatchSize = 1023;
-		private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("LayoutTiles.Draw");
+		private static readonly ProfilerMarker DrawMarker = new("LayoutTiles.Draw");
 		private const float AppearSeconds = 1.5f;
 
 		/// Past this from the camera (m) nothing is drawn, as a cell's lanes and walls aren't (ReachLayers)
@@ -73,10 +73,10 @@ namespace Layout
 		private static readonly int ToAppearId = Shader.PropertyToID("_ToAppear");
 		private static readonly int LevelFadeId = Shader.PropertyToID("_LevelFade");
 		private static readonly int NearToId = Shader.PropertyToID("_NearTo");
-		private static readonly Dictionary<(Material, float), Material> NearOnlyCopies = new Dictionary<(Material, float), Material>();
+		private static readonly Dictionary<(Material, float), Material> NearOnlyCopies = new();
 
 		/// Those asked to draw this frame, which each camera then draws
-		private static readonly List<LayoutTiles> Live = new List<LayoutTiles>();
+		private static readonly List<LayoutTiles> Live = new();
 
 		/// The walk as it was before each cell kept its matrices side by side: a tile object at a time. Only for measuring one
 		/// against the other in the same view (SpikeFlight); to go once that is done
@@ -111,11 +111,11 @@ namespace Layout
 			/// Each pass's meshes with their materials, or null for the default (the lanes' trees, the tiles, the town kit)
 			public readonly List<(Mesh mesh, Material material)>[] meshes =
 			{
-				new List<(Mesh, Material)>(), new List<(Mesh, Material)>(), new List<(Mesh, Material)>(), new List<(Mesh, Material)>(),
+				new(), new(), new(), new(),
 			};
 
 			/// Each shared part's mesh for each pass (null where it has none), and its place in the tile
-			public readonly List<(Mesh[] passes, Matrix4x4 local)> copies = new List<(Mesh[], Matrix4x4)>();
+			public readonly List<(Mesh[] passes, Matrix4x4 local)> copies = new();
 
 			public GameObject colliders;
 			public bool shadows = true;
@@ -141,15 +141,15 @@ namespace Layout
 			public readonly MaterialPropertyBlock[] fades = new MaterialPropertyBlock[Passes];
 
 			/// Its tiles, a group to each cell
-			public readonly List<Group> groups = new List<Group>();
-			public readonly Dictionary<int, Group> byCell = new Dictionary<int, Group>();
+			public readonly List<Group> groups = new();
+			public readonly Dictionary<int, Group> byCell = new();
 		}
 
 		/// A kind's tiles in one cell, and a sphere round them in the body's frame
 		internal class Group
 		{
 			public int cell;
-			public readonly List<Placed> tiles = new List<Placed>();
+			public readonly List<Placed> tiles = new();
 
 			/// The tiles' places in the body's frame and when each was added, side by side (count of them), so the walk reads
 			/// straight through them without visiting each tile
@@ -204,8 +204,8 @@ namespace Layout
 			}
 		}
 
-		private readonly List<Kit> kits = new List<Kit>();
-		private readonly HashSet<int> hidden = new HashSet<int>();
+		private readonly List<Kit> kits = new();
+		private readonly HashSet<int> hidden = new();
 		private readonly Matrix4x4[] buffer = new Matrix4x4[BatchSize];
 		private readonly Matrix4x4[] casting = new Matrix4x4[BatchSize];
 		private readonly Matrix4x4[] plain = new Matrix4x4[BatchSize];
@@ -213,7 +213,7 @@ namespace Layout
 		private readonly float[] plainLeft = new float[BatchSize];
 		private readonly float[] bufferLeft = new float[BatchSize];
 		private readonly Plane[] planes = new Plane[6];
-		private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+		private readonly MaterialPropertyBlock block = new();
 		private readonly int layer;
 		private readonly Transform holder;
 		private Matrix4x4 bodyToWorld;
@@ -266,7 +266,7 @@ namespace Layout
 		/// 0: sized by its mesh and its first tile's scale, as before
 		public int AddKit(string name, GeometryOutput output, bool shadows, Material[] slots = null, bool partOfLarger = false, float most = 0, float height = 0)
 		{
-			Kit kit = new Kit { shadows = shadows, large = partOfLarger, whole = partOfLarger, reach = partOfLarger ? FarReach : PaintedReach, most = most };
+			Kit kit = new() { shadows = shadows, large = partOfLarger, whole = partOfLarger, reach = partOfLarger ? FarReach : PaintedReach, most = most };
 			if (height > 0 && !float.IsInfinity(height))
 			{
 				kit.sized = true;
@@ -515,7 +515,7 @@ namespace Layout
 				System.Array.Resize(ref group.locals, group.count * 2);
 				System.Array.Resize(ref group.born, group.count * 2);
 			}
-			Placed tile = new Placed { cell = cell, group = group, index = group.count++ };
+			Placed tile = new() { cell = cell, group = group, index = group.count++ };
 			tile.local = local;
 			tile.born = Time.time;
 			group.tiles.Add(tile);
@@ -704,11 +704,11 @@ namespace Layout
 			Vector3 eye = cam.transform.position;
 			GeometryUtility.CalculateFrustumPlanes(cam, planes);
 			Material material = GeometryOutput.DefaultMaterial;
-			RenderParams solid = new RenderParams(material)
+			RenderParams solid = new(material)
 			{
 				camera = cam, layer = layer, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true,
 			};
-			RenderParams unshadowed = new RenderParams(material)
+			RenderParams unshadowed = new(material)
 			{
 				camera = cam, layer = layer, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true,
 			};
@@ -792,7 +792,7 @@ namespace Layout
 				{
 					continue;
 				}
-				Bounds bounds = new Bounds(centre, Vector3.one * (2 * group.radius));
+				Bounds bounds = new(centre, Vector3.one * (2 * group.radius));
 				if (kit.shadows && near < CastReach)
 				{
 					// (out of view too: its shadow may fall in it)

@@ -100,8 +100,8 @@ public static class HitchAnalyzer
 
 	private static void AddSelfGc(HierarchyFrameDataView view)
 	{
-		List<int> stack = new List<int> { view.GetRootItemID() };
-		List<int> children = new List<int>();
+		List<int> stack = new() { view.GetRootItemID() };
+		List<int> children = new();
 		while (stack.Count > 0)
 		{
 			int id = stack[^1];
@@ -160,9 +160,9 @@ public static class HitchAnalyzer
 				continue;
 			}
 
-			List<(string path, double self)> samples = new List<(string path, double self)>();
-			List<int> stack = new List<int> { view.GetRootItemID() };
-			List<int> children = new List<int>();
+			List<(string path, double self)> samples = new();
+			List<int> stack = new() { view.GetRootItemID() };
+			List<int> children = new();
 			while (stack.Count > 0)
 			{
 				int id = stack[^1];

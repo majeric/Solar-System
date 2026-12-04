@@ -22,8 +22,8 @@ public class LampFalloff : MonoBehaviour
 		public float Range;
 	}
 
-	private static Dictionary<Light, Seen> _seen = new Dictionary<Light, Seen>();
-	private Dictionary<Light, Seen> _spare = new Dictionary<Light, Seen>();
+	private static Dictionary<Light, Seen> _seen = new();
+	private Dictionary<Light, Seen> _spare = new();
 	private float _next;
 	/// Whether the lamps there from the start have been counted: only ones made later fade in when first seen
 	private bool _counted;
@@ -37,7 +37,7 @@ public class LampFalloff : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		GameObject go = new GameObject("Lamp Falloff");
+		GameObject go = new("Lamp Falloff");
 		DontDestroyOnLoad(go);
 		go.AddComponent<LampFalloff>();
 	}

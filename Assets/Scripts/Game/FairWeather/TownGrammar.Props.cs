@@ -146,7 +146,7 @@ namespace FairWeather
 		/// A boat's hull: pointed at the bow (+x), floating with its gunwale above the water; a mast and sail
 		private void Hull(float halfLength, float halfBeam, Color colour, bool sail)
 		{
-			List<Vector2> outline = new List<Vector2>
+			List<Vector2> outline = new()
 			{
 				new(halfLength, 0),
 				new(halfLength * 0.45f, halfBeam),
@@ -180,7 +180,7 @@ namespace FairWeather
 		/// Water down a gully: a ribbon over the ground, and foam where it meets the lake
 		public void Build(Props.Fall fall)
 		{
-			Color foam = new Color(0.9f, 0.95f, 1f, 0);
+			Color foam = new(0.9f, 0.95f, 1f, 0);
 			_kit.Sweep(fall.points, -fall.width / 2, fall.width / 2, -0.1f, 0.05f, new Color(0.55f, 0.75f, 0.88f, 0));
 			Vector3 end = fall.points[^1];
 			Frame(end.x, end.y, Space.WaterLevel, 0, 1);

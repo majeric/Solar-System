@@ -87,7 +87,7 @@ public class TestQueueWindow : EditorWindow, ICallbacks
 	/// The entries Majeric saw and agreed to when turning Auto on, the only ones Auto may run
 	private static HashSet<string> Agreed
 	{
-		get => new HashSet<string>(SessionState.GetString(AgreedKey, "").Split(',', StringSplitOptions.RemoveEmptyEntries));
+		get => new(SessionState.GetString(AgreedKey, "").Split(',', StringSplitOptions.RemoveEmptyEntries));
 		set => SessionState.SetString(AgreedKey, string.Join(",", value));
 	}
 
@@ -322,7 +322,7 @@ public class TestQueueWindow : EditorWindow, ICallbacks
 		Entry entry = queue.items[index];
 		float line = EditorGUIUtility.singleLineHeight;
 		rect.y += 3;
-		Rect tick = new Rect(rect.x, rect.y, 18, line);
+		Rect tick = new(rect.x, rect.y, 18, line);
 		bool wasTicked = ticked.Contains(entry.id);
 		using (new EditorGUI.DisabledScope(Auto))
 		{
@@ -429,7 +429,7 @@ public class TestQueueWindow : EditorWindow, ICallbacks
 			EditorUtility.DisplayDialog("Auto", "Nothing in the queue can run now.", "OK");
 			return;
 		}
-		StringBuilder question = new StringBuilder($"Run these {offered.Count}, about {Minutes(offered.Sum(e => e.seconds))} in all?\n\n");
+		StringBuilder question = new($"Run these {offered.Count}, about {Minutes(offered.Sum(e => e.seconds))} in all?\n\n");
 		foreach (Entry entry in offered.Take(NamedInQuestion))
 		{
 			question.AppendLine($"{Minutes(entry.seconds)}  {entry.goal}");
@@ -511,8 +511,8 @@ public class TestQueueWindow : EditorWindow, ICallbacks
 	{
 		try
 		{
-			using FileStream stream = new FileStream(LockPath, FileMode.CreateNew, FileAccess.Write);
-			using StreamWriter writer = new StreamWriter(stream);
+			using FileStream stream = new(LockPath, FileMode.CreateNew, FileAccess.Write);
+			using StreamWriter writer = new(stream);
 			double since = (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds;
 			string text = JsonUtility.ToJson(new LockFile { who = "Test Queue", what = entry.goal, pid = Process.GetCurrentProcess().Id, since = since });
 			writer.Write(text);

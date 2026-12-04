@@ -116,7 +116,7 @@ public class Wormhole : MonoBehaviour
 		_material.SetVector(FarSunDiscId, new Vector4(farSun.x, farSun.y, farSun.z, 0.012f));
 		_material.SetColor(FarSunColourId, new Color(0.85f, 0.92f, 1f));
 
-		GameObject lens = new GameObject("Lens");
+		GameObject lens = new("Lens");
 		lens.transform.SetParent(transform, false);
 		lens.transform.localScale = Vector3.one * (2 * throatRadius * lensReach);
 		lens.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");

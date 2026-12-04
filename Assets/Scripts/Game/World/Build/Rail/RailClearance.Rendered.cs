@@ -36,7 +36,7 @@ namespace World
 		public static List<Hit> SweepRendered(RailNetwork network, out string summary, out List<Surface> surfaces, string lineName = null, float from = 0,
 			float to = float.MaxValue)
 		{
-			List<Hit> hits = new List<Hit>();
+			List<Hit> hits = new();
 			surfaces = new List<Surface>();
 			float radius = network.Radius;
 			CelestialBodyGenerator generator = network.Body.GetComponentInChildren<CelestialBodyGenerator>();
@@ -48,8 +48,8 @@ namespace World
 
 			// Probes: the gauge's middle and both edges (a tunnel: its middle), as directions in the generator's space
 			Matrix4x4 bodyToGenerator = generator.transform.worldToLocalMatrix * network.Body.transform.localToWorldMatrix;
-			List<(RailLine Line, int Sample, int Probes)> where = new List<(RailLine, int, int)>();
-			List<Vector3> probes = new List<Vector3>(), own = new List<Vector3>();
+			List<(RailLine Line, int Sample, int Probes)> where = new();
+			List<Vector3> probes = new(), own = new();
 			foreach (RailLine line in network.Lines)
 			{
 				if (lineName != null && line.Name != lineName)
@@ -139,7 +139,7 @@ namespace World
 
 			// Every sample out of a bore (track, viaducts, tubes) of every line, hashed: within a coarse triangle of one,
 			// a bore is in that line's fine ground whenever anyone is near
-			Dictionary<Vector3Int, List<Vector3>> open = new Dictionary<Vector3Int, List<Vector3>>();
+			Dictionary<Vector3Int, List<Vector3>> open = new();
 			foreach (RailLine line in network.Lines)
 			{
 				for (int i = 0; i < line.Count; i++)
@@ -188,7 +188,7 @@ namespace World
 					continue;
 				}
 
-				Surface surface = new Surface { Name = names[layer] };
+				Surface surface = new() { Name = names[layer] };
 				float span = spans[layer];
 				surfaces.Add(surface);
 				int at = 0;
@@ -248,7 +248,7 @@ namespace World
 				}
 			}
 
-			StringBuilder text = new StringBuilder($"Rendered terrain: {where.Count} samples; hits ");
+			StringBuilder text = new($"Rendered terrain: {where.Count} samples; hits ");
 			text.Append(string.Join(", ", surfaces));
 			summary = text.ToString();
 			return hits;
@@ -324,7 +324,7 @@ namespace World
 			}
 
 			float cell = Mathf.Max(edge * 1.3f, 1e-5f);
-			Dictionary<long, List<int>> wanted = new Dictionary<long, List<int>>();
+			Dictionary<long, List<int>> wanted = new();
 			foreach (Vector3 d in dirs)
 			{
 				Vector3Int k = Vector3Int.FloorToInt(d / cell);
@@ -366,7 +366,7 @@ namespace World
 				}
 			}
 
-			HashSet<int> tried = new HashSet<int>();
+			HashSet<int> tried = new();
 			for (int n = 0; n < dirs.Length; n++)
 			{
 				Vector3 d = dirs[n];

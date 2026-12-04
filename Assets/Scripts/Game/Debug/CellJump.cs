@@ -17,7 +17,6 @@ using Cursor = UnityEngine.Cursor;
 /// astronaut, so the workshop's own view goes to the cell or the position, and a test site's name is refused.
 public class CellJump : MonoBehaviour
 {
-	private const KeyCode Key = KeyCode.F7;
 	private const int LongestText = 40;
 
 	/// Wide, as the camera only shows the way there
@@ -35,11 +34,11 @@ public class CellJump : MonoBehaviour
 	/// The most the Planet Workshop's view from above stands over a cell it has jumped to (m): near enough to see the cell
 	private const float WorkshopHeight = 300;
 
-	private static readonly Regex Number = new Regex(@"-?\d+(\.\d+)?");
-	private static readonly Regex CellSite = new Regex(@"^(layout-cell-)?(\d+)$");
+	private static readonly Regex Number = new(@"-?\d+(\.\d+)?");
+	private static readonly Regex CellSite = new(@"^(layout-cell-)?(\d+)$");
 
 	private readonly Collider[] _touching = new Collider[32];
-	private readonly Dictionary<int, Layout.CellPlan> _plans = new Dictionary<int, Layout.CellPlan>();
+	private readonly Dictionary<int, Layout.CellPlan> _plans = new();
 	private Layout.CellPack.Reader _reader;
 	private Layout.ClaimRules _rules;
 
@@ -85,7 +84,7 @@ public class CellJump : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Cell Jump");
+		GameObject go = new("Cell Jump");
 		go.SetActive(false);
 		CellJump jump = go.AddComponent<CellJump>();
 		UIDocument document = go.AddComponent<UIDocument>();
@@ -144,7 +143,7 @@ public class CellJump : MonoBehaviour
 		{
 			Type();
 		}
-		else if (GameConsole.Listening && Input.GetKeyDown(Key) && Time.timeScale > 0 && Playing)
+		else if (GameConsole.Listening && GameInput.CellJump.WasPressedThisFrame() && Time.timeScale > 0 && Playing)
 		{
 			_typed = "";
 			PlanetWorkshop.KeysHeld = true;
@@ -224,24 +223,24 @@ public class CellJump : MonoBehaviour
 
 	private void Type()
 	{
-		if (Input.GetKeyDown(Key) || Input.GetKeyDown(KeyCode.Escape))
+		if (GameInput.CellJump.WasPressedThisFrame() || GameInput.Escape.WasPressedThisFrame())
 		{
 			Close();
 			return;
 		}
-		if (Input.GetKeyDown(KeyCode.UpArrow))
+		if (GameInput.Up.WasPressedThisFrame())
 		{
 			_list.Move(-1);
 		}
-		if (Input.GetKeyDown(KeyCode.DownArrow))
+		if (GameInput.Down.WasPressedThisFrame())
 		{
 			_list.Move(1);
 		}
-		if (Input.GetKeyDown(KeyCode.Tab))
+		if (GameInput.Tab.WasPressedThisFrame())
 		{
 			_list.SwitchList();
 		}
-		foreach (char c in Input.inputString)
+		foreach (char c in GameInput.Typed)
 		{
 			if (c == '\b')
 			{
@@ -283,7 +282,7 @@ public class CellJump : MonoBehaviour
 		}
 		else if (numbers.Count == 3)
 		{
-			Vector3 local = new Vector3(Parse(numbers[0]), Parse(numbers[1]), Parse(numbers[2]));
+			Vector3 local = new(Parse(numbers[0]), Parse(numbers[1]), Parse(numbers[2]));
 			Layout.WorldCells cells = TestSites.LayoutCells();
 			if (cells == null || local == Vector3.zero)
 			{

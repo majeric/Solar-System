@@ -44,12 +44,12 @@ public sealed class GameWorld
 	public Ship LastFlown { get; internal set; }
 
 	/// Whether the ship takes the pilot's input (closed by the menus in a multiplayer game)
-	public InputGate ShipInput { get; } = new InputGate();
+	public InputGate ShipInput { get; } = new();
 
 	/// True unless a world is running with its ship input blocked, so readers that wake before the world see it open
 	public static bool ShipInputOpen => Current == null || Current.ShipInput.Open;
 
-	private readonly Registry<Ship> _ships = new Registry<Ship>();
+	private readonly Registry<Ship> _ships = new();
 	private PlayerController _player;
 	private bool _joined;
 

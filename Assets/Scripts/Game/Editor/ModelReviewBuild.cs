@@ -26,10 +26,10 @@ public static class ModelReviewBuild
 
 	public sealed class Result
 	{
-		public readonly List<(string Name, Ada3DBake.Baked Baked)> Built = new List<(string, Ada3DBake.Baked)>();
-		public readonly List<Input> Inputs = new List<Input>();
+		public readonly List<(string Name, Ada3DBake.Baked Baked)> Built = new();
+		public readonly List<Input> Inputs = new();
 		/// The curves, regions and paths the game hands the model as it builds a place, which nothing here can give it
-		public readonly List<string> Geometry = new List<string>();
+		public readonly List<string> Geometry = new();
 		public string Report = "", Problems = "";
 		/// Whether the model was given the state's curve to follow, and its plot to stand on
 		public bool FollowsCurve, OnPlot;
@@ -60,7 +60,7 @@ public static class ModelReviewBuild
 	/// A village house of each province
 	public static List<string> ComposedModels()
 	{
-		List<string> models = new List<string>();
+		List<string> models = new();
 		foreach (string province in Provinces.Names)
 		{
 			models.Add($"{ComposedPrefix}{province} house");
@@ -70,7 +70,7 @@ public static class ModelReviewBuild
 	}
 
 	/// What a composed house can be given: its plot, its seed and its place's climate
-	public static List<Input> ComposedInputs() => new List<Input>
+	public static List<Input> ComposedInputs() => new()
 	{
 		new Input { Name = "Width", Type = "Float", Default = 9f, Min = 5, Max = 16, Description = "The plot's width (m)" },
 		new Input { Name = "Depth", Type = "Float", Default = 8f, Min = 5, Max = 16, Description = "The plot's depth (m)" },
@@ -92,10 +92,10 @@ public static class ModelReviewBuild
 
 		string province = state.model.Substring(ComposedPrefix.Length);
 		province = province.EndsWith(" house") ? province.Substring(0, province.Length - " house".Length) : province;
-		List<TownPiece> made = new List<TownPiece>();
+		List<TownPiece> made = new();
 		VillageComposer.Compose(province, (float)Value("Width"), (float)Value("Depth"), (int)Value("Seed"), (float)Value("Warmth"), (float)Value("Wetness"), made);
-		List<Piece> pieces = new List<Piece>();
-		List<string> missing = new List<string>();
+		List<Piece> pieces = new();
+		List<string> missing = new();
 		foreach (TownPiece piece in made)
 		{
 			List<(Mesh Mesh, int Slot)> meshes = PartMeshes(piece.Part);
@@ -114,7 +114,7 @@ public static class ModelReviewBuild
 		return pieces;
 	}
 
-	private static readonly Dictionary<int, List<(Mesh, int)>> PartsBuilt = new Dictionary<int, List<(Mesh, int)>>();
+	private static readonly Dictionary<int, List<(Mesh, int)>> PartsBuilt = new();
 
 	/// A kit part's meshes: its baked model, or, where it has none (the earthen parts, one of each earth), what its own
 	/// graph builds, near level, a mesh for each material. Built once and kept
@@ -125,7 +125,7 @@ public static class ModelReviewBuild
 			return known;
 		}
 
-		List<(Mesh, int)> meshes = new List<(Mesh, int)>();
+		List<(Mesh, int)> meshes = new();
 		string path = Ada3DBaked.PathFor(VillageKit.Graph(part));
 		Mesh baked = path == null ? null : AssetDatabase.LoadAssetAtPath<Mesh>(path);
 		if (baked != null)
@@ -139,7 +139,7 @@ public static class ModelReviewBuild
 			if (result != null && result.Ok)
 			{
 				GeometryNodes.GeometryOutput output = GeometryNodes.GeometryOutput.From(result);
-				List<GeometryNodes.GeometryOutput.MeshPart> parts = new List<GeometryNodes.GeometryOutput.MeshPart>(output.Meshes);
+				List<GeometryNodes.GeometryOutput.MeshPart> parts = new(output.Meshes);
 				foreach ((string _, List<GeometryNodes.GeometryOutput.MeshPart> named) in output.Parts)
 				{
 					parts.AddRange(named);
@@ -178,7 +178,7 @@ public static class ModelReviewBuild
 
 	/// The outline a part that takes a Footprint is given (a shell, a planted roof): 8 by 6 m round the origin, as
 	/// tools/manifold-report.py gives one
-	private static readonly List<Vector3> Footprint = new List<Vector3> { new Vector3(-4, 0, -3), new Vector3(4, 0, -3), new Vector3(4, 0, 3), new Vector3(-4, 0, 3) };
+	private static readonly List<Vector3> Footprint = new() { new Vector3(-4, 0, -3), new Vector3(4, 0, -3), new Vector3(4, 0, 3), new Vector3(-4, 0, 3) };
 
 	/// Every object of the document that carries a graph, built with the state's values where it has a property of that
 	/// name, and following the state's curve where it takes one
@@ -186,8 +186,8 @@ public static class ModelReviewBuild
 	{
 		List<ModelReviewInput> given = state.inputs;
 		string json = File.ReadAllText(documentPath);
-		Result result = new Result();
-		StringBuilder report = new StringBuilder(), problems = new StringBuilder();
+		Result result = new();
+		StringBuilder report = new(), problems = new();
 		foreach (string name in Ada3DBake.ObjectsWithGraphs(json))
 		{
 			string asset = Ada3DDocumentGraph.ToGraphAsset(json, name, out string why);
@@ -197,7 +197,7 @@ public static class ModelReviewBuild
 				continue;
 			}
 
-			List<(string, object)> values = new List<(string, object)>();
+			List<(string, object)> values = new();
 			foreach (GraphInput input in GraphAsset.Read(asset).Runner().Inputs)
 			{
 				if (!result.Inputs.Exists(i => i.Name == input.Name))
@@ -285,7 +285,7 @@ public static class ModelReviewBuild
 			return assetJson;
 		}
 
-		HashSet<string> groupInputs = new HashSet<string>();
+		HashSet<string> groupInputs = new();
 		int highest = 0;
 		foreach (JsonNode node in nodes)
 		{
@@ -303,7 +303,7 @@ public static class ModelReviewBuild
 
 		int next = Mathf.Max(highest + 1, graph["nextId"]?.GetValue<int>() ?? 0);
 		string curve = "n" + next;
-		JsonArray list = new JsonArray();
+		JsonArray list = new();
 		foreach (Vector3 point in points)
 		{
 			list.Add(new JsonObject { ["X"] = point.x, ["Y"] = point.y, ["Z"] = point.z });
@@ -339,7 +339,7 @@ public static class ModelReviewBuild
 	/// The names of the graph's inputs that are geometry, bar the object's own mesh
 	private static List<string> GeometryInputs(string assetJson)
 	{
-		List<string> names = new List<string>();
+		List<string> names = new();
 		if (JsonNode.Parse(assetJson)?["settings"]?["graph"]?["nodes"] is not JsonArray nodes)
 		{
 			return names;

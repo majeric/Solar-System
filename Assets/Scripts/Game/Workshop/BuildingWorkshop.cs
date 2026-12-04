@@ -88,7 +88,7 @@ public class BuildingWorkshop : MonoBehaviour
 		{
 			return;
 		}
-		Buildings.Building building = new Buildings.Building
+		Buildings.Building building = new()
 		{
 			form = form,
 			purpose = purpose,
@@ -107,8 +107,8 @@ public class BuildingWorkshop : MonoBehaviour
 			jetty = form == Buildings.Form.Boathouse ? 10 : 0,
 		};
 
-		MeshKit kit = new MeshKit(GroundSpace.Ring);
-		TownGrammar grammar = new TownGrammar(kit);
+		MeshKit kit = new(GroundSpace.Ring);
+		TownGrammar grammar = new(kit);
 		grammar.Build(building);
 		if (_mesh)
 		{

@@ -96,7 +96,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				Directory.CreateDirectory(Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			foreach (string style in Styles)
 			{
 				all[style] = Make(style);
@@ -120,7 +120,7 @@ namespace Heliopause.GeometryNodes.Editor
 				{
 					b.Parameter(accent.Input, ValueKind.Color, accent.Colour, tooltip: "The flowers', berries' or catkins' colour");
 				}
-				G g = new G(b);
+				G g = new(b);
 				List<V> parts = style switch
 				{
 					"Broadleaf Shrub" => BroadleafShrub(g),
@@ -337,7 +337,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			List<GeometryOutput.MeshPart> parts = GeometryOutput.ToMeshes(result.Geometry.Mesh);
 			CombineInstance[] combine = parts.Select(p => new CombineInstance { mesh = p.Mesh, transform = Matrix4x4.identity }).ToArray();
-			Mesh mesh = new Mesh { name = name };
+			Mesh mesh = new() { name = name };
 			mesh.CombineMeshes(combine, true, true);
 			foreach (GeometryOutput.MeshPart part in parts)
 			{
@@ -353,15 +353,15 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Bounds b = near.bounds;
 			Color mean = MeanColour(near);
-			Vector3 centre = new Vector3(b.center.x, 0, b.center.z);
+			Vector3 centre = new(b.center.x, 0, b.center.z);
 			float height = b.max.y;
 			float radius = Mathf.Max(b.extents.x, b.extents.z) * 0.9f;
 			const int sides = 6;
 			Vector3 Ring(float y, float r, int k) => centre + new Vector3(Mathf.Cos(k * Mathf.PI * 2 / sides) * r, y, Mathf.Sin(k * Mathf.PI * 2 / sides) * r);
 
-			List<Vector3> vertices = new List<Vector3>();
-			List<Color> colours = new List<Color>();
-			List<int> triangles = new List<int>();
+			List<Vector3> vertices = new();
+			List<Color> colours = new();
+			List<int> triangles = new();
 			void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color c)
 			{
 				int k = vertices.Count;
@@ -382,7 +382,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 			}
 
-			Mesh mesh = new Mesh { name = name };
+			Mesh mesh = new() { name = name };
 			mesh.SetVertices(vertices);
 			mesh.SetColors(colours);
 			mesh.SetTriangles(triangles, 0);
@@ -422,9 +422,9 @@ namespace Heliopause.GeometryNodes.Editor
 		public static List<string> RenderTiles(string folder, int seeds = 3, int tileWidth = 640, int tileHeight = 420)
 		{
 			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
-			List<string> written = new List<string>();
+			List<string> written = new();
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
@@ -434,7 +434,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject MakeObject(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -445,12 +445,12 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(40, 200, 0);
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
 				const float size = 600;
 				ground.vertices = new[] { new Vector3(-size, 0, -size), new Vector3(-size, 0, size), new Vector3(size, 0, size), new Vector3(size, 0, -size) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
-				Color grass = new Color(0.46f, 0.58f, 0.32f);
+				Color grass = new(0.46f, 0.58f, 0.32f);
 				ground.colors = new[] { grass, grass, grass, grass };
 				ground.triangles = new[] { 0, 1, 2, 0, 2, 3 };
 				GameObject plane = MakeObject("Ground");
@@ -464,16 +464,16 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 30;
 				cam.farClipPlane = 1000;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
-				Texture2D tile = new Texture2D(tileWidth, tileHeight, TextureFormat.RGB24, false);
+				Texture2D tile = new(tileWidth, tileHeight, TextureFormat.RGB24, false);
 				Directory.CreateDirectory(folder);
 
 				foreach (string style in Styles)
 				{
 					GameObject row = MakeObject(style);
 					row.transform.position = Far;
-					List<GameObject> holders = new List<GameObject>();
+					List<GameObject> holders = new();
 					float width = 0;
 					for (int seed = 1; seed <= seeds; seed++)
 					{
@@ -679,7 +679,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				if (parts.Length > 8)
 				{
-					List<V> groups = new List<V>();
+					List<V> groups = new();
 					for (int i = 0; i < parts.Length; i += 8)
 					{
 						groups.Add(Join(parts.Skip(i).Take(8).ToArray()));

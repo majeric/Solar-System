@@ -161,9 +161,9 @@ public class SolarSystemWindow : EditorWindow
 
 		float toolbarHeight = 21f;
 		float panelWidth = Mathf.Min(PanelWidth, position.width * 0.45f);
-		Rect toolbarRect = new Rect(0, 0, position.width, toolbarHeight);
-		Rect mapRect = new Rect(0, toolbarHeight, position.width - panelWidth, position.height - toolbarHeight);
-		Rect panelRect = new Rect(position.width - panelWidth, toolbarHeight, panelWidth, position.height - toolbarHeight);
+		Rect toolbarRect = new(0, 0, position.width, toolbarHeight);
+		Rect mapRect = new(0, toolbarHeight, position.width - panelWidth, position.height - toolbarHeight);
+		Rect panelRect = new(position.width - panelWidth, toolbarHeight, panelWidth, position.height - toolbarHeight);
 		_mapSize = mapRect.size;
 
 		if (!_framed && _bodies.Count > 0 && _mapSize.x > 10)
@@ -187,7 +187,7 @@ public class SolarSystemWindow : EditorWindow
 	/// from), or the live simulation state while playing
 	private void Gather()
 	{
-		List<Body> list = new List<Body>();
+		List<Body> list = new();
 		if (Application.isPlaying)
 		{
 			CelestialBody[] live = GameWorld.Current?.Bodies;
@@ -335,8 +335,8 @@ public class SolarSystemWindow : EditorWindow
 	private void FindPlane()
 	{
 		double totalMass = 0;
-		Vector3d centre = new Vector3d();
-		Vector3d drift = new Vector3d();
+		Vector3d centre = new();
+		Vector3d drift = new();
 		foreach (Body b in _bodies)
 		{
 			totalMass += b.mass;
@@ -351,7 +351,7 @@ public class SolarSystemWindow : EditorWindow
 		centre /= totalMass;
 		drift /= totalMass;
 
-		Vector3d momentum = new Vector3d();
+		Vector3d momentum = new();
 		foreach (Body b in _bodies)
 		{
 			momentum += Cross(b.position - centre, b.velocity - drift) * b.mass;
@@ -552,7 +552,7 @@ public class SolarSystemWindow : EditorWindow
 
 				for (int i = 0; i < n; i++)
 				{
-					Vector3d a = new Vector3d();
+					Vector3d a = new();
 					for (int j = 0; j < n; j++)
 					{
 						if (i == j)
@@ -710,7 +710,7 @@ public class SolarSystemWindow : EditorWindow
 
 	private void Shift(int oldFrame, int newFrame)
 	{
-		Vector3d offset = new Vector3d();
+		Vector3d offset = new();
 		if (oldFrame >= 0)
 		{
 			offset += _bodies[oldFrame].position;
@@ -1269,7 +1269,7 @@ public class SolarSystemWindow : EditorWindow
 	/// neighbour's orbit) and from the prediction (close passes and collisions with bodies other than its own family)
 	private List<string> Warnings(int i)
 	{
-		List<string> list = new List<string>();
+		List<string> list = new();
 		Body b = _bodies[i];
 		if (b.primary < 0)
 		{
@@ -1478,7 +1478,7 @@ public class SolarSystemWindow : EditorWindow
 			return;
 		}
 
-		List<CelestialBody> family = new List<CelestialBody>();
+		List<CelestialBody> family = new();
 		for (int j = 0; j < _bodies.Count; j++)
 		{
 			if (IsAncestor(i, j) && _bodies[j].component)

@@ -28,7 +28,7 @@ namespace World
 		/// The frames over frameMs (the slowest maxFrames of them), each with its samples of sampleMs or more
 		public static string Report(string name, float frameMs = 50, float sampleMs = 4, int maxFrames = 15)
 		{
-			List<(int frame, float ms)> slow = new List<(int frame, float ms)>();
+			List<(int frame, float ms)> slow = new();
 			for (int f = ProfilerDriver.firstFrameIndex; f >= 0 && f <= ProfilerDriver.lastFrameIndex; f++)
 			{
 				using (HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName,
@@ -47,7 +47,7 @@ namespace World
 				slow.RemoveRange(maxFrames, slow.Count - maxFrames);
 			}
 			slow.Sort((a, b) => a.frame.CompareTo(b.frame));
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			foreach ((int frame, float ms) in slow)
 			{
 				using (HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(frame, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName,
@@ -66,7 +66,7 @@ namespace World
 
 		private static void Walk(HierarchyFrameDataView view, int item, int depth, float sampleMs, StringBuilder text)
 		{
-			List<int> children = new List<int>();
+			List<int> children = new();
 			view.GetItemChildren(item, children);
 			foreach (int child in children)
 			{

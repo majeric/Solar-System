@@ -44,7 +44,7 @@ public class LookRun : MonoBehaviour
 	private static LookRun Make(string label)
 	{
 		Done = false;
-		GameObject go = new GameObject("Look Run");
+		GameObject go = new("Look Run");
 		DontDestroyOnLoad(go);
 		LookRun run = go.AddComponent<LookRun>();
 		run._label = label;
@@ -62,7 +62,7 @@ public class LookRun : MonoBehaviour
 	public static string SunTo(float height)
 	{
 		Done = false;
-		GameObject go = new GameObject("Look Sun");
+		GameObject go = new("Look Sun");
 		LookRun run = go.AddComponent<LookRun>();
 		run._label = "sun";
 		run._sunOnly = true;
@@ -175,7 +175,7 @@ public class LookRun : MonoBehaviour
 		Vector3 up = street.normalized;
 		Vector3 along = Vector3.ProjectOnPlane(ahead - street, up).normalized;
 		Vector3 side = Vector3.Cross(up, along);
-		StringBuilder sb = new StringBuilder("spot\tframe_ms\tmain_ms\trender_ms\tgpu_ms\tdraws\tsetpass\tbatches\ttris\tlights_town\tlights_all\n");
+		StringBuilder sb = new("spot\tframe_ms\tmain_ms\trender_ms\tgpu_ms\tdraws\tsetpass\tbatches\ttris\tlights_town\tlights_all\n");
 
 		// The town from the air, 200 m up, 260 m out, looking at its middle
 		yield return Shoot(label, "air", street + up * 200 - along * 260, street + along * 40, sb);

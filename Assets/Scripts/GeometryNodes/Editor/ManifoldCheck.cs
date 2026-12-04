@@ -32,14 +32,14 @@ namespace GeometryNodes.Editor
 		/// One mesh, or several taken as one (a graph's output split by material)
 		public static Result Check(IEnumerable<Mesh> meshes)
 		{
-			List<Vector3> positions = new List<Vector3>();
-			List<int> triangles = new List<int>();
+			List<Vector3> positions = new();
+			List<int> triangles = new();
 			int stray = 0;
 			foreach (Mesh mesh in meshes)
 			{
 				Vector3[] vertices = mesh.vertices;
 				int[] tris = mesh.triangles;
-				HashSet<int> used = new HashSet<int>(tris);
+				HashSet<int> used = new(tris);
 				stray += vertices.Length - used.Count;
 				int offset = positions.Count;
 				positions.AddRange(vertices);
@@ -56,7 +56,7 @@ namespace GeometryNodes.Editor
 		/// placement name) whatever skip says, such as plants
 		public static Result Check(GeometryOutput output, System.Func<string, bool> skip = null)
 		{
-			Result sum = new Result();
+			Result sum = new();
 			foreach ((string _, Mesh[] meshes) in Pieces(output, skip))
 			{
 				Result r = Check(meshes);
@@ -87,7 +87,7 @@ namespace GeometryNodes.Editor
 			}
 
 			// A copy is its entries (one a material) under one placement and number; copies made of the same meshes are one shape
-			HashSet<string> seen = new HashSet<string>();
+			HashSet<string> seen = new();
 			foreach (IGrouping<(string, int), GeometryOutput.Instance> copy in output.Instances.Where(i => i.Mesh != null && !skip(i.Placement ?? i.Mesh.name))
 				.GroupBy(i => (i.Placement ?? i.Mesh.name, i.Copy)))
 			{
@@ -101,10 +101,10 @@ namespace GeometryNodes.Editor
 
 		private static Result Check(List<Vector3> positions, List<int> triangles, int stray)
 		{
-			Result result = new Result { Triangles = triangles.Count / 3, Stray = stray };
-			Dictionary<(long, long, long), int> keys = new Dictionary<(long, long, long), int>();
+			Result result = new() { Triangles = triangles.Count / 3, Stray = stray };
+			Dictionary<(long, long, long), int> keys = new();
 			int[] welded = new int[positions.Count];
-			List<Vector3> points = new List<Vector3>();
+			List<Vector3> points = new();
 			for (int i = 0; i < positions.Count; i++)
 			{
 				Vector3 p = positions[i];
@@ -120,7 +120,7 @@ namespace GeometryNodes.Editor
 			}
 
 			// Each edge's faces, and which way each runs it
-			Dictionary<(int, int), (int Count, int Forward)> edges = new Dictionary<(int, int), (int, int)>();
+			Dictionary<(int, int), (int Count, int Forward)> edges = new();
 			int[] parent = Enumerable.Range(0, points.Count).ToArray();
 			int Root(int v)
 			{
@@ -173,7 +173,7 @@ namespace GeometryNodes.Editor
 			// Each shell's volume, negative if it's turned inside out: summed in doubles from one of its own corners, so a small shell far from
 			// the origin doesn't come out negative from rounding. A shell whose volume is under a millionth of the cube of its bounds'
 			// diagonal is flat (a plate, a strip) and has no inside to turn out
-			Dictionary<int, (Vector3 Origin, double Volume, Bounds Bounds)> shells = new Dictionary<int, (Vector3, double, Bounds)>();
+			Dictionary<int, (Vector3 Origin, double Volume, Bounds Bounds)> shells = new();
 			for (int t = 0; t < triangles.Count; t += 3)
 			{
 				int a = welded[triangles[t]], b = welded[triangles[t + 1]], c = welded[triangles[t + 2]];

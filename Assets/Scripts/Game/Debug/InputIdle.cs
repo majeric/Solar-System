@@ -16,15 +16,15 @@ public class InputIdle : MonoBehaviour
 	private static void Begin()
 	{
 		_lastInput = Time.realtimeSinceStartup;
-		GameObject watcher = new GameObject("Input Idle") { hideFlags = HideFlags.HideInHierarchy };
+		GameObject watcher = new("Input Idle") { hideFlags = HideFlags.HideInHierarchy };
 		DontDestroyOnLoad(watcher);
 		watcher.AddComponent<InputIdle>();
 	}
 
 	private void Update()
 	{
-		Vector3 mouse = Input.mousePosition;
-		if (Input.anyKey || mouse != _lastMouse || Input.mouseScrollDelta != Vector2.zero || Input.GetAxisRaw("Mouse X") != 0 || Input.GetAxisRaw("Mouse Y") != 0)
+		Vector3 mouse = GameInput.MousePosition;
+		if (GameInput.AnyKey || mouse != _lastMouse || GameInput.Wheel != 0 || GameInput.Look != Vector2.zero)
 		{
 			_lastInput = Time.realtimeSinceStartup;
 		}

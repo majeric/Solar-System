@@ -55,7 +55,7 @@ public class AlienShading : CelestialBodyShading
 
 	private void SetRandomColours()
 	{
-		PRNG random = new PRNG(seed);
+		PRNG random = new(seed);
 		randomizedCols.shoreCol = ColourHelper.Random(random, 0.3f, 0.7f, 0.4f, 0.8f);
 		randomizedCols.flatColA1 = ColourHelper.RandomSimilar(random, randomizedCols.shoreCol);
 		randomizedCols.flatColB1 = ColourHelper.RandomSimilar(random, randomizedCols.flatColA1);
@@ -69,7 +69,7 @@ public class AlienShading : CelestialBodyShading
 
 	protected override void SetShadingDataComputeProperties()
 	{
-		PRNG random = new PRNG(seed);
+		PRNG random = new(seed);
 		detailNoise.SetComputeValues(shadingDataCompute, random, "_detail");
 		detailWarpNoise.SetComputeValues(shadingDataCompute, random, "_detailWarp");
 		largeNoise.SetComputeValues(shadingDataCompute, random, "_large");

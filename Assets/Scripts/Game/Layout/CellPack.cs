@@ -133,7 +133,7 @@ namespace Layout
 		/// A ford's causeway: how far it lies under the tile's level (m, TileKit.FordDepth); nought on every other tile
 		public float depth;
 
-		public CellTile CopyFor(bool owner) => new CellTile { kind = kind, at = at, forward = forward, level = level, clear = clear, own = owner, arms = arms, depth = depth };
+		public CellTile CopyFor(bool owner) => new() { kind = kind, at = at, forward = forward, level = level, clear = clear, own = owner, arms = arms, depth = depth };
 	}
 
 	/// A stretch taken out of a lane by the tiles, m along it from its first node as Junctions works them: the lane stops
@@ -196,14 +196,14 @@ namespace Layout
 		public bool station;
 
 		/// Its settlement's outline near it, as pairs of points, for fading the terraces at the edge
-		public List<Vector2> outline = new List<Vector2>();
+		public List<Vector2> outline = new();
 
-		public List<CellPiece> pieces = new List<CellPiece>();
-		public List<CellSpot> spots = new List<CellSpot>();
-		public List<CellSpecial> specials = new List<CellSpecial>();
-		public List<CellPath> paths = new List<CellPath>();
-		public List<CellPlot> plots = new List<CellPlot>();
-		public List<CellBench> benches = new List<CellBench>();
+		public List<CellPiece> pieces = new();
+		public List<CellSpot> spots = new();
+		public List<CellSpecial> specials = new();
+		public List<CellPath> paths = new();
+		public List<CellPlot> plots = new();
+		public List<CellBench> benches = new();
 
 		/// The lanes' width (m), for the builder to keep the borders off the path
 		public float laneWidth;
@@ -215,7 +215,7 @@ namespace Layout
 		public EdgeSide[] sides;
 
 		/// Trees and signposts where lanes meet, that this cell owns
-		public List<CellFeature> features = new List<CellFeature>();
+		public List<CellFeature> features = new();
 
 		/// Where each edge's lane path starts and ends (m from its first corner, m back from its next; Junctions): short of
 		/// a corner where lanes meet, past it where a lane ends. Null in plans made before junctions
@@ -229,22 +229,22 @@ namespace Layout
 		public Vector2 NodeAt(int k) => nodes != null ? nodes[k] : corners[k];
 
 		/// The patches where lanes or town ways meet, at the nodes this cell owns
-		public List<CellJunction> junctions = new List<CellJunction>();
+		public List<CellJunction> junctions = new();
 
 		/// Where this cell's lanes cross rivers and railways
-		public List<CellCrossing> crossings = new List<CellCrossing>();
+		public List<CellCrossing> crossings = new();
 
 		/// The railway portals reaching this cell
-		public List<CellPortal> portals = new List<CellPortal>();
+		public List<CellPortal> portals = new();
 
 		/// The turnouts standing in this cell
-		public List<CellTurnout> turnouts = new List<CellTurnout>();
+		public List<CellTurnout> turnouts = new();
 
 		/// The join tiles reaching this cell
-		public List<CellTile> tiles = new List<CellTile>();
+		public List<CellTile> tiles = new();
 
 		/// What the tiles take out of the lanes this cell lays
-		public List<CellWayGap> wayGaps = new List<CellWayGap>();
+		public List<CellWayGap> wayGaps = new();
 
 		/// A farmed cell's parcels, borders and yards: worked out as the game reads the cell, so not in the file
 		public FarmPlan farm;
@@ -259,14 +259,14 @@ namespace Layout
 		/// alone, the same as the whole world's edits give
 		public float EditedHeight(Vector2 local, float ground, GroundEditSettings settings)
 		{
-			List<LineEdit> lines = new List<LineEdit>();
+			List<LineEdit> lines = new();
 			foreach (CellPiece piece in pieces)
 			{
 				if (piece.editHeight == null)
 				{
 					continue;
 				}
-				LineEdit line = new LineEdit
+				LineEdit line = new()
 				{
 					railway = WorldCorridors.IsRailway(piece.kind), points = new Vector3[piece.points.Length], half = piece.editHalf, sides = piece.editSides, height = piece.editHeight, ceiling = piece.editCeiling,
 					right = piece.editUnder, left = piece.editOver,
@@ -277,7 +277,7 @@ namespace Layout
 				}
 				lines.Add(line);
 			}
-			List<PadEdit> pads = new List<PadEdit>();
+			List<PadEdit> pads = new();
 			foreach (CellSpot spot in spots)
 			{
 				if (!float.IsNaN(spot.level))
@@ -553,7 +553,7 @@ namespace Layout
 		public static CellPlan Read(BinaryReader reader, int version = CellPack.Version)
 		{
 			bool twoSided = version >= CellPack.TwoSidedFrom;
-			CellPlan plan = new CellPlan { cell = reader.ReadInt32(), seed = ReadVector(reader) };
+			CellPlan plan = new() { cell = reader.ReadInt32(), seed = ReadVector(reader) };
 			int corners = reader.ReadByte();
 			plan.corners = new Vector2[corners];
 			plan.neighbours = new int[corners];
@@ -583,7 +583,7 @@ namespace Layout
 			int pieces = reader.ReadInt32();
 			for (int p = 0; p < pieces; p++)
 			{
-				CellPiece piece = new CellPiece { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
+				CellPiece piece = new() { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
 				bool track = reader.ReadBoolean();
 				piece.firstPoint = reader.ReadInt32();
 				bool edit = reader.ReadBoolean();
@@ -645,7 +645,7 @@ namespace Layout
 			int paths = reader.ReadInt32();
 			for (int i = 0; i < paths; i++)
 			{
-				CellPath path = new CellPath
+				CellPath path = new()
 				{
 					kind = (PathKind)reader.ReadByte(), a = new Vector2(reader.ReadSingle(), reader.ReadSingle()), b = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
 					width = reader.ReadSingle(), trimA = reader.ReadSingle(), trimB = reader.ReadSingle(), vergeA = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
@@ -671,7 +671,7 @@ namespace Layout
 			int plots = reader.ReadInt32();
 			for (int i = 0; i < plots; i++)
 			{
-				CellPlot plot = new CellPlot { ring = reader.ReadInt32() };
+				CellPlot plot = new() { ring = reader.ReadInt32() };
 				plot.corners = new Vector2[reader.ReadInt32()];
 				for (int k = 0; k < plot.corners.Length; k++)
 				{
@@ -682,7 +682,7 @@ namespace Layout
 			int benches = reader.ReadInt32();
 			for (int i = 0; i < benches; i++)
 			{
-				CellBench bench = new CellBench { level = reader.ReadSingle() };
+				CellBench bench = new() { level = reader.ReadSingle() };
 				bench.corners = new Vector2[reader.ReadInt32()];
 				for (int k = 0; k < bench.corners.Length; k++)
 				{
@@ -713,7 +713,7 @@ namespace Layout
 			plan.sides = new EdgeSide[plan.corners.Length];
 			for (int k = 0; k < plan.corners.Length; k++)
 			{
-				EdgeSide side = new EdgeSide { kind = (EdgeKind)reader.ReadByte() };
+				EdgeSide side = new() { kind = (EdgeKind)reader.ReadByte() };
 				int runs = reader.ReadByte();
 				for (int r = 0; r < runs; r++)
 				{
@@ -742,7 +742,7 @@ namespace Layout
 			int junctions = reader.ReadInt32();
 			for (int i = 0; i < junctions; i++)
 			{
-				CellJunction junction = new CellJunction { paved = reader.ReadBoolean() };
+				CellJunction junction = new() { paved = reader.ReadBoolean() };
 				if (version >= CellPack.JunctionKindsFrom)
 				{
 					junction.kind = (PathKind)reader.ReadByte();
@@ -767,7 +767,7 @@ namespace Layout
 			int tiles = reader.ReadInt32();
 			for (int i = 0; i < tiles; i++)
 			{
-				CellTile tile = new CellTile { kind = reader.ReadByte(), at = ReadVector(reader), forward = ReadVector(reader), level = reader.ReadSingle(), clear = reader.ReadSingle(), own = reader.ReadBoolean() };
+				CellTile tile = new() { kind = reader.ReadByte(), at = ReadVector(reader), forward = ReadVector(reader), level = reader.ReadSingle(), clear = reader.ReadSingle(), own = reader.ReadBoolean() };
 				tile.arms = version >= CellPack.ArmsFrom ? reader.ReadInt32() : 0;
 				tile.depth = version >= CellPack.DepthFrom ? reader.ReadSingle() : 0;
 				plan.tiles.Add(tile);
@@ -791,7 +791,7 @@ namespace Layout
 			writer.Write(v.z);
 		}
 
-		private static Vector3 ReadVector(BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+		private static Vector3 ReadVector(BinaryReader reader) => new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 	}
 
 	/// Every cell's plan in one file: an index of where each cell's record starts, then the records. The streamer opens
@@ -825,8 +825,8 @@ namespace Layout
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)
 		{
-			using MemoryStream records = new MemoryStream();
-			using BinaryWriter recordWriter = new BinaryWriter(records);
+			using MemoryStream records = new();
+			using BinaryWriter recordWriter = new(records);
 			long[] offsets = new long[plans.Count];
 			for (int c = 0; c < plans.Count; c++)
 			{
@@ -835,7 +835,7 @@ namespace Layout
 			}
 			recordWriter.Flush();
 			using FileStream file = File.Create(path);
-			using BinaryWriter writer = new BinaryWriter(file);
+			using BinaryWriter writer = new(file);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(plans.Count);

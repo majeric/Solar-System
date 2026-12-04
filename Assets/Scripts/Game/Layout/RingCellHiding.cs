@@ -38,7 +38,7 @@ namespace Layout
 		{
 			this.grid = grid;
 			terrain = host.GroundMaterial;
-			Vector4 chart = new Vector4(grid.Space.Length, grid.Space.HalfWidth, grid.CellsAlong, grid.CellsAcross);
+			Vector4 chart = new(grid.Space.Length, grid.Space.HalfWidth, grid.CellsAlong, grid.CellsAcross);
 			terrain.SetVector(GridId, chart);
 			terrain.SetFloat(HidingId, 0);
 			paint = CornerTexture(host.colourGrid, "Ring Ground Paint");
@@ -134,7 +134,7 @@ namespace Layout
 					}
 				}
 			}
-			Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false, true)
+			Texture2D texture = new(width, height, TextureFormat.RGBA32, false, true)
 			{
 				name = label, filterMode = FilterMode.Bilinear, wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
 			};

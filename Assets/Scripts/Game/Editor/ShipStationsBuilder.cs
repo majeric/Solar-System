@@ -26,7 +26,7 @@ public static class ShipStationsBuilder
 
 	public static string Build()
 	{
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		if (!File.Exists(BackupPath))
 		{
 			AssetDatabase.CopyAsset(PrefabPath, BackupPath);
@@ -140,7 +140,7 @@ public static class ShipStationsBuilder
 		// The iris door, at the centre of its ring (the mean of the blade pivots)
 		Transform[] pivots = model.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("IrisPivot_")).OrderBy(t => int.Parse(t.name.Substring(t.name.LastIndexOf('_') + 1))).ToArray();
 		Transform tail = Find(model, "Tail_D");
-		GameObject doorObject = new GameObject("Iris Door");
+		GameObject doorObject = new("Iris Door");
 		doorObject.layer = layer;
 		doorObject.transform.SetParent(tail, false);
 		doorObject.transform.position = pivots.Aggregate(Vector3.zero, (a, p) => a + p.position) / pivots.Length;
@@ -160,7 +160,7 @@ public static class ShipStationsBuilder
 		{
 			Object.DestroyImmediate(oldLadder.gameObject);
 		}
-		GameObject ladderObject = new GameObject("Ladder");
+		GameObject ladderObject = new("Ladder");
 		ladderObject.layer = layer;
 		ladderObject.transform.SetParent(root.transform, false);
 		Ladder ladder = ladderObject.AddComponent<Ladder>();
@@ -245,7 +245,7 @@ public static class ShipStationsBuilder
 		foreach ((string name, Vector3 facing) in new[] { ("Panel_DoorInside", Vector3.forward), ("Panel_DoorPorch", Vector3.back) })
 		{
 			Transform point = Find(model, name);
-			GameObject panelObject = new GameObject("Door Panel");
+			GameObject panelObject = new("Door Panel");
 			panelObject.layer = layer;
 			panelObject.transform.SetParent(point, false);
 			panelObject.transform.SetPositionAndRotation(point.position, root.rotation * Quaternion.LookRotation(facing, Vector3.up));

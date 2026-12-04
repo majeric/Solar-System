@@ -171,7 +171,7 @@ namespace Layout
 			return found;
 		}
 
-		private static readonly Dictionary<(ISurface, int), (bool, Placed)> Known = new Dictionary<(ISurface, int), (bool, Placed)>();
+		private static readonly Dictionary<(ISurface, int), (bool, Placed)> Known = new();
 
 		private static bool Work(CellPlan plan, out Placed placed)
 		{
@@ -211,7 +211,7 @@ namespace Layout
 					float radius = round ? size.x / 2 + 0.5f : size.magnitude / 2 + 1;
 					// (the spots with room, best first: the boathouse and the falls' shelter at the river's edge, any other as near the
 					// place's middle as it fits; the first on dry ground taken, so the ground is read only as far as it must be)
-					List<(float cost, Vector2 at)> spots = new List<(float, Vector2)>();
+					List<(float cost, Vector2 at)> spots = new();
 					for (float x = -reach; x <= reach; x += Step)
 					{
 						for (float y = -reach; y <= reach; y += Step)
@@ -264,7 +264,7 @@ namespace Layout
 		private static void Setting(CellPlan plan, Placed hero)
 		{
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
-			Vector2 front = new Vector2(Mathf.Cos(hero.facing), Mathf.Sin(hero.facing)), side = new Vector2(-front.y, front.x);
+			Vector2 front = new(Mathf.Cos(hero.facing), Mathf.Sin(hero.facing)), side = new(-front.y, front.x);
 			float w = hero.size.x / 2, d = hero.size.y / 2;
 			List<CellSpot> own = plan.spots.FindAll(spot => spot.kind is ClaimKind.Landmark or ClaimKind.AncientSite && (spot.centre - hero.at).sqrMagnitude < 4 * 4 * 64);
 			plan.spots.RemoveAll(own.Contains);
@@ -316,11 +316,11 @@ namespace Layout
 			try
 			{
 				// (round the pad until one side has room)
-				Placed site = new Placed { kind = SpecialKind.Gantry, at = relic, facing = facing };
+				Placed site = new() { kind = SpecialKind.Gantry, at = relic, facing = facing };
 				for (int k = 0; k < 8; k++)
 				{
 					float angle = facing + Mathf.PI / 2 + k * Mathf.PI / 4;
-					Vector2 outward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+					Vector2 outward = new(Mathf.Cos(angle), Mathf.Sin(angle));
 					if (Building(plan, rules, site, HeroForm.Hut, relic + outward * reach, outward))
 					{
 						break;
@@ -376,12 +376,12 @@ namespace Layout
 		/// A hero's graph's inputs: a civic building's plot (its footprint as a rectangle round the origin, facing +z) and seed
 		public static Dictionary<string, object> Inputs(CellFeature feature)
 		{
-			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Seed"] = feature.seed + 1 };
+			Dictionary<string, object> inputs = new() { ["Seed"] = feature.seed + 1 };
 			HeroForm form = (HeroForm)feature.species;
 			if (form <= HeroForm.Sculpture)
 			{
 				float w = feature.size.x / 2, d = feature.size.z / 2;
-				CurveData plot = new CurveData();
+				CurveData plot = new();
 				plot.AddSpline(new[] { new Vector3(-w, 0, -d), new Vector3(w, 0, -d), new Vector3(w, 0, d), new Vector3(-w, 0, d) }, true);
 				inputs["Region"] = new Geometry { Curves = plot };
 			}
@@ -414,7 +414,7 @@ namespace Layout
 
 		private static int arcologyCell = -2;
 
-		private static readonly object ArcologyLock = new object();
+		private static readonly object ArcologyLock = new();
 
 		/// The capital's arcology's cell on the planet, -1 for none: worked out once from the cells' plans
 		public static int ArcologyCell
@@ -439,8 +439,8 @@ namespace Layout
 			{
 				return -1;
 			}
-			using CellPack.Reader reader = new CellPack.Reader(path, SphereSurface.Instance);
-			List<(int cell, Vector3 seed)> candidates = new List<(int, Vector3)>();
+			using CellPack.Reader reader = new(path, SphereSurface.Instance);
+			List<(int cell, Vector3 seed)> candidates = new();
 			Vector3 towers = Vector3.zero;
 			bool found = false;
 			for (int cell = 0; cell < reader.Count; cell++)
@@ -483,7 +483,7 @@ namespace Layout
 			plan.surface == SphereSurface.Instance && TownPlanner.KindOf(plan.surface, plan.settlement) == SettlementKind.Capital && ArcologyCell >= 0;
 
 		/// The arcology's graph inputs by where it stands in its cell (Inputs reads them)
-		private static readonly Dictionary<Vector2, Dictionary<string, object>> ArcologyInputs = new Dictionary<Vector2, Dictionary<string, object>>();
+		private static readonly Dictionary<Vector2, Dictionary<string, object>> ArcologyInputs = new();
 
 		/// Puts the arcology in its cell's plan, filling the cell: true if this is its cell (nothing else of the city's is built there)
 		public static bool Arcology(CellPlan plan)
@@ -499,7 +499,7 @@ namespace Layout
 			{
 				reach = Mathf.Max(reach, (corner - at).magnitude);
 			}
-			CellFeature feature = new CellFeature
+			CellFeature feature = new()
 			{
 				kind = CellFeatureKind.Hero, at = at, facing = facing, species = (byte)HeroForm.Arcology, size = new Vector3(2 * reach, 0, 2 * reach),
 				seed = (byte)(plan.cell % 7), warmth = (float)SpecialKind.Downtown, scale = 1,
@@ -520,17 +520,17 @@ namespace Layout
 			Vector3 middle = plan.ToWorld(at), up = plan.surface.Up(middle);
 			Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(at + new Vector2(Mathf.Cos(facing), Mathf.Sin(facing))) - middle, up);
 			Quaternion back = Quaternion.Inverse(Quaternion.LookRotation(forward, up));
-			List<Vector2> corners = new List<Vector2>();
+			List<Vector2> corners = new();
 			foreach (Vector2 corner in plan.corners)
 			{
 				Vector3 local = back * (plan.ToWorld(corner) - middle);
 				corners.Add(new Vector2(local.x, local.z));
 			}
 			Heliopause.GeometryNodes.ArcologyShape.Plan laid = Heliopause.GeometryNodes.ArcologyShape.Lay(corners, plan.cell);
-			CurveData outline = new CurveData(), podium = new CurveData();
+			CurveData outline = new(), podium = new();
 			outline.AddSpline(laid.outline, true);
 			podium.AddSpline(laid.podium, true);
-			PointCloud towers = new PointCloud();
+			PointCloud towers = new();
 			float[] radii = new float[laid.towers.Count];
 			for (int i = 0; i < laid.towers.Count; i++)
 			{
@@ -549,7 +549,7 @@ namespace Layout
 		/// Open curves through each list of points, as a graph's geometry input
 		private static Geometry Splines(List<Vector3[]> curves)
 		{
-			CurveData data = new CurveData();
+			CurveData data = new();
 			foreach (Vector3[] curve in curves)
 			{
 				data.AddSpline(curve, false);
@@ -560,7 +560,7 @@ namespace Layout
 		/// Points, as a graph's geometry input
 		private static Geometry Cloud(List<Vector3> places)
 		{
-			PointCloud cloud = new PointCloud();
+			PointCloud cloud = new();
 			foreach (Vector3 place in places)
 			{
 				cloud.Add(place);
@@ -608,7 +608,7 @@ namespace Layout
 			{
 				for (float y = low.y; y <= high.y; y += 4)
 				{
-					Vector2 p = new Vector2(x, y);
+					Vector2 p = new(x, y);
 					if (!WorldStreets.Inside(corners, p))
 					{
 						continue;
@@ -658,7 +658,7 @@ namespace Layout
 			{
 				if (ground == null)
 				{
-					MeshData flat = new MeshData();
+					MeshData flat = new();
 					int a = flat.AddPoint(new Vector3(-60, 0, -60)), b = flat.AddPoint(new Vector3(60, 0, -60)), c = flat.AddPoint(new Vector3(60, 0, 60)), d = flat.AddPoint(new Vector3(-60, 0, 60));
 					flat.AddFace(a, d, c, b);
 					ground = GraphContext.With(null, Heliopause.GeometryNodes.FoundationNode.GroundContext, new Geometry { Mesh = flat });
@@ -673,7 +673,7 @@ namespace Layout
 		/// footprint and banked back to the ground past it
 		public static List<PadEdit> Pads(CellPack.Reader reader, ISurface surface, string bodyName)
 		{
-			List<PadEdit> pads = new List<PadEdit>();
+			List<PadEdit> pads = new();
 			string path = GameAssets.Data($"Assets/Generated/Layout/{bodyName} Special Places.bytes");
 			if (!System.IO.File.Exists(path))
 			{
@@ -716,7 +716,7 @@ namespace Layout
 			float[,] room = new float[n, n];
 			// (the streets drawn straight onto the grid, and the rules asked of everything else with them set aside: a town has hundreds)
 			// (and the place's own claim, which keeps the woods off it and not its own building)
-			List<CellPath> paths = new List<CellPath>(plan.paths);
+			List<CellPath> paths = new(plan.paths);
 			plan.paths.Clear();
 			List<CellSpot> own = plan.spots.FindAll(spot => spot.kind == ClaimKind.Landmark && (spot.centre - middle).sqrMagnitude < 4);
 			plan.spots.RemoveAll(own.Contains);

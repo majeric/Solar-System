@@ -29,7 +29,7 @@ namespace Visualization.MeshGeneration
 			for (int i = 0; i < numIncrements; i++)
 			{
 				float currAngle = angleIncrement * i * Mathf.Deg2Rad;
-				Vector3 dir = new Vector3(Mathf.Sin(currAngle), 0, Mathf.Cos(currAngle));
+				Vector3 dir = new(Mathf.Sin(currAngle), 0, Mathf.Cos(currAngle));
 				Vector3 pos = dir * outerRadius;
 				Vector3 posInner = dir * innerRadius;
 				// If angle < 0 then reverse verts so that triangles still wind the right way

@@ -29,7 +29,7 @@ namespace Heliopause.GeometryNodes
 			modules = Mathf.Clamp(modules, 1, 6);
 			length = Mathf.Clamp(length, 4, 12);
 			radius = Mathf.Clamp(radius, 1.4f, 2.6f);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			float circum = radius / Mathf.Cos(15 * Mathf.Deg2Rad);
 			float yC = 2.0f + radius;
 			float pitch = length + 1.4f + 2.4f;
@@ -97,7 +97,7 @@ namespace Heliopause.GeometryNodes
 				for (int j = 0; j < 12; j++)
 				{
 					float a0 = Mathf.Deg2Rad * (-15 + 30 * j), a1 = Mathf.Deg2Rad * (-15 + 30 * (j + 1));
-					Vector3 A(float x, float sc, float a) => new Vector3(cx + x, yC + rc * sc * Mathf.Sin(a), rc * sc * Mathf.Cos(a));
+					Vector3 A(float x, float sc, float a) => new(cx + x, yC + rc * sc * Mathf.Sin(a), rc * sc * Mathf.Cos(a));
 					Color c = IndustryPiece.White;
 					if (body && (j == 2 || j == 3))
 					{
@@ -149,7 +149,7 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			IndustryPiece p = new IndustryPiece(ctx.Int("Seed"));
+			IndustryPiece p = new(ctx.Int("Seed"));
 			BuildInto(p, ctx.Float("Height"));
 			ctx.Set("Mesh", p.Finish());
 		}
@@ -216,7 +216,7 @@ namespace Heliopause.GeometryNodes
 		{
 			width = Mathf.Clamp(width, 18, 60);
 			depth = Mathf.Clamp(depth, 16, 50);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			float bx0 = -width / 2 + 1, bx1 = width / 2 - 1;
 			float bz0 = -depth / 2 + 1, bz1 = bz0 + 8.5f;
 			const float eaves = 4.4f;

@@ -63,7 +63,7 @@ namespace Heliopause.GeometryNodes
 			{
 				float turn = side * 90;
 				Quaternion q = Quaternion.Euler(0, turn, 0);
-				Vector3 c = new Vector3(cx, y, cz);
+				Vector3 c = new(cx, y, cz);
 				float length = 2 * (half[side] - round);
 				if (length > 0.01f)
 				{

@@ -99,7 +99,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			_unitHeight = Make(PartsFolder, "Unit Height", UnitHeightGraph);
 			_hull = Make(PartsFolder, "Boat Hull", BoatHull);
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Terraced Planter Seat"] = Make(PropsFolder, "Terraced Planter Seat", TerracedPlanterSeat),
 				["Garden Retaining Wall"] = Make(PropsFolder, "Garden Retaining Wall", GardenRetainingWall),
@@ -767,7 +767,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef made = build(inner);
 			inner.Output(made, Out(made));
 			int inputId = inner.Input.Data.id;
-			List<string> used = new List<string>();
+			List<string> used = new();
 			foreach (LinkData l in inner.Graph.links)
 			{
 				if (l.fromNode == inputId && !used.Contains(l.fromPort))
@@ -839,7 +839,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
@@ -967,7 +967,7 @@ namespace Heliopause.GeometryNodes.Editor
 				graphs = CreateAll();
 			}
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
@@ -977,7 +977,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject MakeObject(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -988,12 +988,12 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(40, 200, 0);
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
 				const float g = 600;
 				ground.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
-				Color grass = new Color(0.46f, 0.58f, 0.32f);
+				Color grass = new(0.46f, 0.58f, 0.32f);
 				ground.colors = new[] { grass, grass, grass, grass };
 				ground.triangles = new[] { 0, 1, 2, 0, 2, 3 };
 				GameObject plane = MakeObject("Ground");
@@ -1007,11 +1007,11 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 30;
 				cam.farClipPlane = 1000;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				const int across = 6;
 				int rows = (names.Length + across - 1) / across;
-				Texture2D sheet = new Texture2D(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
+				Texture2D sheet = new(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
 				Color[] blank = Enumerable.Repeat(cam.backgroundColor, sheet.width * sheet.height).ToArray();
 				sheet.SetPixels(blank);
 
@@ -1022,7 +1022,7 @@ namespace Heliopause.GeometryNodes.Editor
 					row.transform.position = Far;
 					float height = ShownHeight.TryGetValue(name, out float h) ? h : 1;
 					bool boat = name.EndsWith("boat");
-					List<GameObject> holders = new List<GameObject>();
+					List<GameObject> holders = new();
 					float width = 0f;
 					for (int seed = 1; seed <= seeds; seed++)
 					{

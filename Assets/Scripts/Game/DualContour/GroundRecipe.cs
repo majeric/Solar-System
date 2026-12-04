@@ -181,9 +181,9 @@ namespace DualContour
 		/// The tiles whose paving is drawn in the ground, and the ways' ends no such tile has met yet (where it ends, half
 		/// its width, its look): a way and the tile it ends at are often two cells', read at different times, so whichever
 		/// comes second finds the other here (GroundShapes.Paved)
-		public readonly List<Layout.CellTile> PavedTiles = new List<Layout.CellTile>();
+		public readonly List<Layout.CellTile> PavedTiles = new();
 
-		public readonly List<(Vector3 end, float half, int look)> WayEnds = new List<(Vector3 end, float half, int look)>();
+		public readonly List<(Vector3 end, float half, int look)> WayEnds = new();
 
 		/// The held ground past a building's walls (m)
 		public const float Apron = 1.5f;
@@ -207,30 +207,30 @@ namespace DualContour
 		/// Held by whoever adds shapes while the world runs (a round's work) and by anyone asking the ground from another
 		/// thread meanwhile (the woods' seating), so the lists are never read half changed. A round's own threads ask
 		/// freely: nothing is added while they fill
-		public readonly object Gate = new object();
+		public readonly object Gate = new();
 
-		private readonly List<ChannelReach> channels = new List<ChannelReach>();
-		private readonly List<BuildingPlot> plots = new List<BuildingPlot>();
-		private readonly Dictionary<Vector3Int, List<int>> channelsByBox = new Dictionary<Vector3Int, List<int>>();
-		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly List<ChannelReach> channels = new();
+		private readonly List<BuildingPlot> plots = new();
+		private readonly Dictionary<Vector3Int, List<int>> channelsByBox = new();
+		private readonly Dictionary<Vector3Int, List<int>> plotsByBox = new();
 
 		// Farmed cells' fields, which shape nothing: the ground's vertices carry each field's crop for its look
-		private readonly List<(Layout.CellPlan plan, Layout.FarmPlan farm)> fields = new List<(Layout.CellPlan, Layout.FarmPlan)>();
-		private readonly Dictionary<Vector3Int, List<int>> fieldsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly List<(Layout.CellPlan plan, Layout.FarmPlan farm)> fields = new();
+		private readonly Dictionary<Vector3Int, List<int>> fieldsByBox = new();
 
 		public int FieldCount => fields.Count;
-		private readonly List<RailReach> rails = new List<RailReach>();
-		private readonly Dictionary<Vector3Int, List<int>> railsByBox = new Dictionary<Vector3Int, List<int>>();
-		private readonly List<WayReach> ways = new List<WayReach>();
-		private readonly Dictionary<Vector3Int, List<int>> waysByBox = new Dictionary<Vector3Int, List<int>>();
-		private readonly HashSet<(Vector3Int, int)> waysSeen = new HashSet<(Vector3Int, int)>();
-		private readonly List<PadEdit> portals = new List<PadEdit>();
-		private readonly List<FaceCut> faceCuts = new List<FaceCut>();
-		private readonly Dictionary<Vector3Int, List<int>> faceCutsByBox = new Dictionary<Vector3Int, List<int>>();
-		private readonly HashSet<Vector3Int> faceCutsSeen = new HashSet<Vector3Int>();
+		private readonly List<RailReach> rails = new();
+		private readonly Dictionary<Vector3Int, List<int>> railsByBox = new();
+		private readonly List<WayReach> ways = new();
+		private readonly Dictionary<Vector3Int, List<int>> waysByBox = new();
+		private readonly HashSet<(Vector3Int, int)> waysSeen = new();
+		private readonly List<PadEdit> portals = new();
+		private readonly List<FaceCut> faceCuts = new();
+		private readonly Dictionary<Vector3Int, List<int>> faceCutsByBox = new();
+		private readonly HashSet<Vector3Int> faceCutsSeen = new();
 
 		public int FaceCutCount => faceCuts.Count;
-		private readonly Dictionary<Vector3Int, List<int>> portalsByBox = new Dictionary<Vector3Int, List<int>>();
+		private readonly Dictionary<Vector3Int, List<int>> portalsByBox = new();
 
 		/// The height grid's triangles under a lake, by their three corners in order, and the lake's surface there (m)
 		private Dictionary<(int, int, int), float> lakeFacets;
@@ -252,8 +252,8 @@ namespace DualContour
 		/// What one thread keeps between samples: the facets it has met in this chunk, and the last
 		public class Scratch
 		{
-			public readonly Dictionary<int, Facet> facets = new Dictionary<int, Facet>();
-			public readonly List<Facet> met = new List<Facet>();
+			public readonly Dictionary<int, Facet> facets = new();
+			public readonly List<Facet> met = new();
 			public Facet last;
 			public bool any;
 
@@ -272,7 +272,7 @@ namespace DualContour
 
 			/// The box's channels that reach the row of samples being worked through (Fill), or all the box's
 			public List<int> rowChannels;
-			public readonly List<int> row = new List<int>();
+			public readonly List<int> row = new();
 		}
 
 		public GroundRecipe(WorldHeights heights, GroundFrame frame, float boxSize)
@@ -485,7 +485,7 @@ namespace DualContour
 				{
 					for (int x = low.x; x <= high.x; x++)
 					{
-						Vector3Int box = new Vector3Int(x, y, z);
+						Vector3Int box = new(x, y, z);
 						if (!byBox.TryGetValue(box, out List<int> list))
 						{
 							byBox[box] = list = new List<int>();
@@ -611,7 +611,7 @@ namespace DualContour
 			nx /= size;
 			ny /= size;
 			nz /= size;
-			Facet facet = new Facet
+			Facet facet = new()
 			{
 				triangle = triangle,
 				nx = nx,

@@ -29,7 +29,7 @@ public class SpotsTexture : TextureGenerator
 	protected override void Run()
 	{
 		const float dstScale = 0.001f;
-		List<Vector4> spots = new List<Vector4>();
+		List<Vector4> spots = new();
 		Random.InitState(seed);
 
 		int layerIndex = 0;
@@ -55,7 +55,7 @@ public class SpotsTexture : TextureGenerator
 					Vector2 cellCorner = new Vector2(x, y) * cellSize;
 					Vector2 pos = cellCorner + randomOffset;
 
-					Vector4 spot = new Vector4(pos.x, pos.y, currentRadius, alpha);
+					Vector4 spot = new(pos.x, pos.y, currentRadius, alpha);
 					spots.Add(spot);
 
 					// mirror
@@ -100,7 +100,7 @@ public class SpotsTexture : TextureGenerator
 
 			if (blur && blurCompute)
 			{
-				RenderTexture unblurredTexture = new RenderTexture(renderTexture);
+				RenderTexture unblurredTexture = new(renderTexture);
 				Graphics.CopyTexture(renderTexture, unblurredTexture);
 				blurCompute.SetTexture(0, SourceTexId, unblurredTexture);
 				blurCompute.SetTexture(0, ResultId, renderTexture);

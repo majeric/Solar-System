@@ -115,7 +115,7 @@ namespace Layout
 				Vector3 at = rail[i] - origin;
 				rings[i] = new[] { at - side * DeckHalf + up * DeckOver, at + side * DeckHalf + up * DeckOver, at + side * DeckHalf - up * DeckUnder, at - side * DeckHalf - up * DeckUnder };
 			}
-			Shape shape = new Shape();
+			Shape shape = new();
 			for (int i = 0; i + 1 < count; i++)
 			{
 				shape.Box(rings[i], rings[i + 1], stone, i == 0, i + 2 == count);
@@ -138,9 +138,9 @@ namespace Layout
 		/// A flat-shaded, vertex-coloured mesh put together from boxes
 		private sealed class Shape
 		{
-			private readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>();
-			private readonly List<Color32> colours = new List<Color32>();
-			private readonly List<int> triangles = new List<int>();
+			private readonly List<Vector3> points = new(), normals = new();
+			private readonly List<Color32> colours = new();
+			private readonly List<int> triangles = new();
 
 			/// A box between two rings of four corners, each ring in order round it and the second's corners over the first's:
 			/// its four sides, and its ends where asked (left off where the next box carries on from it). Each face is turned
@@ -201,7 +201,7 @@ namespace Layout
 				{
 					return null;
 				}
-				Mesh mesh = new Mesh { name = name, indexFormat = points.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+				Mesh mesh = new() { name = name, indexFormat = points.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
 				mesh.SetVertices(points);
 				mesh.SetNormals(normals);
 				mesh.SetColors(colours);

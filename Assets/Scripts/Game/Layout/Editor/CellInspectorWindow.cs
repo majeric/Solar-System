@@ -94,7 +94,7 @@ namespace Layout
 			}
 			try
 			{
-				using CellPack.Reader reader = new CellPack.Reader(path, LayoutSurfaces.For(bodyName));
+				using CellPack.Reader reader = new(path, LayoutSurfaces.For(bodyName));
 				cell = Mathf.Clamp(wanted, 0, reader.Count - 1);
 				plan = reader.Read(cell);
 				size = reader.Size(cell);
@@ -203,7 +203,7 @@ namespace Layout
 				if (plan != null)
 				{
 					Vector2 at = heights.Grid.MapPosition(plan.seed);
-					Vector2 mark = new Vector2(rect.x + at.x * rect.width, rect.y + (1 - at.y) * rect.height);
+					Vector2 mark = new(rect.x + at.x * rect.width, rect.y + (1 - at.y) * rect.height);
 					EditorGUI.DrawRect(new Rect(mark.x - 4, mark.y - 1, 9, 3), Color.magenta);
 					EditorGUI.DrawRect(new Rect(mark.x - 1, mark.y - 4, 3, 9), Color.magenta);
 				}
@@ -360,7 +360,7 @@ namespace Layout
 
 		private void FindNext(System.Func<CellPlan, bool> wanted)
 		{
-			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(bodyName), LayoutSurfaces.For(bodyName));
+			using CellPack.Reader reader = new(CellPackBaker.PathFor(bodyName), LayoutSurfaces.For(bodyName));
 			for (int step = 1; step < reader.Count; step++)
 			{
 				int c = (cell + step) % reader.Count;
@@ -387,7 +387,7 @@ namespace Layout
 			string readout = "Point at the picture for what lies there; click outside the cell to go to the cell there";
 			if (rect.Contains(e.mousePosition))
 			{
-				Vector2 local = new Vector2(((e.mousePosition.x - rect.x) / rect.width - 0.5f) * metres, (0.5f - (e.mousePosition.y - rect.y) / rect.height) * metres);
+				Vector2 local = new(((e.mousePosition.x - rect.x) / rect.width - 0.5f) * metres, (0.5f - (e.mousePosition.y - rect.y) / rect.height) * metres);
 				readout = Under(local);
 				if (e.type == EventType.MouseDown && !WorldStreets.Inside(plan.corners, local))
 				{
@@ -413,7 +413,7 @@ namespace Layout
 		/// What lies at a point of the cell's frame, as a line
 		private string Under(Vector2 local)
 		{
-			StringBuilder text = new StringBuilder($"{local.x:F1} m east, {local.y:F1} m north");
+			StringBuilder text = new($"{local.x:F1} m east, {local.y:F1} m north");
 			if (!WorldStreets.Inside(plan.corners, local))
 			{
 				return text.Append(": outside this cell").ToString();
@@ -494,7 +494,7 @@ namespace Layout
 			{
 				return "No cell plans yet: write them from the World Layout window.";
 			}
-			using CellPack.Reader reader = new CellPack.Reader(path, LayoutSurfaces.For(body));
+			using CellPack.Reader reader = new(path, LayoutSurfaces.For(body));
 			if (number < 0 || number >= reader.Count)
 			{
 				return $"No cell {number}: 0 to {reader.Count - 1}";
@@ -504,12 +504,12 @@ namespace Layout
 
 		private static string Describe(CellPlan of, long bytes)
 		{
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			text.AppendLine($"Cell {of.cell}: {bytes} bytes in the pack, {of.corners.Length} corners, {WorldStreets.Area(of.corners) / 10000:F2} ha");
 			text.AppendLine($"Use {of.use}, cover {of.cover}, shore {of.shore}, climate {of.band} (wetness {of.wetness:F2}), usable {of.usable:P0}");
 			text.AppendLine($"Region {of.region}, settlement {(of.settlement >= 0 ? $"{of.settlement}, ring {of.ring}" : "none")}" +
 			                (of.station ? ", its railway station" : "") + (of.terraceStep > 0 ? $", terraced (step {of.terraceStep:F2} m)" : ""));
-			Dictionary<string, int> edges = new Dictionary<string, int>();
+			Dictionary<string, int> edges = new();
 			foreach (EdgeKind edge in of.edges)
 			{
 				edges[edge.ToString()] = edges.TryGetValue(edge.ToString(), out int n) ? n + 1 : 1;
@@ -548,7 +548,7 @@ namespace Layout
 			}
 			if (of.paths.Count > 0)
 			{
-				Dictionary<string, int> paths = new Dictionary<string, int>();
+				Dictionary<string, int> paths = new();
 				foreach (CellPath path in of.paths)
 				{
 					paths[path.kind.ToString()] = paths.TryGetValue(path.kind.ToString(), out int n) ? n + 1 : 1;

@@ -43,7 +43,7 @@ public class PlanetWorkshopEditor : Editor
 		DrawSelection(workshop);
 		EditorGUILayout.Space();
 
-		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new())
 		{
 			DrawDefaultInspector();
 			if (check.changed)
@@ -81,7 +81,7 @@ public class PlanetWorkshopEditor : Editor
 		AtmosphereSettings atmosphere = shading.atmosphereSettings;
 		EditorGUILayout.LabelField("Atmosphere", EditorStyles.boldLabel);
 		using (new EditorGUI.IndentLevelScope())
-		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new())
 		{
 			EditorGUILayout.LabelField("Scattering wavelengths (nm): shorter scatters more, so it tints the glow", EditorStyles.miniLabel);
 			float red = EditorGUILayout.Slider("Red", atmosphere.wavelengths.x, 380, 900);
@@ -112,7 +112,7 @@ public class PlanetWorkshopEditor : Editor
 			CloudSettings[] layers = shading.CloudLayers;
 			foreach (CloudSettings layer in layers)
 			{
-				using (EditorGUI.ChangeCheckScope layerCheck = new EditorGUI.ChangeCheckScope())
+				using (EditorGUI.ChangeCheckScope layerCheck = new())
 				{
 					float influence = EditorGUILayout.Slider($"Tints {layer.name}", layer.atmosphereInfluence, 0, 1);
 					if (layerCheck.changed)
@@ -140,7 +140,7 @@ public class PlanetWorkshopEditor : Editor
 		OceanSettings ocean = shading.oceanSettings;
 		EditorGUILayout.LabelField("Core", EditorStyles.boldLabel);
 		using (new EditorGUI.IndentLevelScope())
-		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new())
 		{
 			// The liquid's radius is set by the ocean level, between the core mesh and the body radius
 			float minRadius = shape.coreHeight;
@@ -182,7 +182,7 @@ public class PlanetWorkshopEditor : Editor
 		{
 			EditorGUILayout.LabelField($"{layer.name}  ({layer.shellRadius.x:0.00}–{layer.shellRadius.y:0.00} R)", EditorStyles.miniBoldLabel);
 			using (new EditorGUI.IndentLevelScope())
-			using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+			using (EditorGUI.ChangeCheckScope check = new())
 			{
 				float layerBase = EditorGUILayout.Slider("Base (R)", layer.shellRadius.x, 0.3f, 1.5f);
 				float thickness = EditorGUILayout.Slider("Thickness (R)", layer.shellRadius.y - layer.shellRadius.x, 0.005f, 0.5f);
@@ -216,7 +216,7 @@ public class PlanetWorkshopEditor : Editor
 		}
 
 		EditorGUILayout.LabelField("Render Layers", EditorStyles.boldLabel);
-		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new())
 		{
 			Undo.RecordObject(layers, "Render Layers");
 			bool gasGiant = shading is GasGiantShading;
@@ -370,7 +370,7 @@ public class PlanetWorkshopEditor : Editor
 		Handles.DrawDottedLine(centre + toSun * radius, markerPosition, 4);
 		Handles.Label(markerPosition, "  Sun");
 
-		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new())
 		{
 			// Gimbal rings sized to the planet, so they sit around it rather than hidden at its centre
 			float gimbalScale = radius * 1.25f / HandleUtility.GetHandleSize(centre);
@@ -430,7 +430,7 @@ public class PlanetWorkshopEditor : Editor
 		EditorGUILayout.LabelField("Body Settings", EditorStyles.boldLabel);
 		CelestialBodyShading shading = settings.shading;
 		GasGiantSettings gas = shading is GasGiantShading gasShading ? gasShading.gasSettings : null;
-		List<(string name, Object asset)> sections = new List<(string name, Object asset)>
+		List<(string name, Object asset)> sections = new()
 		{
 			("Terrain Shape", settings.shape),
 			("Shading", shading),
@@ -475,7 +475,7 @@ public class PlanetWorkshopEditor : Editor
 			}
 
 			using (new EditorGUI.IndentLevelScope())
-			using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+			using (EditorGUI.ChangeCheckScope check = new())
 			{
 				if (GUILayout.Button("Select Asset", EditorStyles.miniButton, GUILayout.Width(90)))
 				{
@@ -587,7 +587,7 @@ public class PlanetWorkshopEditor : Editor
 			camera.name = "Workshop Camera";
 			camera.tag = "MainCamera";
 
-			GameObject sun = new GameObject("Sun");
+			GameObject sun = new("Sun");
 			foreach (Light light in sourceSun.GetComponentsInChildren<Light>(true))
 			{
 				GameObject copy = Instantiate(light.gameObject, sun.transform);
@@ -597,7 +597,7 @@ public class PlanetWorkshopEditor : Editor
 			GameObject stars = Instantiate(sourceStars);
 			stars.name = sourceStars.name;
 
-			GameObject planetObject = new GameObject("Planet");
+			GameObject planetObject = new("Planet");
 			// A planet's layer, not the sun's: the sun's two lights leave their own layer out, so a planet standing on it
 			// is unlit and draws black
 			CelestialBody sourcePlanet = roots.SelectMany(r => r.GetComponentsInChildren<CelestialBody>(true)).First(b => b.bodyType != CelestialBody.BodyType.Sun);

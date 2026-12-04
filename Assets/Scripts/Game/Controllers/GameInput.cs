@@ -27,8 +27,8 @@ public static class GameInput
 	/// look speed in the game was tuned against it
 	private const float MouseScale = 0.1f;
 
-	private static readonly List<InputActionMap> Maps = new List<InputActionMap>();
-	private static readonly List<InputAction> RebindableActions = new List<InputAction>();
+	private static readonly List<InputActionMap> Maps = new();
+	private static readonly List<InputAction> RebindableActions = new();
 
 	// ------------------------------------------------------------------ on foot
 	public static readonly InputAction Forward = Key(OnFootGroup, "Walk forward", "<Keyboard>/w");
@@ -127,7 +127,7 @@ public static class GameInput
 	public static readonly InputAction WorkshopK = Fixed(WorkshopGroup, "K", "<Keyboard>/k");
 
 	private static bool _begun;
-	private static readonly Dictionary<InputAction, string> Names = new Dictionary<InputAction, string>();
+	private static readonly Dictionary<InputAction, string> Names = new();
 	private static string _thrustKeys;
 	private static InputActionRebindingExtensions.RebindingOperation _rebind;
 	private static int _rebindEndedFrame = -10;

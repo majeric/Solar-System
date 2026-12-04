@@ -19,6 +19,7 @@ public class GameOverlay : MonoBehaviour
 	private Label _action;
 	private float _promptUntil;
 	private string _lastPrompt;
+	private int _lastPromptKeys = -1;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -70,16 +71,19 @@ public class GameOverlay : MonoBehaviour
 			return;
 		}
 		// Prompts are often repeated every frame while the player stands at something: only the time is renewed
-		if (text == _lastPrompt)
+		if (text == _lastPrompt && _lastPromptKeys == GameInput.Version)
 		{
 			_promptUntil = Time.unscaledTime + PromptTime;
 			return;
 		}
 		_lastPrompt = text;
+		_lastPromptKeys = GameInput.Version;
 		var match = Regex.Match(text ?? "", @"^Press\s+(\S+)\s+to\s+(.+)$", RegexOptions.IgnoreCase);
 		if (match.Success)
 		{
-			_key.text = match.Groups[1].Value.ToUpperInvariant();
+			// Every prompt is written "Press F to ...": F stands for the interact key, whichever key the player has it on
+			string key = match.Groups[1].Value.ToUpperInvariant();
+			_key.text = key == "F" ? GameInput.KeyName(GameInput.Interact).ToUpperInvariant() : key;
 			var action = match.Groups[2].Value;
 			_action.text = char.ToUpperInvariant(action[0]) + action.Substring(1);
 			_key.style.display = DisplayStyle.Flex;

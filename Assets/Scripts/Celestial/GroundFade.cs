@@ -56,7 +56,7 @@ public static class GroundFade
 		/// For the texture (RGFloat), a texel a cell
 		public readonly float[] Times;
 
-		private HashSet<int> hidden = new HashSet<int>(), wanted = new HashSet<int>();
+		private HashSet<int> hidden = new(), wanted = new();
 
 		public Cells(int texels)
 		{

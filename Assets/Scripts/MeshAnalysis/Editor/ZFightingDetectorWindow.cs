@@ -33,7 +33,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		[SerializeField] private Source input = Source.Selection;
 		[SerializeField] private Mesh mesh;
 		[SerializeField] private GeometryGraph graph;
-		[SerializeField] private ZFightingSettings settings = new ZFightingSettings();
+		[SerializeField] private ZFightingSettings settings = new();
 		[SerializeField] private bool settingsOpen = true;
 
 		private MeshTriangleExtractor.Extraction extraction;
@@ -44,8 +44,8 @@ namespace Heliopause.MeshAnalysis.Editor
 		private string message;
 
 		private MultiColumnHeader header;
-		private readonly List<(ZFightingGroup Group, int Member)> rows = new List<(ZFightingGroup, int)>();
-		private readonly HashSet<ZFightingGroup> open = new HashSet<ZFightingGroup>();
+		private readonly List<(ZFightingGroup Group, int Member)> rows = new();
+		private readonly HashSet<ZFightingGroup> open = new();
 		private ZFightingGroup chosenGroup;
 		private Vector2 scroll;
 
@@ -104,7 +104,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		}
 
 		private static MultiColumnHeaderState.Column Column(string title, float width) =>
-			new MultiColumnHeaderState.Column { headerContent = new GUIContent(title), width = width, minWidth = 40, canSort = true, autoResize = false };
+			new() { headerContent = new GUIContent(title), width = width, minWidth = 40, canSort = true, autoResize = false };
 
 		private void Update()
 		{
@@ -343,7 +343,7 @@ namespace Heliopause.MeshAnalysis.Editor
 			Rect headerRect = GUILayoutUtility.GetRect(0, header.height, GUILayout.ExpandWidth(true));
 			header.OnGUI(headerRect, scroll.x);
 			Rect area = GUILayoutUtility.GetRect(0, 100000, 120, position.height * 0.6f, GUILayout.ExpandWidth(true));
-			Rect content = new Rect(0, 0, header.state.widthOfAllVisibleColumns, rows.Count * RowHeight);
+			Rect content = new(0, 0, header.state.widthOfAllVisibleColumns, rows.Count * RowHeight);
 			scroll = GUI.BeginScrollView(area, scroll, content);
 			int first = Mathf.Max(0, (int)(scroll.y / RowHeight));
 			int last = Mathf.Min(rows.Count, first + (int)(area.height / RowHeight) + 2);

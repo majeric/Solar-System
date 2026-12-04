@@ -95,7 +95,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A box of stone between two corners, walkable
 		private static GraphBuilder.NodeRef StoneBlock(GraphBuilder b, Vector3 from, Vector3 to, string name)
 		{
-			Vector3 size = new Vector3(Mathf.Abs(to.x - from.x), Mathf.Abs(to.y - from.y), Mathf.Abs(to.z - from.z));
+			Vector3 size = new(Mathf.Abs(to.x - from.x), Mathf.Abs(to.y - from.y), Mathf.Abs(to.z - from.z));
 			GraphBuilder.NodeRef box = Paint(b, Move(b, Box(b, size), (from + to) / 2), "Stone").Label(name);
 			return b.Node("Geometry/Box Collider").Set("Name", name).From(box, "Geometry", "Geometry");
 		}
@@ -113,7 +113,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// flight comes down: the street's in the middle of the back, the paths' at each end
 		private static GraphBuilder.NodeRef StationSteppedEdge(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> blocks = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> blocks = new();
 			float streetGap = StreetFlightWidth / 2, pathFrom = PathFlightX - PathFlightWidth / 2, pathTo = PathFlightX + PathFlightWidth / 2;
 			for (int k = 1; k <= Courses; k++)
 			{
@@ -171,7 +171,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// its tread lay in the floor's top: the deck stair's in the platform's)
 		private static GraphBuilder.NodeRef StairFlight(GraphBuilder b, string name, object ground, float start, bool onGround, float width, Vector3 origin, float yaw, bool floorAtFoot = false)
 		{
-			Flight f = new Flight(b, ground, start, onGround);
+			Flight f = new(b, ground, start, onGround);
 			GraphBuilder.NodeRef line = b.Node("Curve/Curve Line").Set("Start", Vector3.zero).Set("End", Vector3.forward);
 			GraphBuilder.NodeRef count = CityGraphs.Floor(b, floorAtFoot ? Math(b, "Subtract", f.Count, 1f) : f.Count);
 			GraphBuilder.NodeRef points = b.Node("Curve/Curve to Points").Setting("Mode", "Count").From(line, "Curve", "Curve").From(count, "Integer", "Count");
@@ -211,7 +211,7 @@ namespace Heliopause.GeometryNodes.Editor
 			// the post's two faces along the flight
 			F slant = Math(b, "Divide", f.Rise, length);
 			F tall = Math(b, "Add", Math(b, "Subtract", height - 0.056f, f.Rise), Math(b, "Minimum", Math(b, "Multiply", slant, 0.105f), Math(b, "Multiply", slant, 0.055f)));
-			List<GraphBuilder.NodeRef> sides = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> sides = new();
 			foreach (float side in new[] { -1f, 1f })
 			{
 				float x = side * (width / 2 - inset);
@@ -251,7 +251,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// block of its own clear of the deck (a straight stair met the round edge, its top steps inside the deck)
 		private static GraphBuilder.NodeRef DeckLanding(GraphBuilder b, float x, float z, float side)
 		{
-			List<GraphBuilder.NodeRef> strips = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> strips = new();
 			const float strip = 0.25f;
 			for (float x0 = x - DeckStairWidth / 2; x0 < x + DeckStairWidth / 2 - 0.01f; x0 += strip)
 			{
@@ -336,7 +336,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			float bottom = PlatformTop + Apart, top = PlatformTop + ParapetHeight, back = PlinthBack - ParapetThick, end = PlinthHalf - ParapetThick;
 			float street = StreetFlightWidth / 2 + Apart, pathFrom = PathFlightX - PathFlightWidth / 2 - Apart, pathTo = PathFlightX + PathFlightWidth / 2 + Apart;
-			List<GraphBuilder.NodeRef> walls = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> walls = new()
 			{
 				StoneBlock(b, new Vector3(back, bottom, -PlinthHalf), new Vector3(PlinthBack, top, -street), "Parapet"),
 				StoneBlock(b, new Vector3(back, bottom, street), new Vector3(PlinthBack, top, PlinthHalf), "Parapet"),
@@ -430,7 +430,7 @@ namespace Heliopause.GeometryNodes.Editor
 			float foot = PlatformTop + 0.04f, top = HallTop - 0.2f;
 			GraphBuilder.NodeRef paving = Paint(b, Move(b, Cyl(b, 16, HallRadius, 0.04f - Apart), new Vector3(HallX, PlatformTop + 0.02f + Apart, 0)), White).Label("Paving");
 			GraphBuilder.NodeRef roof = Paint(b, Move(b, Cyl(b, 16, HallRadius + 0.3f, 0.2f - Apart), new Vector3(HallX, HallTop - 0.1f, 0)), White).Label("Roof");
-			List<GraphBuilder.NodeRef> posts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> posts = new();
 			for (int k = 0; k < 8; k++)
 			{
 				float a = (k + 0.5f) * 45f;
@@ -444,9 +444,9 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef RotundaPlanters(GraphBuilder b)
 		{
 			const float TubRadius = 0.8f, TubHeight = 0.5f, Ring = 3.7f;
-			List<GraphBuilder.NodeRef> tubs = new List<GraphBuilder.NodeRef>();
-			List<GraphBuilder.NodeRef> shrubs = new List<GraphBuilder.NodeRef>();
-			List<GraphBuilder.NodeRef> solids = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> tubs = new();
+			List<GraphBuilder.NodeRef> shrubs = new();
+			List<GraphBuilder.NodeRef> solids = new();
 			foreach (float a in new[] { 45f, 90f, 135f, 225f, 270f, 315f })
 			{
 				Vector3 at = new Vector3(HallX, PlatformTop, 0) + Quaternion.Euler(0, a, 0) * new Vector3(0, 0, Ring);
@@ -469,7 +469,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef disc = Paint(b, Move(b, Cyl(b, 48, PadRadius, PadProud - Apart), new Vector3(DeckX, DeckTop + PadProud / 2 + Apart / 2, 0)), Floor).Label("Pad");
 			GraphBuilder.NodeRef centre = Paint(b, Move(b, Cyl(b, 24, 1.5f, 0.02f), new Vector3(DeckX, top + 0.01f + Apart, 0)), LandmarkGraphs.PadWhite).Label("Centre");
 			GraphBuilder.NodeRef ring = Paint(b, Revolve(b, 11f, 12f, top + Apart, top + 0.02f, 48), LandmarkGraphs.PadWhite).Label("Ring");
-			List<GraphBuilder.NodeRef> dashes = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> dashes = new();
 			foreach (int a in new[] { 0, 90, 180, 270 })
 			{
 				Vector3 d = Quaternion.Euler(0, a, 0) * Vector3.forward;
@@ -523,10 +523,10 @@ namespace Heliopause.GeometryNodes.Editor
 		/// at eight points round the apron's edge; every other one is lit
 		private static GraphBuilder.NodeRef StationLighting(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			foreach (float middle in new[] { -28f, 28f })
 			{
-				List<GraphBuilder.NodeRef> canopy = new List<GraphBuilder.NodeRef>
+				List<GraphBuilder.NodeRef> canopy = new()
 				{
 					Slot(b, BoxAt(b, new Vector3(0.2f, 0.05f, 14f), new Vector3(4.3f, PlatformTop + 3.9f, middle), LampWhite), LampSlot).Label("Light strip"),
 				};
@@ -542,7 +542,7 @@ namespace Heliopause.GeometryNodes.Editor
 			for (int k = 0; k < 8; k++)
 			{
 				float a = (k + 0.5f) * 45f * Mathf.Deg2Rad;
-				Vector3 at = new Vector3(DeckX + apron * Mathf.Sin(a), DeckTop, apron * Mathf.Cos(a));
+				Vector3 at = new(DeckX + apron * Mathf.Sin(a), DeckTop, apron * Mathf.Cos(a));
 				parts.Add(Join(b, BoxAt(b, new Vector3(0.22f, 0.8f, 0.22f), at + new Vector3(0, 0.4f + Apart, 0), White),
 					Slot(b, BoxAt(b, new Vector3(0.18f, 0.12f, 0.18f), at + new Vector3(0, 0.86f + 2 * Apart, 0), LampWhite), LampSlot)).Label("Bollard"));
 				if (k % 2 == 0)

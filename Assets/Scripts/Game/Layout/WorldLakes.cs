@@ -14,7 +14,7 @@ namespace Layout
 		[Tooltip("The fewest of the height grid's corners (about 18 m apart) a pond must cover")]
 		[Range(1, 100)] public int SmallestPond;
 
-		public static LakeSettings Default => new LakeSettings { PondDepth = 1, SmallestPond = 1 };
+		public static LakeSettings Default => new() { PondDepth = 1, SmallestPond = 1 };
 
 		public void Write(BinaryWriter writer)
 		{
@@ -173,8 +173,8 @@ namespace Layout
 		/// not the cells. A lake can hold whole cells, so its middle counts as well as its shore
 		public List<(Vector3 centre, float radius)> WaterDiscs()
 		{
-			List<(Vector3, float)> discs = new List<(Vector3, float)>();
-			List<Vector3> water = new List<Vector3>();
+			List<(Vector3, float)> discs = new();
+			List<Vector3> water = new();
 			foreach (Lake lake in Lakes)
 			{
 				for (int t = 0; t + 2 < lake.triangles.Length; t += 3)
@@ -224,9 +224,9 @@ namespace Layout
 
 			// Each wet stretch's corners, joined over the triangles they share
 			int[] seen = new int[count];
-			List<Lake> lakes = new List<Lake>();
-			List<int> corners = new List<int>();
-			Stack<int> open = new Stack<int>();
+			List<Lake> lakes = new();
+			List<int> corners = new();
+			Stack<int> open = new();
 			for (int start = 0; start < count; start++)
 			{
 				if (seen[start] != 0 || ground[start] <= seaLevel || filled[start] - ground[start] <= Wet)
@@ -260,7 +260,7 @@ namespace Layout
 				}
 				if (deepest >= settings.PondDepth && corners.Count >= settings.SmallestPond)
 				{
-					Lake lake = new Lake { surface = surface, depth = deepest, corners = corners.ToArray() };
+					Lake lake = new() { surface = surface, depth = deepest, corners = corners.ToArray() };
 					Shape(lake, grid, ground, incident);
 					lakes.Add(lake);
 				}
@@ -329,9 +329,9 @@ namespace Layout
 					outlet[next] = true;
 				}
 			}
-			List<RiverCourse> courses = new List<RiverCourse>();
-			List<Vector3> points = new List<Vector3>();
-			List<float> widths = new List<float>();
+			List<RiverCourse> courses = new();
+			List<Vector3> points = new();
+			List<float> widths = new();
 			for (int start = 0; start < count; start++)
 			{
 				if (!river[start] || (feeders[start] == 1 && !outlet[start]))
@@ -420,7 +420,7 @@ namespace Layout
 					outlet[downstream[c]] = true;
 				}
 			}
-			List<int> branch = new List<int>();
+			List<int> branch = new();
 			for (int pass = 0; pass < 10 && shortest > 0; pass++)
 			{
 				System.Array.Clear(feeders, 0, count);
@@ -476,16 +476,16 @@ namespace Layout
 		/// A lake's triangles, every one touching a corner under it, its corners numbered afresh
 		private static void Shape(Lake lake, ISurfaceGrid grid, float[] ground, int[][] incident)
 		{
-			HashSet<int> triangles = new HashSet<int>();
+			HashSet<int> triangles = new();
 			foreach (int c in lake.corners)
 			{
 				triangles.UnionWith(incident[c]);
 			}
-			Dictionary<int, int> index = new Dictionary<int, int>();
-			List<Vector3> points = new List<Vector3>();
-			List<float> heights = new List<float>();
-			List<int> pointCorners = new List<int>();
-			List<int> corners = new List<int>();
+			Dictionary<int, int> index = new();
+			List<Vector3> points = new();
+			List<float> heights = new();
+			List<int> pointCorners = new();
+			List<int> corners = new();
 			foreach (int t in triangles)
 			{
 				grid.Corners(t, out int a, out int b, out int c);
@@ -522,7 +522,7 @@ namespace Layout
 			downstream = new int[count];
 			order = new int[count];
 			int popped = 0;
-			MinHeap heap = new MinHeap(count);
+			MinHeap heap = new(count);
 			int lowest = 0;
 			for (int c = 0; c < count; c++)
 			{
@@ -670,8 +670,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			Settings.Write(writer);
@@ -719,8 +719,8 @@ namespace Layout
 
 		public static WorldLakes FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world lakes file");
@@ -734,7 +734,7 @@ namespace Layout
 			Lake[] lakes = new Lake[reader.ReadInt32()];
 			for (int i = 0; i < lakes.Length; i++)
 			{
-				Lake lake = new Lake { surface = reader.ReadSingle(), depth = reader.ReadSingle() };
+				Lake lake = new() { surface = reader.ReadSingle(), depth = reader.ReadSingle() };
 				lake.corners = new int[reader.ReadInt32()];
 				for (int c = 0; c < lake.corners.Length; c++)
 				{
@@ -761,7 +761,7 @@ namespace Layout
 			for (int r = 0; r < rivers.Length; r++)
 			{
 				int n = reader.ReadInt32();
-				RiverCourse course = new RiverCourse { points = new Vector3[n], widths = new float[n] };
+				RiverCourse course = new() { points = new Vector3[n], widths = new float[n] };
 				for (int i = 0; i < n; i++)
 				{
 					course.points[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());

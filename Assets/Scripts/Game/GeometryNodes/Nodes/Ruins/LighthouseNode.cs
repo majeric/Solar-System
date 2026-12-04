@@ -42,9 +42,9 @@ namespace Heliopause.GeometryNodes
 			float height = Mathf.Max(10, ctx.Float("Height"));
 			float r0 = Mathf.Max(2.5f, ctx.Float("Base Radius")), r1 = Mathf.Clamp(ctx.Float("Top Radius"), 1.5f, r0);
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
-			PointCloud rubble = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			RuinWriter w = new(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
+			PointCloud rubble = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 41);
 			bool Chance(float p) => R(0, 1) < p;
@@ -215,7 +215,7 @@ namespace Heliopause.GeometryNodes
 
 		private static List<Vector2> Circle(float r, int n)
 		{
-			List<Vector2> c = new List<Vector2>();
+			List<Vector2> c = new();
 			for (int k = 0; k < n; k++)
 			{
 				float a = k * 2 * Mathf.PI / n;
@@ -324,9 +324,9 @@ namespace Heliopause.GeometryNodes
 		private static void Piece(RuinWriter w, Vector2 p0, Vector2 p1, float thick, float foot, float top, Color stone, float r, string name, int k)
 		{
 			Vector2 dir = (p1 - p0).normalized;
-			Vector3 right = new Vector3(dir.x, 0, dir.y);
-			Vector3 centre = new Vector3((p0.x + p1.x) / 2, (foot + top) / 2, (p0.y + p1.y) / 2);
-			Vector3 half = new Vector3((p1 - p0).magnitude / 2, (top - foot) / 2, thick / 2);
+			Vector3 right = new(dir.x, 0, dir.y);
+			Vector3 centre = new((p0.x + p1.x) / 2, (foot + top) / 2, (p0.y + p1.y) / 2);
+			Vector3 half = new((p1 - p0).magnitude / 2, (top - foot) / 2, thick / 2);
 			Color cap = r < 0.3f ? Color.Lerp(stone, RuinWallNode.Lichen, 0.5f) : Color.Lerp(stone, RuinWriter.Weathering, 0.2f + 0.3f * r);
 			w.Box(centre, right, Vector3.up, half, RuinWriter.Shade(stone, 0.94f + 0.1f * r), cap);
 			if (top - foot > 1)

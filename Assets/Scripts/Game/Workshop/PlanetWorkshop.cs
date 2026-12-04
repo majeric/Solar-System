@@ -257,11 +257,11 @@ public class PlanetWorkshop : MonoBehaviour
 	/// height). The higher it is, the faster it goes, so a rise gives a quick way across country
 	private void Walk(float fast, float step)
 	{
-		exploreYaw = Mathf.Repeat(exploreYaw + Input.GetAxis("Mouse X") * 2, 360);
-		explorePitch = Mathf.Clamp(explorePitch + Input.GetAxis("Mouse Y") * 2, -85, 85);
-		float forward = (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0);
-		float across = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
-		float rise = (Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0);
+		exploreYaw = Mathf.Repeat(exploreYaw + GameInput.Look.x * 2, 360);
+		explorePitch = Mathf.Clamp(explorePitch + GameInput.Look.y * 2, -85, 85);
+		float forward = GameInput.Axis(GameInput.WorkshopBack, GameInput.WorkshopForward);
+		float across = GameInput.Axis(GameInput.WorkshopLeft, GameInput.WorkshopRight);
+		float rise = GameInput.Axis(GameInput.WorkshopDown, GameInput.WorkshopUp);
 		float pace = walkSpeed * fast * step * Mathf.Max(1, exploreLift / 10);
 		exploreLift = Mathf.Max(EyeHeight, exploreLift + rise * pace);
 		if (forward != 0 || across != 0)
@@ -512,44 +512,44 @@ public class PlanetWorkshop : MonoBehaviour
 
 	private void HandleInput()
 	{
-		if (Input.GetKeyDown(KeyCode.RightBracket))
+		if (GameInput.WorkshopNext.WasPressedThisFrame())
 		{
 			Step(0, 1);
 		}
-		if (Input.GetKeyDown(KeyCode.LeftBracket))
+		if (GameInput.WorkshopPrevious.WasPressedThisFrame())
 		{
 			Step(0, -1);
 		}
-		if (Input.GetKeyDown(KeyCode.PageDown))
+		if (GameInput.WorkshopPageDown.WasPressedThisFrame())
 		{
 			Step(1, 0);
 		}
-		if (Input.GetKeyDown(KeyCode.PageUp))
+		if (GameInput.WorkshopPageUp.WasPressedThisFrame())
 		{
 			Step(-1, 0);
 		}
-		if (Input.GetKeyDown(KeyCode.R))
+		if (GameInput.WorkshopR.WasPressedThisFrame())
 		{
 			spinSpeed = spinSpeed == 0 ? 4 : 0;
 		}
-		if (Input.GetKeyDown(KeyCode.L))
+		if (GameInput.WorkshopL.WasPressedThisFrame())
 		{
 			sunOrbitSpeed = sunOrbitSpeed == 0 ? 20 : 0;
 		}
-		if (Input.GetKeyDown(KeyCode.H))
+		if (GameInput.WorkshopH.WasPressedThisFrame())
 		{
 			showOverlay = !showOverlay;
 		}
-		if (Input.GetKeyDown(KeyCode.F))
+		if (GameInput.WorkshopF.WasPressedThisFrame())
 		{
 			Explore(!exploring);
 		}
-		if (Input.GetKeyDown(KeyCode.K))
+		if (GameInput.WorkshopK.WasPressedThisFrame())
 		{
 			sunFollowsView = !sunFollowsView;
 		}
 
-		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+		bool shift = GameInput.Shift.IsPressed();
 		// Shift only ever makes things faster. The sun stays on the middle button and on Shift + right-drag, so
 		// holding Shift to zoom quickly never moves the sun by itself.
 		float fast = shift ? Mathf.Max(1, shiftMultiplier) : 1;
@@ -563,46 +563,46 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 
 		// Swing the sun around the planet (the lighting angle)
-		bool turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && shift);
+		bool turnSun = GameInput.MiddleClick.IsPressed() || (GameInput.RightClick.IsPressed() && shift);
 		if (turnSun)
 		{
 			if (SunFollowing)
 			{
 				// (following, the drag swings it round the ground looked at and raises or lowers it)
-				sunFollowBearing = Mathf.Repeat(sunFollowBearing + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
-				sunFollowTilt = Mathf.Clamp(sunFollowTilt - Input.GetAxis("Mouse Y") * 3, 0, 85);
+				sunFollowBearing = Mathf.Repeat(sunFollowBearing + GameInput.Look.x * 3 + 180, 360) - 180;
+				sunFollowTilt = Mathf.Clamp(sunFollowTilt - GameInput.Look.y * 3, 0, 85);
 			}
 			else
 			{
-				sunAngle = Mathf.Repeat(sunAngle + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
-				sunElevation = Mathf.Clamp(sunElevation + Input.GetAxis("Mouse Y") * 3, -85, 85);
+				sunAngle = Mathf.Repeat(sunAngle + GameInput.Look.x * 3 + 180, 360) - 180;
+				sunElevation = Mathf.Clamp(sunElevation + GameInput.Look.y * 3, -85, 85);
 			}
 		}
-		else if ((Input.GetMouseButton(0) || Input.GetMouseButton(1)) && GUIUtility.hotControl == 0)
+		else if ((GameInput.Click.IsPressed() || GameInput.RightClick.IsPressed()) && GUIUtility.hotControl == 0)
 		{
 			// Either button grabs the planet, so the obvious drag works. A press the overlay has taken (a body in
 			// the list) holds a control, and must not nudge the view as well.
-			Turn(Input.GetAxis("Mouse X") * 3, -Input.GetAxis("Mouse Y") * 3);
+			Turn(GameInput.Look.x * 3, -GameInput.Look.y * 3);
 		}
 
 		// The keys do what a drag does, eased in and out so the view glides rather than jumping
-		Vector2 wantedTurn = new Vector2(
-			(Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0),
-			(Input.GetKey(KeyCode.S) ? 1 : 0) - (Input.GetKey(KeyCode.W) ? 1 : 0));
+		Vector2 wantedTurn = new(
+			GameInput.Axis(GameInput.WorkshopLeft, GameInput.WorkshopRight),
+			GameInput.Axis(GameInput.WorkshopForward, GameInput.WorkshopBack));
 		keyTurn = Vector2.SmoothDamp(keyTurn, wantedTurn, ref keyTurnEase, 0.1f, Mathf.Infinity, step);
 		if (keyTurn.sqrMagnitude > 1e-5f)
 		{
 			Turn(keyTurn.x * keyTurnSpeed * fast * step, keyTurn.y * keyTurnSpeed * fast * step);
 		}
 
-		float wantedZoom = (Input.GetKey(KeyCode.Q) ? -1 : 0) + (Input.GetKey(KeyCode.E) ? 1 : 0);
+		float wantedZoom = GameInput.Axis(GameInput.WorkshopDown, GameInput.WorkshopUp);
 		keyZoom = Mathf.SmoothDamp(keyZoom, wantedZoom, ref keyZoomEase, 0.1f, Mathf.Infinity, step);
 		if (Mathf.Abs(keyZoom) > 1e-3f)
 		{
 			Zoom(keyZoom * keyZoomSpeed * fast * step);
 		}
 
-		float scroll = Input.mouseScrollDelta.y;
+		float scroll = GameInput.Wheel;
 		if (scroll != 0)
 		{
 			Zoom(scroll * fast);
@@ -864,7 +864,7 @@ public class PlanetWorkshop : MonoBehaviour
 			return generator;
 		}
 
-		GameObject holder = new GameObject("Body Generator");
+		GameObject holder = new("Body Generator");
 		holder.transform.SetParent(planet.transform, false);
 		holder.layer = planet.gameObject.layer;
 		generator = holder.AddComponent<CelestialBodyGenerator>();

@@ -33,7 +33,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				CityGraphs.EnsureFolder(CropGraphs.Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			foreach ((string name, string kind, float width, float depth, float height) in All)
 			{
 				all[name] = CityGraphs.Make(CropGraphs.Folder, name, b => Build(b, name, kind, width, depth, height), save);

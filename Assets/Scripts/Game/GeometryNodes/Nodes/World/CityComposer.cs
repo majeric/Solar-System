@@ -109,7 +109,7 @@ namespace Heliopause.GeometryNodes
 		{
 			VillageStyle style = VillageStyle.Of(province);
 			string earth = style.Earth;
-			Kit kit = new Kit(earth, seed, into);
+			Kit kit = new(earth, seed, into);
 			float heat = Mathf.Clamp01(warmth) - 0.5f;
 			// (Appleforth's family: its layered eaves, Majeric's concept C of three, 2026-11-06)
 			if (province == "Appleforth")
@@ -255,7 +255,7 @@ namespace Heliopause.GeometryNodes
 		/// The planted roof's soil, at its lowest, as a share of the shell's height: a glazing band's header stays under it
 		private const float RoofFoot = 0.88f;
 
-		private static Vector3 ShellScale(float w, float d, float h) => new Vector3(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
+		private static Vector3 ShellScale(float w, float d, float h) => new(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
 
 		/// A building's foundation under its footprint, w by d at x, z, sunk through the ground: the 3 m part (VillageKit.FoundationDepth)
 		/// stretched down as far as the footprint needs on the steepest plot (GroundRule.FoundationDepth)
@@ -349,8 +349,8 @@ namespace Heliopause.GeometryNodes
 		{
 			Foot(kit, 0, 0, width, depth);
 			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
-			Vector3 plan = new Vector3(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
-			Vector3 endPlan = new Vector3(0.8f, 1, plan.z);
+			Vector3 plan = new(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
+			Vector3 endPlan = new(0.8f, 1, plan.z);
 			float y = 0, front = depth / 2;
 			(int flag, float x, float turn)[] ends = { (FreeLeft, -width / 2, 180f), (FreeRight, width / 2, 0f) };
 			for (int s = 0; s < storeys; s++)
@@ -400,8 +400,8 @@ namespace Heliopause.GeometryNodes
 		{
 			Foot(kit, 0, 0, width, depth);
 			int storeys = Mathf.Clamp(Mathf.RoundToInt(code) % 10, 2, 6), flags = Mathf.RoundToInt(code) / 10;
-			Vector3 plan = new Vector3(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
-			Vector3 endPlan = new Vector3(0.8f, 1, plan.z);
+			Vector3 plan = new(width / (2 * TerraceParts.HalfWidth), 1, depth / (2 * TerraceParts.HalfDepth));
+			Vector3 endPlan = new(0.8f, 1, plan.z);
 			(int flag, float x, float turn)[] ends = { (FreeLeft, -width / 2, 180f), (FreeRight, width / 2, 0f) };
 			float y = 0, front = depth / 2;
 			for (int s = 0; s < storeys; s++)
@@ -498,7 +498,7 @@ namespace Heliopause.GeometryNodes
 			float y = 0, w = width * 0.85f, d = depth * 0.85f;
 			for (int k = 0; k < 3; k++)
 			{
-				Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+				Vector3 plan = new(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
 				int count = k == 0 ? 2 : 1;
 				for (int s = 0; s < count; s++)
 				{
@@ -524,7 +524,7 @@ namespace Heliopause.GeometryNodes
 			{
 				case Tall.Bands:
 				{
-					Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+					Vector3 plan = new(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
 					for (int s = 0; s < storeys; s++)
 					{
 						kit.Add(kit.GlazedWhite, new Vector3(0, y, 0), 0, plan);
@@ -543,7 +543,7 @@ namespace Heliopause.GeometryNodes
 					for (int k = 0; k < tiers; k++)
 					{
 						float shrink = 1 - 0.13f * k;
-						Vector3 plan = new Vector3(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
+						Vector3 plan = new(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
 						for (int s = 0; s < each; s++)
 						{
 							kit.Add(kit.GlazedWhite, new Vector3(0, y, 0), 0, plan);
@@ -566,7 +566,7 @@ namespace Heliopause.GeometryNodes
 					for (int s = 0; s < storeys; s++)
 					{
 						float shrink = 1 - 0.35f * s / storeys;
-						Vector3 plan = new Vector3(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
+						Vector3 plan = new(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
 						kit.Add(kit.GlazedWhite, new Vector3(0, y, 0), 0, plan);
 						kit.Add(s == storeys - 1 ? kit.HipRoofWhite : kit.EaveRingWhite, new Vector3(0, s == storeys - 1 ? y + TowerParts.Pitch : y, 0), 0, plan);
 						y += TowerParts.Pitch;
@@ -583,7 +583,7 @@ namespace Heliopause.GeometryNodes
 		{
 			Foot(kit, 0, 0, width * 0.8f, depth * 0.8f);
 			float w = width * 0.8f, d = depth * 0.8f;
-			Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+			Vector3 plan = new(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
 			for (int s = 0; s < 2; s++)
 			{
 				kit.Add(kit.FinStoreyWhite, new Vector3(0, s * TowerParts.Pitch, 0), 0, plan);
@@ -610,7 +610,7 @@ namespace Heliopause.GeometryNodes
 			{
 				case Tall.Bands:
 				{
-					Vector3 plan = new Vector3(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
+					Vector3 plan = new(w / (2 * TerraceParts.HalfWidth), 1, d / (2 * TerraceParts.HalfDepth));
 					float y = 0;
 					for (int s = 0; s < storeys; s++)
 					{
@@ -631,7 +631,7 @@ namespace Heliopause.GeometryNodes
 					for (int k = 0; k < tiers; k++)
 					{
 						float shrink = 1 - 0.16f * k;
-						Vector3 plan = new Vector3(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
+						Vector3 plan = new(w * shrink / (2 * TerraceParts.HalfWidth), 1, d * shrink / (2 * TerraceParts.HalfDepth));
 						int count = Mathf.Max(2, storeys / tiers);
 						for (int s = 0; s < count; s++)
 						{
@@ -646,7 +646,7 @@ namespace Heliopause.GeometryNodes
 				default:
 				{
 					float r = Mathf.Min(w, d) / 2, scale = r / TowerParts.Radius;
-					Vector3 round = new Vector3(scale, 1, scale);
+					Vector3 round = new(scale, 1, scale);
 					float y = 0;
 					for (int s = 0; s < storeys; s++)
 					{
@@ -671,7 +671,7 @@ namespace Heliopause.GeometryNodes
 		{
 			float r = Mathf.Min(width, depth) * 0.38f, scale = r / TowerParts.Radius;
 			Foot(kit, 0, -1, 2 * r, 2 * r);
-			Vector3 round = new Vector3(scale, 1, scale);
+			Vector3 round = new(scale, 1, scale);
 			for (int s = 0; s < 2; s++)
 			{
 				kit.Add(kit.RoundStorey, new Vector3(0, s * TowerParts.Pitch, -1), 0, round);
@@ -725,9 +725,9 @@ namespace Heliopause.GeometryNodes
 			return 4.3f;
 		}
 
-		private static Vector3 Plan(float w, float d) => new Vector3(w / (2 * TowerParts.HalfWidth), 1, d / (2 * TowerParts.HalfDepth));
+		private static Vector3 Plan(float w, float d) => new(w / (2 * TowerParts.HalfWidth), 1, d / (2 * TowerParts.HalfDepth));
 
-		private static Vector3 Round(float r) => new Vector3(r / TowerParts.Radius, 1, r / TowerParts.Radius);
+		private static Vector3 Round(float r) => new(r / TowerParts.Radius, 1, r / TowerParts.Radius);
 
 		/// A point on a footprint w by d (or a circle when they're equal and round), out from its edge by a distance, at an angle round it
 		private static Vector3 OnEdge(float w, float d, float exponent, float angle, float out1, float y)
@@ -760,7 +760,7 @@ namespace Heliopause.GeometryNodes
 			for (int s = 0; s < storeys; s++)
 			{
 				float tw = w * Size(s), td = d * Size(s);
-				Vector3 at = new Vector3(x, y, z);
+				Vector3 at = new(x, y, z);
 				kit.Add(kit.Storey, at, 0, Plan(tw, td));
 				bool terrace = s % 3 == 2 && s < storeys - 1;
 				kit.Add(terrace ? kit.Terrace : kit.Ledge, at, 0, Plan(tw, td));
@@ -789,7 +789,7 @@ namespace Heliopause.GeometryNodes
 			for (int s = 0; s < storeys; s++)
 			{
 				float k = 1 - 0.15f * s / storeys;
-				Vector3 at = new Vector3(x, y, z);
+				Vector3 at = new(x, y, z);
 				kit.Add(kit.RoundStorey, at, 0, Round(r * k));
 				bool last = s == storeys - 1;
 				float turn = start + s * 4;
@@ -820,7 +820,7 @@ namespace Heliopause.GeometryNodes
 			for (int s = 0; s < storeys; s++)
 			{
 				float k = 1 - 0.12f * s / storeys;
-				Vector3 at = new Vector3(x, y, z);
+				Vector3 at = new(x, y, z);
 				bool last = s == storeys - 1;
 				if (s % every == every - 1 && !last)
 				{

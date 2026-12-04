@@ -144,16 +144,16 @@ namespace World
 		public static RailLine Route(WorldPlan plan, PlanRail rail, float radius, Dictionary<int, PlanSettlement> stationCells,
 			Func<PlanSettlement, (Vector3 Centre, Vector3 Axis)?> stationAt)
 		{
-			RailLine line = new RailLine { Plan = rail };
+			RailLine line = new() { Plan = rail };
 			string from = rail.from >= 0 ? plan.settlements[rail.from].name : "?";
 			string to = rail.to >= 0 ? plan.settlements[rail.to].name : null;
 			// A town's or village's link runs from the network out to the place it serves
 			line.Name = to != null ? $"Line {rail.id + 1} {from} to {to}" : $"Line {rail.id + 1} {from} {(rail.grade == "branch" ? "Branch" : "Link")}";
 
-			List<Vector3> points = new List<Vector3>();
-			List<bool> pinned = new List<bool>();
-			List<float> steps = new List<float>();
-			List<(Vector3 Centre, PlanSettlement Settlement, bool Own)> stations = new List<(Vector3, PlanSettlement, bool)>();
+			List<Vector3> points = new();
+			List<bool> pinned = new();
+			List<float> steps = new();
+			List<(Vector3 Centre, PlanSettlement Settlement, bool Own)> stations = new();
 			int n = rail.cells.Length;
 			Vector3 Cell(int i) => new Vector3(plan.cells[rail.cells[i]].x, plan.cells[rail.cells[i]].y, plan.cells[rail.cells[i]].z).normalized * radius;
 			for (int i = 0; i < n; i++)
@@ -214,9 +214,9 @@ namespace World
 			// Round the corners: pinned points (the ends, the stations' straights) stay
 			for (int pass = 0; pass < 4; pass++)
 			{
-				List<Vector3> p2 = new List<Vector3>();
-				List<bool> k2 = new List<bool>();
-				List<float> s2 = new List<float>();
+				List<Vector3> p2 = new();
+				List<bool> k2 = new();
+				List<float> s2 = new();
 				for (int i = 0; i < points.Count; i++)
 				{
 					if (pinned[i])
@@ -314,10 +314,10 @@ namespace World
 				return null;
 			}
 
-			RailLine line = new RailLine { Plan = rail, Name = $"Line {rail.id + 1}" };
+			RailLine line = new() { Plan = rail, Name = $"Line {rail.id + 1}" };
 			int n = rail.grades.Length;
-			List<float> levels = new List<float>();
-			List<char> kinds = new List<char>();
+			List<float> levels = new();
+			List<char> kinds = new();
 			Vector3 P(int i) => new Vector3(rail.points[3 * i], rail.points[3 * i + 1], rail.points[3 * i + 2]).normalized;
 			char Seg(int i) => string.IsNullOrEmpty(rail.segs) ? 'S' : rail.segs[Mathf.Clamp(i, 0, rail.segs.Length - 1)];
 			for (int i = 0; i + 1 < n; i++)
@@ -574,7 +574,7 @@ namespace World
 		/// The runs of one kind: first and last sample of each (the next run starts at last)
 		public List<(char Kind, int From, int To)> Runs()
 		{
-			List<(char, int, int)> runs = new List<(char, int, int)>();
+			List<(char, int, int)> runs = new();
 			int start = 0;
 			for (int i = 1; i <= Count; i++)
 			{

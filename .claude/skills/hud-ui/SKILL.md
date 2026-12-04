@@ -58,10 +58,19 @@ a click locks the aimed one; J jumps to the locked one (debug); number keys are 
 
 ## Keys in use
 
-F interact, P ladder at a door control, V docking view, K release from an airlock, J jump (debug), F8 feedback
-snapshot, Tab targets (the debug gravity list moved to F4 so Tab does one job), N night display, H hide the HUD,
-1-4 seats (the telescope is 2), comma and full stop time warp. Check `PlayerController`, `Ship`, `Hud`, `DebugOverlay`
-before taking a key.
+**Every key is an Input System action in `GameInput` (`Assets/Scripts/Game/Controllers/GameInput.cs`), and the player can
+change it** (Settings > Keys; Majeric, 2026-11-21). Never read `Input.GetKey` or a fixed `KeyCode`: add an action there
+(`Key(group, name, path)` for one the player may change, `Fixed(...)` for menus and modifiers) and ask it
+(`GameInput.Jump.WasPressedThisFrame()`, `.IsPressed()`, `GameInput.Axis(negative, positive)`, `GameInput.Look`,
+`GameInput.Wheel`). Never write a key's letter in text either: key caps and messages take `GameInput.KeyName(action)`;
+prompts written "Press F to ..." are shown with the interact key's name by `GameOverlay.ShowPrompt`. Groups: On foot and
+Ship may share a key, General and Debug are live everywhere. Changed keys are saved in PlayerPrefs under `Settings.Key.`.
+`unity.py eval` snippets don't reference the Input System's assembly: reach `GameInput` by reflection there.
+
+The game's own keys: F interact, P ladder at a door control, V docking view, K release from an airlock, G take the
+controls from the autopilot, T flashlight, B talk, Tab targets, N night display, H hide the HUD, 1-4 seats (the telescope
+is 2), comma and full stop time warp; debug: C cruise, J jump, Enter teleport, O freeze, F3 to F10, the backquote console.
+Check the list in `GameInput` before taking a key.
 
 ## Checking it
 

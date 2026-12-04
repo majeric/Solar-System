@@ -10,9 +10,9 @@ namespace Visualization.MeshGeneration
 
 		public static void GenerateMesh(Mesh mesh)
 		{
-			List<Vector3> vertices = new List<Vector3>();
-			List<Vector3> normals = new List<Vector3>();
-			List<int> triangles = new List<int>();
+			List<Vector3> vertices = new();
+			List<Vector3> normals = new();
+			List<int> triangles = new();
 
 			for (int i = 0; i < 6; i++)
 			{
@@ -36,7 +36,7 @@ namespace Visualization.MeshGeneration
 
 		private static FaceData ConstructFace(Vector3 localUp, int resolution)
 		{
-			Vector3 axisA = new Vector3(localUp.y, localUp.z, localUp.x);
+			Vector3 axisA = new(localUp.y, localUp.z, localUp.x);
 			Vector3 axisB = Vector3.Cross(localUp, axisA);
 
 			Vector3[] vertices = new Vector3[resolution * resolution];

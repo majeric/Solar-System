@@ -20,7 +20,7 @@ public static class SpikeUrpSetup
 		feature.name = "Camera Split";
 		AssetDatabase.AddObjectToAsset(feature, renderer);
 		renderer.rendererFeatures.Add(feature);
-		SerializedObject so = new SerializedObject(renderer);
+		SerializedObject so = new(renderer);
 		SerializedProperty map = so.FindProperty("m_RendererFeatureMap");
 		map.arraySize = 1;
 		AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out string _, out long local);
@@ -38,7 +38,7 @@ public static class SpikeUrpSetup
 		asset.shadowCascadeCount = 2;
 		asset.useSRPBatcher = true;
 		asset.gpuResidentDrawerMode = GPUResidentDrawerMode.InstancedDrawing;
-		SerializedObject a = new SerializedObject(asset);
+		SerializedObject a = new(asset);
 		a.FindProperty("m_MainLightShadowmapResolution").intValue = 2048;
 		a.FindProperty("m_AdditionalLightsRenderingMode").intValue = (int)LightRenderingMode.PerPixel;
 		a.FindProperty("m_AdditionalLightShadowsSupported").boolValue = false;

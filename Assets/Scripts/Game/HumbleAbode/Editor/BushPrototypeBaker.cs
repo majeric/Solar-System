@@ -57,7 +57,7 @@ namespace HumbleAbode
 						Mesh far = BushGraphs.BakeFar(near, name + " Far");
 						(Mesh savedNear, Mesh savedFar) = Save(name, near, far);
 						triangles += savedNear.triangles.Length / 3;
-						InstancePrototypes.Prototype prototype = new InstancePrototypes.Prototype
+						InstancePrototypes.Prototype prototype = new()
 						{
 							name = name,
 							model = Matrix4x4.identity,

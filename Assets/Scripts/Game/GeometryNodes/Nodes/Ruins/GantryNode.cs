@@ -57,9 +57,9 @@ namespace Heliopause.GeometryNodes
 			float half = Mathf.Max(30, ctx.Float("Pad Size")) / 2;
 			float crawl = Mathf.Max(0, ctx.Float("Crawlerway"));
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part"), Part = Body };
-			PointCloud rubble = new PointCloud(), rubbleOn = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			RuinWriter w = new(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part"), Part = Body };
+			PointCloud rubble = new(), rubbleOn = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 51);
 			bool Chance(float p) => R(0, 1) < p;
@@ -115,7 +115,7 @@ namespace Heliopause.GeometryNodes
 					Color colour = weathered ? Color.Lerp(Concrete, RuinWriter.Weathering, R(0.2f, 0.4f)) : RuinWriter.Shade(Concrete, R(0.86f, 1.04f));
 					float lift = R(-0.04f, 0.06f);
 					float g = R(0.06f, 0.14f);
-					Vector3 c = new Vector3(cx, baseY + 0.075f + lift, cz);
+					Vector3 c = new(cx, baseY + 0.075f + lift, cz);
 					RuinWriter.Tipped(R(-1.5f, 1.5f), R(-0.6f, 0.6f), R(-0.6f, 0.6f), out Vector3 right, out Vector3 up);
 					w.Box(c, right, up, new Vector3(cell / 2 - g, 0.075f, cell / 2 - g), RuinWriter.Shade(Concrete, 0.8f), colour);
 				}
@@ -153,7 +153,7 @@ namespace Heliopause.GeometryNodes
 
 			// ---- the tower on its base block at the pad's -z edge
 			float tz = -PitZ - 2 - Side / 2;
-			Vector3 tc = new Vector3(0, top, tz);
+			Vector3 tc = new(0, top, tz);
 			w.Block(new Vector3(-Side / 2 - 2, top - 0.2f, tz - Side / 2 - 2), new Vector3(Side / 2 + 2, top + 1.2f, tz + Side / 2 + 2), Concrete,
 				Color.Lerp(Concrete, RuinWallNode.Lichen, 0.4f));
 			w.Collide("Tower base", new Vector3(-Side / 2 - 2, top - 0.2f, tz - Side / 2 - 2), new Vector3(Side / 2 + 2, top + 1.2f, tz + Side / 2 + 2));
@@ -198,7 +198,7 @@ namespace Heliopause.GeometryNodes
 				// A grating platform every third level
 				if (l % 3 == 2)
 				{
-					Vector3 min = new Vector3(-Side / 2, y1 - 0.2f, tz - Side / 2), max = new Vector3(Side / 2, y1, tz + Side / 2);
+					Vector3 min = new(-Side / 2, y1 - 0.2f, tz - Side / 2), max = new(Side / 2, y1, tz + Side / 2);
 					w.Block(min, max, RustDark, Color.Lerp(RustDark, Rust, 0.5f));
 					w.Collide($"Tower platform {l / 3 + 1}", min, max);
 				}
@@ -213,12 +213,12 @@ namespace Heliopause.GeometryNodes
 			foreach (float at in new[] { 0.55f, 0.76f })
 			{
 				float y = t0 + (height - 1.2f) * at;
-				Vector3 a = new Vector3(0, y, tz + Side / 2), b = new Vector3(R(-1.5f, 1.5f), y - R(0, 1.5f), PitZ - 1);
+				Vector3 a = new(0, y, tz + Side / 2), b = new(R(-1.5f, 1.5f), y - R(0, 1.5f), PitZ - 1);
 				Arm(w, a, b, Steel(), false, "");
 				w.Block(new Vector3(b.x - 1.6f, b.y - 1.4f, b.z - 2.5f), new Vector3(b.x + 1.6f, b.y + 1.4f, b.z), Color.Lerp(OldPaint, Concrete, 0.4f), RustDark);
 			}
 			{
-				Vector3 a = new Vector3(Side / 2 + 1, top + 1.2f, tz + 2), knee = new Vector3(Side / 2 + 9, top + 0.9f, tz + 9), b = new Vector3(Side / 2 + 13, top + 0.4f, tz + 20);
+				Vector3 a = new(Side / 2 + 1, top + 1.2f, tz + 2), knee = new(Side / 2 + 9, top + 0.9f, tz + 9), b = new(Side / 2 + 13, top + 0.4f, tz + 20);
 				Arm(w, a, knee, RustDark, true, "Fallen arm 1");
 				Arm(w, knee, b, Rust, true, "Fallen arm 2");
 				for (int k = 0; k < 6; k++)

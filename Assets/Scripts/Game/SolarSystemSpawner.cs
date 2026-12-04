@@ -26,7 +26,7 @@ public class SolarSystemSpawner : MonoBehaviour
 	{
 		/// False until read from a spawner
 		public bool known;
-		public CelestialBodyGenerator.ResolutionSettings resolution = new CelestialBodyGenerator.ResolutionSettings();
+		public CelestialBodyGenerator.ResolutionSettings resolution = new();
 		public bool scaleWithRadius;
 		public float referenceRadius = 200;
 		public int maxResolution = 600;
@@ -66,7 +66,7 @@ public class SolarSystemSpawner : MonoBehaviour
 	}
 
 	/// This spawner's settings
-	public Detail Settings => new Detail
+	public Detail Settings => new()
 	{
 		known = true, resolution = resolutionSettings, scaleWithRadius = scaleResolutionWithRadius, referenceRadius = referenceRadius, maxResolution = maxResolution,
 		maxColliderResolution = maxColliderResolution, colliderIsNearMesh = colliderIsNearMesh,
@@ -101,7 +101,7 @@ public class SolarSystemSpawner : MonoBehaviour
 
 			Destroy(placeholder.gameObject);
 
-			GameObject holder = new GameObject("Body Generator");
+			GameObject holder = new("Body Generator");
 			CelestialBodyGenerator generator = holder.AddComponent<CelestialBodyGenerator>();
 			generator.transform.parent = body.transform;
 			generator.gameObject.layer = body.gameObject.layer;

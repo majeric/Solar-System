@@ -23,7 +23,7 @@ namespace Heliopause.GeometryNodes
 		{
 			float width = Mathf.Max(1.2f, ctx.Float("Width"));
 			float height = Mathf.Max(width * 2, ctx.Float("Height"));
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			float top = Build(w, width, height, ctx.Int("Seed"), ctx.Color("Color"));
 			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Top", top);

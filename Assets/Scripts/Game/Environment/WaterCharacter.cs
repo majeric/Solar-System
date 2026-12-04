@@ -11,7 +11,7 @@ public static class WaterCharacter
 	/// The size of the country a character holds to (m), and how much of it stays clear
 	private const float PatchScale = 900, ClearFrom = 0.32f, ClearTo = 0.58f;
 
-	private static readonly ClimateSettings DefaultClimate = new ClimateSettings();
+	private static readonly ClimateSettings DefaultClimate = new();
 
 	/// The climate table in use
 	public static ClimateSettings Settings => DefaultClimate;

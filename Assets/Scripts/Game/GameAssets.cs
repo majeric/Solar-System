@@ -111,7 +111,7 @@ public class GameAssets : ScriptableObject
 			return;
 		}
 
-		List<string> sorted = new List<string>(_used);
+		List<string> sorted = new(_used);
 		sorted.RemoveAll(string.IsNullOrWhiteSpace);
 		sorted.Sort(StringComparer.Ordinal);
 		System.IO.File.WriteAllLines(UsedPath, sorted);

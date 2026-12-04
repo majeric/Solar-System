@@ -94,7 +94,7 @@ namespace Heliopause.GeometryNodes
 			Parts = parts;
 		}
 
-		public TileShape Shape => new TileShape(Size);
+		public TileShape Shape => new(Size);
 
 		/// The sides used, as a bit each, for the Junction Plate node
 		public int SideMask(SocketKind kind)
@@ -133,7 +133,7 @@ namespace Heliopause.GeometryNodes
 		public const int EdgeSlot = 5;
 
 		/// A lane's rolled earth, as Layout.LayoutEdges lays the lanes a tile meets
-		public static readonly Color LaneEarth = new Color(0.62f, 0.55f, 0.42f);
+		public static readonly Color LaneEarth = new(0.62f, 0.55f, 0.42f);
 
 		/// How long the planted ramp is from a bridge's raised deck edge down to a strip's verge (m), and how far the edge
 		/// stands over the way
@@ -155,7 +155,7 @@ namespace Heliopause.GeometryNodes
 		/// banks to a stone causeway across the bed, the water running over it. 20 m, not a bridge's 40: most streams cross a lane
 		/// within 30 m of a junction, and a 40 m ford had room at only 7 of 36 (2026-11-05; tile sizes are fitted where a join
 		/// doesn't fit the fixed ones, Majeric's default of 2026-11-04)
-		public static readonly TileDefinition Ford = new TileDefinition("Tile Ford", 20, CrossingSockets(Socket.River), Socket.River, Ground, Strip, Planter);
+		public static readonly TileDefinition Ford = new("Tile Ford", 20, CrossingSockets(Socket.River), Socket.River, Ground, Strip, Planter);
 
 		/// A ford's causeway runs Causeway either side of its middle (m), across a stream up to the lanes' ford width (5 m), its
 		/// ramps from there out to FordRampTop, the lane level beyond; the water stands FordCover over the causeway. A ford's
@@ -283,7 +283,7 @@ namespace Heliopause.GeometryNodes
 
 		/// A lane along sides 0 and 4 over what runs along sides 2 and 6
 		private static TileDefinition Crossing(string name, Socket crossed) =>
-			new TileDefinition(name, 40, CrossingSockets(crossed), crossed, Ground, Strip, crossed == Socket.River ? "Lane Bridge" : "Rail Level Crossing", Planter);
+			new(name, 40, CrossingSockets(crossed), crossed, Ground, Strip, crossed == Socket.River ? "Lane Bridge" : "Rail Level Crossing", Planter);
 
 		private static Socket[] CrossingSockets(Socket crossed)
 		{
@@ -321,10 +321,10 @@ namespace Heliopause.GeometryNodes
 		/// Turned a quarter turn, the crossings' lanes run east to west and what they cross runs north to south
 		public static readonly Placed[] YardTiles =
 		{
-			new Placed(Junction20, -120, 0), new Placed(LaneBridge, -40, 90), new Placed(LevelCrossing, 40, 90), new Placed(Junction40, 110, 0), new Placed(DeadEnd, -120, 180, -40),
+			new(Junction20, -120, 0), new(LaneBridge, -40, 90), new(LevelCrossing, 40, 90), new(Junction40, 110, 0), new(DeadEnd, -120, 180, -40),
 			// (the ends' variants, clear of the lane, the river and the track: the heads to the south, the landings to the north)
-			new Placed(TurningHeadGated, -85, 180, -40), new Placed(TurningHeadRiver, -5, 180, -40), new Placed(WalkLanding, -120, 0, 40), new Placed(WalkLandingRiver, -95, 0, 40),
-			new Placed(WalkLandingView, -70, 0, 40),
+			new(TurningHeadGated, -85, 180, -40), new(TurningHeadRiver, -5, 180, -40), new(WalkLanding, -120, 0, 40), new(WalkLandingRiver, -95, 0, 40),
+			new(WalkLandingView, -70, 0, 40),
 		};
 
 		/// A stretch of the yard that joins sockets: the sockets it starts and ends at, either end may be the table's edge
@@ -339,7 +339,7 @@ namespace Heliopause.GeometryNodes
 			}
 		}
 
-		private static Vector3 Edge(Vector3 socket, Vector3 towards) => new Vector3(Mathf.Abs(towards.x) > 0.5f ? Mathf.Sign(towards.x) * YardHalfX : socket.x, 0, Mathf.Abs(towards.z) > 0.5f ? Mathf.Sign(towards.z) * YardHalfZ : socket.z);
+		private static Vector3 Edge(Vector3 socket, Vector3 towards) => new(Mathf.Abs(towards.x) > 0.5f ? Mathf.Sign(towards.x) * YardHalfX : socket.x, 0, Mathf.Abs(towards.z) > 0.5f ? Mathf.Sign(towards.z) * YardHalfZ : socket.z);
 
 		/// The lanes between the tiles and out to the table's edge, so every lane socket is used. Sides as each tile's own
 		public static List<YardRun> YardLanes()

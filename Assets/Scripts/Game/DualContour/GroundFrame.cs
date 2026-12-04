@@ -152,15 +152,15 @@ namespace DualContour
 
 		public override Vector3 Up(Vector3 point) => Vector3.up;
 
-		public override Vector3 Foot(Vector3 point) => new Vector3(point.x, 0, point.z);
+		public override Vector3 Foot(Vector3 point) => new(point.x, 0, point.z);
 
 		public override Vector3 FootUp(Vector3 foot) => Vector3.up;
 
-		public override Vector3 FootUnder(Vector3 point, Vector3 up) => new Vector3(point.x, 0, point.z);
+		public override Vector3 FootUnder(Vector3 point, Vector3 up) => new(point.x, 0, point.z);
 
-		public override Vector3 Lift(Vector3 foot, float level) => new Vector3(foot.x, level, foot.z);
+		public override Vector3 Lift(Vector3 foot, float level) => new(foot.x, level, foot.z);
 
-		public override Vector3 Base(Vector3 point, float level) => new Vector3(point.x, 0, point.z);
+		public override Vector3 Base(Vector3 point, float level) => new(point.x, 0, point.z);
 
 		public override float Apart(Vector3 footA, Vector3 footB) => new Vector2(footA.x - footB.x, footA.z - footB.z).magnitude;
 

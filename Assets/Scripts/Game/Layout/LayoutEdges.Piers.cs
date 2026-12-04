@@ -35,7 +35,7 @@ namespace Layout
 			// The piece's points from the run's: a run point p is the piece's point p + start
 			CellPiece piece = PieceAt(plan, piers[0].point, directions[from + piers[0].at]);
 			int start = piece != null ? piers[0].point - piece.firstPoint - piers[0].at : 0;
-			List<(int point, RailPier kind)> wanted = new List<(int, RailPier)>();
+			List<(int point, RailPier kind)> wanted = new();
 			foreach ((int p, int point) in piers)
 			{
 				RailPier kind = p < deckFirst || p > deckLast || skip != null && skip[p] ? RailPier.None : RailPiers.At(point, railPoints[p].magnitude - ground[from + p].magnitude);
@@ -50,7 +50,7 @@ namespace Layout
 				: wanted.ConvertAll(w => ((float)w.point, w.kind));
 			Color stone = PathStyle.Stone(ProvinceOf(plan));
 			int count = railPoints.Length;
-			List<PlacedPier> standing = new List<PlacedPier>();
+			List<PlacedPier> standing = new();
 			foreach ((float k, RailPier kind) in placed)
 			{
 				// A pier moved between two points stands on a line of three through it, the ground under it between theirs
@@ -75,10 +75,10 @@ namespace Layout
 		}
 
 		/// The viaduct deck graph's inputs for a cell: its province's stone (the deck and parapets, as the piers and arches)
-		private static Dictionary<string, object> ViaductInputs(CellPlan plan) => new Dictionary<string, object> { ["Stone"] = PathStyle.Stone(ProvinceOf(plan)) };
+		private static Dictionary<string, object> ViaductInputs(CellPlan plan) => new() { ["Stone"] = PathStyle.Stone(ProvinceOf(plan)) };
 
 		/// The viaduct kit's parts as batched tile kinds, by part and stone
-		private readonly Dictionary<string, int> viaductKits = new Dictionary<string, int>();
+		private readonly Dictionary<string, int> viaductKits = new();
 
 		/// A part of the viaduct kit in a stone as a tile kind, made once per stone (it's a few hundred faces, made here rather than by a
 		/// graph job, so the piers need no wait); -1 if it can't be made
@@ -89,7 +89,7 @@ namespace Layout
 			{
 				return made;
 			}
-			GraphResult result = new GraphResult { Geometry = ViaductKit.Build(part, stone, true) };
+			GraphResult result = new() { Geometry = ViaductKit.Build(part, stone, true) };
 			made = tiles != null ? tiles.AddKit(key, GeometryOutput.From(result, realiseInstances: false, middleLevel: false), true, null, true) : -1;
 			viaductKits[key] = made;
 			return made;
@@ -253,7 +253,7 @@ namespace Layout
 					return;
 				}
 				arches++;
-				Vector3 scale = new Vector3(1, upScale, clear / ViaductKit.UnitClear);
+				Vector3 scale = new(1, upScale, clear / ViaductKit.UnitClear);
 				Tile(holder, plan.cell, bay, $"Arch {arches} of {what}", middle, turned, scale);
 				float groundA = host.Surface.Level(a.ground), groundB = host.Surface.Level(b.ground);
 				if (plan.settlement < 0 || water || way || Mathf.Abs(groundA - groundB) > ShopLevel || spring < ShopLowest || spring > ShopHighest

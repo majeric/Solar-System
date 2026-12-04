@@ -65,7 +65,7 @@ namespace Layout
 
 		private static string Write(string body, TilePicks picks, long ms)
 		{
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			List<(int cell, string kind, float length)> stubs = picks.Stubs;
 			text.AppendLine($"{body}: the stub rule would take out {stubs.Count} stretches, {stubs.Sum(s => s.length):0} m of way in all (dry run, {ms / 1000f:0.0} s; nothing saved)");
 			foreach (IGrouping<string, (int cell, string kind, float length)> kind in stubs.GroupBy(s => s.kind).OrderBy(g => g.Key))
@@ -80,7 +80,7 @@ namespace Layout
 			}
 			text.AppendLine();
 			text.AppendLine("Every count, all provinces together (the ends' pieces by name; patches with why):");
-			SortedDictionary<string, int> all = new SortedDictionary<string, int>();
+			SortedDictionary<string, int> all = new();
 			foreach (SortedDictionary<string, int> row in picks.Counts.Values)
 			{
 				foreach (KeyValuePair<string, int> entry in row)

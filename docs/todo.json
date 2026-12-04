@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -7942,6 +7942,23 @@
           "requestedBy": "Claude",
           "date": "2026-12-03",
           "body": "Dry run at ring cell 142 (2026-12-03): 145 of 648 way stretches with the ground over 0.3 m from the way's level (worst 2.83 m); across a way the ground fell 0.18 m against 0.15 natural, where Humble Abode's go 0.73 to 0.04. No frame bug found by reading; likely large town buildings' plots (levelled to their footprint's mean, easing 14 m out) overruling the ways beside them. The dry run now breaks it down (what has the say by each, the five worst): run it with Majeric's OK. If plots: seat a building's plot at its frontage way's level, a design call for Majeric."
+        },
+        {
+          "id": "bug-dc-start-astronaut-unplaced",
+          "title": "Dual contouring scene: the astronaut isn't placed at the start and drifts in space",
+          "status": "bug",
+          "priority": "high",
+          "project": "flight",
+          "date": "2026-12-03",
+          "body": "2026-12-03, DualContourSolarSystem: 'Start Places: the astronaut couldn't be placed (no flat, clear ground found near the site)' for the Space Elevator Pad, and 'Shuttle berth: no level, clear ground within 96 m'. The astronaut was left in space near the twins, 24 km from anything. Cause: in this scene land is built only round the player, who starts away from the pad, so FlatClear finds no ground there in the 20 s wait. Put right by hand: the astronaut moved over the pad (TestSites.PutPlayer), the land built, then PutAstronautOnPad succeeded. Fix: GameSetUp.StartAt should bring the player (or the land's focus) over the pad before asking for flat ground."
+        },
+        {
+          "id": "far-colliders-casts",
+          "title": "Casts at far bodies miss: FarColliders takes their colliders out of casts too",
+          "status": "bug",
+          "project": "performance",
+          "date": "2026-12-04",
+          "body": "Found 2026-12-04 fixing the start: Rigidbody.detectCollisions off removes a body's colliders from ray and shape casts, not just the simulation. The start's pad search now asks FarColliders.Hold first (891d4447); anything else that casts at a body more than its radius + 5 km from the camera and every mover (altitude or landing readouts, navigation, a jump's ground search outside TestSites) still misses until something comes near. Check those callers."
         }
       ]
     },

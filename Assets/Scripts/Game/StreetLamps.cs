@@ -90,7 +90,7 @@ public class StreetLamps : MonoBehaviour
 	{
 		Transform holder = new GameObject("Street Lamps").transform;
 		holder.SetParent(transform, false);
-		Random random = new Random(11);
+		Random random = new(11);
 
 		// Which way the lamp model's arm reaches, in its own space, from where its light sits
 		Transform modelPoint = FindChild(lampModel.transform, "LightPoint");
@@ -105,7 +105,7 @@ public class StreetLamps : MonoBehaviour
 			int side = i % 2 == 0 ? 1 : -1;
 
 			// In the habitat's own frame: its up is the spin axis, the ring lies in its XZ plane
-			Vector3 radial = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+			Vector3 radial = new(Mathf.Cos(angle), 0, Mathf.Sin(angle));
 			Vector3 axial = Vector3.up * (side * offsetFromCentre);
 			Vector3 above = transform.TransformPoint(radial * (_habitat.floorRadius - 20) + axial);
 			Vector3 outwards = transform.TransformDirection(radial);
@@ -132,7 +132,7 @@ public class StreetLamps : MonoBehaviour
 			pole.height = 7;
 			pole.center = Vector3.up * 3.5f;
 
-			Lamp lamp = new Lamp
+			Lamp lamp = new()
 			{
 				transform = go.transform,
 				lightPoint = FindChild(go.transform, "LightPoint") ?? go.transform,
@@ -155,7 +155,7 @@ public class StreetLamps : MonoBehaviour
 
 			lamp.renderer.sharedMaterials = lamp.offMaterials;
 
-			GameObject lightObject = new GameObject("Light");
+			GameObject lightObject = new("Light");
 			lightObject.transform.SetParent(lamp.lightPoint, false);
 			lamp.light = lightObject.AddComponent<Light>();
 			lamp.light.type = LightType.Point;

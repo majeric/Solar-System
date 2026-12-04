@@ -190,7 +190,7 @@ public partial class Frontend
 	{
 		const int width = 256;
 		const int height = 144;
-		Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+		Texture2D texture = new(width, height, TextureFormat.RGBA32, false)
 		{
 			wrapMode = TextureWrapMode.Clamp,
 			filterMode = FilterMode.Bilinear,

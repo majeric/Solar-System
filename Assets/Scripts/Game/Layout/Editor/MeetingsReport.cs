@@ -63,8 +63,8 @@ namespace Layout
 		/// Writes the whole report on the baked plans to Temp/meetings-report.txt and gives back its summary
 		public static string Write(string body)
 		{
-			List<CellPlan> plans = new List<CellPlan>();
-			using (CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
+			List<CellPlan> plans = new();
+			using (CellPack.Reader reader = new(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
 			{
 				for (int c = 0; c < reader.Count; c++)
 				{
@@ -118,7 +118,7 @@ namespace Layout
 		/// (claims, lanes, ground edits, streets, cell plans) isn't made, so this counts the railway's own meetings only
 		public static string DryRunRailway(string body)
 		{
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			WorldCorridors baked = WorldCorridorsBaker.Load(body);
 			WorldHeights heights = WorldHeightsBaker.Load(body);
 			WorldRoutes routes = WorldRoutesBaker.Load(body);
@@ -163,7 +163,7 @@ namespace Layout
 		/// A set of corridors' turnouts and portals against its railways' crossings of rivers, and against each other
 		private static string Railway(WorldCorridors corridors, WorldHeights heights, WorldRoutes routes)
 		{
-			List<MeetingGround> turnouts = new List<MeetingGround>(), crossings = new List<MeetingGround>();
+			List<MeetingGround> turnouts = new(), crossings = new();
 			foreach (Node node in corridors.Nodes)
 			{
 				if (node.kind == NodeKind.Turnout)
@@ -189,7 +189,7 @@ namespace Layout
 			string portals = "";
 			if (heights != null && routes != null)
 			{
-				List<MeetingGround> faces = new List<MeetingGround>();
+				List<MeetingGround> faces = new();
 				foreach (TunnelPortal portal in WorldTunnels.All(corridors, heights, routes.Settings))
 				{
 					faces.Add(MeetingGround.Disc(portal.centre, WorldTunnels.Edit(portal).radius));
@@ -228,8 +228,8 @@ namespace Layout
 			// A lift is allowed outside a station's level stretch and a turnout's, with the climb and the curve's window past it
 			const float stationLevel = 190, turnoutLevel = 60, climb = 155, walkNear = 40, turnoutKeepOff = 70;
 
-			List<CellPlan> plans = new List<CellPlan>();
-			using (CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
+			List<CellPlan> plans = new();
+			using (CellPack.Reader reader = new(CellPackBaker.PathFor(body), LayoutSurfaces.For(body)))
 			{
 				for (int c = 0; c < reader.Count; c++)
 				{
@@ -237,7 +237,7 @@ namespace Layout
 				}
 			}
 
-			List<Vector3> stations = new List<Vector3>(), turnouts = new List<Vector3>();
+			List<Vector3> stations = new(), turnouts = new();
 			foreach (CellPlan plan in plans)
 			{
 				if (plan.station)
@@ -262,7 +262,7 @@ namespace Layout
 				return best;
 			}
 
-			SortedDictionary<string, List<string>> crossings = new SortedDictionary<string, List<string>>(), walks = new SortedDictionary<string, List<string>>();
+			SortedDictionary<string, List<string>> crossings = new(), walks = new();
 			void Count(SortedDictionary<string, List<string>> table, string variant, string place)
 			{
 				if (!table.TryGetValue(variant, out List<string> list))
@@ -396,7 +396,7 @@ namespace Layout
 				}
 			}
 
-			StringBuilder head = new StringBuilder($"Which piece each railway crossing of water would get in {body}'s plan (docs/intersections-kit.md, 1a and 1b):\n");
+			StringBuilder head = new($"Which piece each railway crossing of water would get in {body}'s plan (docs/intersections-kit.md, 1a and 1b):\n");
 			foreach (KeyValuePair<string, List<string>> row in crossings)
 			{
 				head.AppendLine($"  {row.Value.Count,4}  {row.Key.Substring(2)}");
@@ -408,7 +408,7 @@ namespace Layout
 				head.AppendLine($"  {row.Value.Count,4}  {row.Key.Substring(2)}");
 			}
 
-			StringBuilder all = new StringBuilder(head.ToString());
+			StringBuilder all = new(head.ToString());
 			foreach (SortedDictionary<string, List<string>> table in new[] { crossings, walks })
 			{
 				foreach (KeyValuePair<string, List<string>> row in table)
@@ -427,7 +427,7 @@ namespace Layout
 
 		private static string Write(string body, List<CellPlan> plans, string path)
 		{
-			List<Site> sites = new List<Site>();
+			List<Site> sites = new();
 			foreach (CellPlan plan in plans)
 			{
 				Gather(plan, sites);
@@ -569,11 +569,11 @@ namespace Layout
 			return a == Kind.Turnout && (b == Kind.Junction || b == Kind.Turnout) || crossing && b == Kind.JoinTile || a == Kind.Junction && b == Kind.Station || a == Kind.Station && b == Kind.Station;
 		}
 
-		private static Vector3Int Key(Vector3 at) => new Vector3Int(Mathf.FloorToInt(at.x / Grid), Mathf.FloorToInt(at.y / Grid), Mathf.FloorToInt(at.z / Grid));
+		private static Vector3Int Key(Vector3 at) => new(Mathf.FloorToInt(at.x / Grid), Mathf.FloorToInt(at.y / Grid), Mathf.FloorToInt(at.z / Grid));
 
 		private static Dictionary<Vector3Int, List<int>> Buckets(List<Site> sites)
 		{
-			Dictionary<Vector3Int, List<int>> buckets = new Dictionary<Vector3Int, List<int>>();
+			Dictionary<Vector3Int, List<int>> buckets = new();
 			for (int i = 0; i < sites.Count; i++)
 			{
 				Vector3Int key = Key(sites[i].At);
@@ -613,7 +613,7 @@ namespace Layout
 		private static List<Site> Distinct(List<Site> sites)
 		{
 			Dictionary<Vector3Int, List<int>> buckets = Buckets(sites);
-			List<Site> kept = new List<Site>();
+			List<Site> kept = new();
 			for (int i = 0; i < sites.Count; i++)
 			{
 				bool seen = false;
@@ -638,7 +638,7 @@ namespace Layout
 		private static List<(int a, int b)> Stacks(List<Site> sites)
 		{
 			Dictionary<Vector3Int, List<int>> buckets = Buckets(sites);
-			List<(int a, int b)> pairs = new List<(int a, int b)>();
+			List<(int a, int b)> pairs = new();
 			float furthest = 0;
 			foreach (Site site in sites)
 			{
@@ -694,7 +694,7 @@ namespace Layout
 				parent[Root(a)] = Root(b);
 			}
 
-			Dictionary<int, List<int>> places = new Dictionary<int, List<int>>();
+			Dictionary<int, List<int>> places = new();
 			foreach ((int a, int _) in pairs)
 			{
 				int root = Root(a);
@@ -712,10 +712,10 @@ namespace Layout
 				}
 			}
 
-			List<List<int>> ordered = new List<List<int>>(places.Values);
+			List<List<int>> ordered = new(places.Values);
 			ordered.Sort((x, y) => y.Count != x.Count ? y.Count.CompareTo(x.Count) : sites[x[0]].cell.CompareTo(sites[y[0]].cell));
 
-			StringBuilder head = new StringBuilder();
+			StringBuilder head = new();
 			head.AppendLine($"Stacked meetings in {body}'s plan ({cells} cells): {sites.Count} meetings, {ordered.Count} places where two or more share ground ({pairs.Count} overlapping pairs)");
 			head.AppendLine();
 			head.AppendLine("Meetings by kind:");
@@ -739,13 +739,13 @@ namespace Layout
 
 			head.AppendLine();
 			head.AppendLine("Places by how many meetings share them:");
-			Dictionary<int, int> sizes = new Dictionary<int, int>();
+			Dictionary<int, int> sizes = new();
 			foreach (List<int> place in ordered)
 			{
 				sizes[place.Count] = sizes.TryGetValue(place.Count, out int n) ? n + 1 : 1;
 			}
 
-			List<int> sizeKeys = new List<int>(sizes.Keys);
+			List<int> sizeKeys = new(sizes.Keys);
 			sizeKeys.Sort((x, y) => y.CompareTo(x));
 			foreach (int size in sizeKeys)
 			{
@@ -782,7 +782,7 @@ namespace Layout
 			head.AppendLine(string.Format(CultureInfo.InvariantCulture, "Railway over river: {0} with nothing built (the track neither clear of the stream nor under it), {1} culverts over 6 m tall (the tallest {2:F1} m; designed for 3.5)", nothing, tall, tallest));
 			summary = head.ToString();
 
-			StringBuilder all = new StringBuilder(summary);
+			StringBuilder all = new(summary);
 			all.AppendLine();
 			all.AppendLine("Every place, the most crowded first (type the cell's number into F7 to go there):");
 			foreach (List<int> place in ordered)

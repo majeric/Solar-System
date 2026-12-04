@@ -39,9 +39,9 @@ public static class BakeProgress
 	private const int ReportGapMilliseconds = 100;
 	private const float UntimedSeconds = 5f;
 
-	private static readonly Stopwatch Whole = new Stopwatch();
-	private static readonly Stopwatch Current = new Stopwatch();
-	private static readonly Stopwatch SinceShown = new Stopwatch();
+	private static readonly Stopwatch Whole = new();
+	private static readonly Stopwatch Current = new();
+	private static readonly Stopwatch SinceShown = new();
 	private static StepTimes times;
 
 	public static string Title { get; private set; }

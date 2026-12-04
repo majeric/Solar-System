@@ -30,8 +30,8 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			bool terrace = ctx.Setting("Style") == "Terrace";
-			PrismWriter w = new PrismWriter();
-			RoofOps.Plants plants = new RoofOps.Plants(ctx.Int("Seed"));
+			PrismWriter w = new();
+			RoofOps.Plants plants = new(ctx.Int("Seed"));
 			float top = float.MinValue;
 			foreach ((List<Vector2> poly, float z) in RoofOps.Roofs(ctx.GeometryRead("Roof")))
 			{

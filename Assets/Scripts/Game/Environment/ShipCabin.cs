@@ -256,7 +256,7 @@ public class ShipCabin : MonoBehaviour
 			int enclosed = 0;
 			foreach (Vector3 axis in Axes)
 			{
-				Ray ray = new Ray(point, rotation * axis);
+				Ray ray = new(point, rotation * axis);
 				foreach (Collider collider in _hull)
 				{
 					if (collider && collider.enabled && collider.gameObject.activeInHierarchy && collider.Raycast(ray, out _, _reach))
@@ -311,10 +311,10 @@ public class ShipCabin : MonoBehaviour
 		Vector3 local = Quaternion.Inverse(rotation) * (point - position);
 		Vector3 scale = transform.lossyScale;
 		local = new Vector3(local.x / scale.x, local.y / scale.y, local.z / scale.z);
-		System.Text.StringBuilder why = new System.Text.StringBuilder($"in the hull's box {_localBounds.Contains(local)} ({_localBounds.min:F2} to {_localBounds.max:F2}), {_hull.Count} colliders:");
+		System.Text.StringBuilder why = new($"in the hull's box {_localBounds.Contains(local)} ({_localBounds.min:F2} to {_localBounds.max:F2}), {_hull.Count} colliders:");
 		foreach (Vector3 axis in Axes)
 		{
-			Ray ray = new Ray(point, rotation * axis);
+			Ray ray = new(point, rotation * axis);
 			string first = "-";
 			float nearest = float.MaxValue;
 			foreach (Collider collider in _hull)

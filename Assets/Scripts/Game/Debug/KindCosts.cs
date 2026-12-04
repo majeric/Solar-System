@@ -10,7 +10,7 @@ public static class KindCosts
 {
 	public static string Write(string name)
 	{
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 #if UNITY_EDITOR
 		sb.AppendLine($"FRAME\ttriangles {UnityEditor.UnityStats.triangles}\tdraws {UnityEditor.UnityStats.drawCalls}\tbatches {UnityEditor.UnityStats.batches}\tset passes {UnityEditor.UnityStats.setPassCalls}\tshadow casters {UnityEditor.UnityStats.shadowCasters}");
 #endif
@@ -23,7 +23,7 @@ public static class KindCosts
 			woods.Costs(sb);
 		}
 		sb.AppendLine("RENDERERS\tgroup\tin view\ttriangles\tcasting shadows");
-		Dictionary<string, (int count, long triangles, int casting)> groups = new Dictionary<string, (int, long, int)>();
+		Dictionary<string, (int count, long triangles, int casting)> groups = new();
 		foreach (MeshRenderer renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
 		{
 			MeshFilter filter = renderer.isVisible ? renderer.GetComponent<MeshFilter>() : null;
@@ -40,7 +40,7 @@ public static class KindCosts
 			groups.TryGetValue(key, out (int count, long triangles, int casting) had);
 			groups[key] = (had.count + 1, had.triangles + triangles, had.casting + (renderer.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off ? 1 : 0));
 		}
-		List<KeyValuePair<string, (int count, long triangles, int casting)>> sorted = new List<KeyValuePair<string, (int count, long triangles, int casting)>>(groups);
+		List<KeyValuePair<string, (int count, long triangles, int casting)>> sorted = new(groups);
 		sorted.Sort((a, b) => b.Value.triangles.CompareTo(a.Value.triangles));
 		foreach (KeyValuePair<string, (int count, long triangles, int casting)> group in sorted)
 		{
@@ -56,7 +56,7 @@ public static class KindCosts
 	/// so that every cell's ground reads as one group
 	private static string Group(Transform at)
 	{
-		List<string> names = new List<string>();
+		List<string> names = new();
 		for (Transform t = at; t; t = t.parent)
 		{
 			names.Add(t.name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ', '-'));

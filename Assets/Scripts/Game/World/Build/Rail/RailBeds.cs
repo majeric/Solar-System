@@ -81,7 +81,7 @@ namespace World
 		/// Every rail's beds: its open, viaduct and tube runs in pieces (tunnels are left to the hill over them)
 		public static GroundEdits Build(PlanRail[] rails, float radius, out float metres)
 		{
-			GroundEdits set = new GroundEdits();
+			GroundEdits set = new();
 			metres = 0;
 			foreach (PlanRail rail in rails)
 			{
@@ -133,10 +133,10 @@ namespace World
 		{
 			Vector3 centre = line.Up[(a + b) / 2];
 			Vector3 east = Vector3.Cross(centre, line.Tangent((a + b) / 2, radius)).normalized;
-			PatchFrame frame = new PatchFrame(centre, east, radius);
+			PatchFrame frame = new(centre, east, radius);
 			float level = kind == 'T' ? CoverTop : kind == 'U' ? -Invert : kind == 'B' ? -Deck : -Ballast;
 			float half = kind == 'T' ? CoverHalf : kind == 'U' ? TubeHalf : TrackHalf;
-			List<Vector4> points = new List<Vector4>();
+			List<Vector4> points = new();
 			for (int i = a; i <= b; i++)
 			{
 				Vector2 map = frame.ToMap(line.Up[i]);

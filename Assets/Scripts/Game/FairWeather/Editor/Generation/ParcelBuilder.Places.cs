@@ -20,7 +20,7 @@ namespace FairWeather.Generation
 				{
 					float side = Mathf.Sign(port.a);
 					bool hangarDone = false;
-					List<(Vector2 dir, float gap)> candidates = new List<(Vector2 dir, float gap)>();
+					List<(Vector2 dir, float gap)> candidates = new();
 					foreach (float gap in new[] { 8f, 16f, 26f })
 					{
 						for (int angle = 0; angle < 360; angle += 30)
@@ -40,7 +40,7 @@ namespace FairWeather.Generation
 						}
 
 						hangarDone = true;
-						Vector2 sideways = new Vector2(-dir.y, dir.x);
+						Vector2 sideways = new(-dir.y, dir.x);
 						Vector2 next = centre + sideways * (17 + 6 + 10);
 						Kind kind = port.inCity ? Kind.Terminal : Kind.Depot;
 						Vector2 size = port.inCity ? new Vector2(30, 20) : new Vector2(20, 16);
@@ -104,11 +104,11 @@ namespace FairWeather.Generation
 				for (int i = 0; i < deep.Count; i += 3)
 				{
 					LandUse.Cell cell = deep[i];
-					Vector2 best = new Vector2(cell.s, cell.a);
+					Vector2 best = new(cell.s, cell.a);
 					float bestH = float.MinValue;
 					for (int t = 0; t < 40; t++)
 					{
-						Vector2 p = new Vector2(Space.Wrap(cell.s + Range(-90, 90)), Mathf.Clamp(cell.a + Range(-60, 60), -185, 185));
+						Vector2 p = new(Space.Wrap(cell.s + Range(-90, 90)), Mathf.Clamp(cell.a + Range(-60, 60), -185, 185));
 						if (_cells.Nearest(p.x, p.y) != cell.id || Mathf.Abs(p.y) < 60)
 						{
 							continue;
@@ -141,7 +141,7 @@ namespace FairWeather.Generation
 			{
 				foreach (LandUse.Cell cell in _land.cells)
 				{
-					Random rng = new Random(_context.Seed("Parcels.Plots", "machine" + cell.id));
+					Random rng = new(_context.Seed("Parcels.Plots", "machine" + cell.id));
 					bool In(Vector2 p) => _cells.Nearest(p.x, p.y) == cell.id;
 					double roll = rng.NextDouble();
 					switch (cell.use)

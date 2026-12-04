@@ -48,7 +48,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			// Where the time goes (Majeric, 2026-10-02): each phase timed, and what was written against what was kept
 			Stopwatch watch = Stopwatch.StartNew();
-			List<string> phases = new List<string>();
+			List<string> phases = new();
 			void Lap(string phase)
 			{
 				phases.Add($"{phase} {watch.Elapsed.TotalSeconds:0.0} s");
@@ -156,7 +156,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Physics.SyncTransforms();
 				GeometryGraph top = LandscapeGraphs.CreateAll();
 				Lap($"graphs ({GeometryNodesExamples.GraphsWritten} written, {GeometryNodesExamples.GraphsUnchanged} unchanged)");
-				GameObject graphs = new GameObject("Graphs");
+				GameObject graphs = new("Graphs");
 				graphs.SetActive(false);
 				GeometryGraphRenderer renderer = graphs.AddComponent<GeometryGraphRenderer>();
 				// Off until baked: switched on with no bake it evaluates the whole landscape at once (68 s), only for
@@ -413,7 +413,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A colour map as a PNG asset: uncompressed, clamped, bilinear, colours in sRGB
 		private static void SaveMap(Color[] pixels, int size, string path)
 		{
-			Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+			Texture2D tex = new(size, size, TextureFormat.RGBA32, false);
 			tex.SetPixels(pixels);
 			byte[] png = tex.EncodeToPNG();
 			Object.DestroyImmediate(tex);
@@ -451,7 +451,7 @@ namespace Heliopause.GeometryNodes.Editor
 			// Biomes blend over about 10 m at their borders (LandscapeMap.SplatBlend), as the plants mingle
 			float[,,] splat = LandscapeMap.SplatWeights(tx * TileSize, tz * TileSize, TileSize, SplatResolution);
 
-			Vector3 size = new Vector3(TileSize, HeightRange, TileSize);
+			Vector3 size = new(TileSize, HeightRange, TileSize);
 			if (data.heightmapResolution == HeightResolution && data.alphamapResolution == SplatResolution && data.size == size
 				&& Same(data.terrainLayers, layers) && Same(data.GetHeights(0, 0, HeightResolution, HeightResolution), heights, 2e-5f)
 				&& Same(data.GetAlphamaps(0, 0, SplatResolution, SplatResolution), splat, 0.01f))
@@ -527,7 +527,7 @@ namespace Heliopause.GeometryNodes.Editor
 				string texturePath = $"{Folder}/Terrain/{name}.png";
 				Color colour = LandscapeMap.Ground[b];
 				const int size = 64;
-				Texture2D texture = new Texture2D(size, size, TextureFormat.RGB24, true);
+				Texture2D texture = new(size, size, TextureFormat.RGB24, true);
 				for (int y = 0; y < size; y++)
 				{
 					for (int x = 0; x < size; x++)
@@ -597,7 +597,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Scene already = SceneManager.GetSceneByPath(ScenePath);
 			Scene scene = already.isLoaded ? already : EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
 			// Other open scenes (the examples sit over the same ground) are hidden for the render and put back after
-			List<GameObject> hidden = new List<GameObject>();
+			List<GameObject> hidden = new();
 			for (int i = 0; i < SceneManager.sceneCount; i++)
 			{
 				Scene other = SceneManager.GetSceneAt(i);
@@ -618,7 +618,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			try
 			{
-				GameObject go = new GameObject("Render Camera");
+				GameObject go = new("Render Camera");
 				SceneManager.MoveGameObjectToScene(go, scene);
 				Camera cam = go.AddComponent<Camera>();
 				cam.scene = scene;
@@ -628,10 +628,10 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.backgroundColor = new Color(0.55f, 0.7f, 0.85f);
 				go.transform.position = eye;
 				go.transform.LookAt(look);
-				RenderTexture rt = new RenderTexture(width, height, 24);
+				RenderTexture rt = new(width, height, 24);
 				cam.targetTexture = rt;
 				cam.Render();
-				Texture2D tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+				Texture2D tex = new(width, height, TextureFormat.RGB24, false);
 				RenderTexture.active = rt;
 				tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 				tex.Apply();

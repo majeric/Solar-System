@@ -56,7 +56,7 @@ namespace Layout
 
 		public static WorldHeights Bake(CelestialBody body, CelestialBodyShape shape, int divisions)
 		{
-			SphereMesh sphere = new SphereMesh(divisions);
+			SphereMesh sphere = new(divisions);
 			Vector3[] corners = (Vector3[])sphere.Vertices.Clone();
 			ComputeBuffer buffer = null;
 			try
@@ -124,7 +124,7 @@ namespace Layout
 			WorldHeightMap map = WorldHeightMap.Build(Load(bodyName), width);
 			long built = timer.ElapsedMilliseconds;
 
-			Texture2D raw = new Texture2D(map.Width, map.Height, TextureFormat.RFloat, false, true);
+			Texture2D raw = new(map.Width, map.Height, TextureFormat.RFloat, false, true);
 			raw.SetPixelData(map.Metres, 0);
 			raw.Apply();
 			string exr = MapPathFor(bodyName) + ".exr";

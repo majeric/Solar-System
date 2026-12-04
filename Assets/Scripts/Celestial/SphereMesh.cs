@@ -74,7 +74,7 @@ public class SphereMesh
 	private void CreateFace(Edge sideA, Edge sideB, Edge bottom, bool reverse)
 	{
 		int numPointsInEdge = sideA.vertexIndices.Length;
-		FixedSizeList<int> vertexMap = new FixedSizeList<int>(numVertsPerFace);
+		FixedSizeList<int> vertexMap = new(numVertsPerFace);
 		vertexMap.Add(sideA.vertexIndices[0]); // top of triangle
 
 		for (int i = 1; i < numPointsInEdge - 1; i++)

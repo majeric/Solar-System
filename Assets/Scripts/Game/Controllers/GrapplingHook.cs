@@ -8,7 +8,6 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerController))]
 public class GrapplingHook : MonoBehaviour
 {
-	public KeyCode button = KeyCode.Mouse1;
 	[Tooltip("Furthest the hook can reach, in metres")]
 	public float range = 400;
 	[Tooltip("How fast the hook flies out, in metres per second")]
@@ -79,7 +78,7 @@ public class GrapplingHook : MonoBehaviour
 		_player = GetComponent<PlayerController>();
 		_rb = GetComponent<Rigidbody>();
 
-		GameObject lineObject = new GameObject("Grapple Line");
+		GameObject lineObject = new("Grapple Line");
 		lineObject.transform.SetParent(transform, false);
 		_line = lineObject.AddComponent<LineRenderer>();
 		_line.positionCount = 2;
@@ -94,7 +93,7 @@ public class GrapplingHook : MonoBehaviour
 
 	private void Update()
 	{
-		if (Time.timeScale > 0 && Input.GetKeyDown(button))
+		if (Time.timeScale > 0 && GameInput.Grapple.WasPressedThisFrame())
 		{
 			if (_state == State.Idle)
 			{

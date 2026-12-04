@@ -176,7 +176,7 @@ public class NavPlanner : MonoBehaviour
 		return true;
 	}
 
-	private static bool Fine => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+	private static bool Fine => GameInput.Shift.IsPressed();
 
 	/// The press held or let go, each frame while seated
 	private void FollowPress(Camera cam)
@@ -190,7 +190,7 @@ public class NavPlanner : MonoBehaviour
 		{
 			_moved = true;
 		}
-		bool held = Input.GetMouseButton(0);
+		bool held = GameInput.Click.IsPressed();
 		IReadOnlyList<PlannedBurn> burns = NavPlan.Burns;
 		switch (_drag)
 		{
@@ -327,7 +327,7 @@ public class NavPlanner : MonoBehaviour
 			_selected = NavPlan.Burns.Count - 1;
 		}
 		FollowPress(cam);
-		if (Selected >= 0 && (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Backspace)))
+		if (Selected >= 0 && GameInput.Delete.WasPressedThisFrame())
 		{
 			NavPlan.Remove(Selected);
 			_selected = Mathf.Min(_selected, NavPlan.Burns.Count - 1);
@@ -640,7 +640,7 @@ public class NavPlanner : MonoBehaviour
 						continue;
 					}
 					float w = label.Length * 13 * 0.56f + 22;
-					Rect rect = new Rect(x, yy - 25, w, 22);
+					Rect rect = new(x, yy - 25, w, 22);
 					bool over = rect.Contains(_hologram.Pointer);
 					Color c = over ? text : dim;
 					if (over)

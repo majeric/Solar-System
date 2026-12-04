@@ -121,7 +121,7 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 			if (ring >= 0 && ring < ark._rings.Count)
 			{
 				frame = ark._rings[ring];
-				Vector3 radial = new Vector3(local.x, local.y, 0);
+				Vector3 radial = new(local.x, local.y, 0);
 				up = ark.PhysicsRotation * -radial.normalized;
 				spinning = true;
 				height = Mathf.Max(0, FloorRadius - radial.magnitude);
@@ -186,7 +186,7 @@ public partial class Ark : MonoBehaviour, IRotatingFrame, IDockStation
 			yield break;
 		}
 
-		GameObject go = new GameObject("The Ark");
+		GameObject go = new("The Ark");
 		go.SetActive(false);
 		Rigidbody rb = go.AddComponent<Rigidbody>();
 		rb.isKinematic = true;

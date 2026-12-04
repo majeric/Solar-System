@@ -24,7 +24,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static readonly Color ClayUnder = new(0.70f, 0.41f, 0.21f);
 		private static readonly Color RailGlass = new(0.66f, 0.82f, 0.88f, 0f);
 
-		private static readonly Dictionary<string, GeometryGraph> Made = new Dictionary<string, GeometryGraph>();
+		private static readonly Dictionary<string, GeometryGraph> Made = new();
 
 		[MenuItem("Tools/Geometry Nodes/Create Balcony Tower")]
 		private static void Menu() => Debug.Log($"Made {CreateAll()} tower graphs");
@@ -161,7 +161,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef tread = Paint(b, b.Node("Mesh/Cube").Set("Size", new Vector3(HumanScale.Tread + 0.02f, 0.06f, TowerKit.FlightWidth)), "Mesh", Timber);
 			GraphBuilder.NodeRef treads = b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(tread, "Geometry", "Instance").Label("Treads");
 
-			Vector3 pitch = new Vector3(0, 0, Mathf.Atan2(TowerKit.FlightRise, run) * Mathf.Rad2Deg);
+			Vector3 pitch = new(0, 0, Mathf.Atan2(TowerKit.FlightRise, run) * Mathf.Rad2Deg);
 			GraphBuilder.NodeRef side = Join(b,
 				Box(b, new Vector3(length, 0.24f, 0.07f), new Vector3(run / 2, TowerKit.FlightRise / 2 - 0.1f, 0), DarkTimber, pitch),
 				Box(b, new Vector3(length, 0.06f, 0.08f), new Vector3(run / 2, TowerKit.FlightRise / 2 + 0.95f, 0), Timber, pitch),
@@ -178,7 +178,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void StairLanding(GraphBuilder b)
 		{
 			float hx = TowerKit.LandingWidth / 2 - 0.08f, hz = TowerKit.LandingDepth / 2 - 0.08f;
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> parts = new()
 			{
 				Box(b, new Vector3(TowerKit.LandingWidth, 0.12f, TowerKit.LandingDepth), new Vector3(0, -0.06f, 0), Timber),
 				b.Node("Geometry/Transform").From(Use(b, "Stair Rail"), "Geometry", "Geometry").Set("Translation", new Vector3(0, 0, TowerKit.LandingDepth / 2 - 0.03f))
@@ -207,7 +207,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// slab it starts on, railed both sides
 		private static void Bridge(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { Box(b, new Vector3(1.2f, 0.15f, 1), new Vector3(0, -0.045f, 0.5f), Timber) };
+			List<GraphBuilder.NodeRef> parts = new() { Box(b, new Vector3(1.2f, 0.15f, 1), new Vector3(0, -0.045f, 0.5f), Timber) };
 			foreach (float x in new[] { -0.57f, 0.57f })
 			{
 				parts.Add(Box(b, new Vector3(0.05f, 0.05f, 1), new Vector3(x, 0.55f, 0.5f), Timber));
@@ -221,7 +221,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Dome(GraphBuilder b)
 		{
 			float r = TowerKit.TopRadius;
-			List<Vector3> points = new List<Vector3> { Vector3.zero, new(r + 0.05f, 0, 0), new(r + 0.05f, 0.3f, 0) };
+			List<Vector3> points = new() { Vector3.zero, new(r + 0.05f, 0, 0), new(r + 0.05f, 0.3f, 0) };
 			for (int k = 1; k <= 6; k++)
 			{
 				float a = k / 6f * Mathf.PI / 2;
@@ -326,7 +326,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Storeys(GraphBuilder b)
 		{
 			b.Parameter("Floors", ValueKind.Int, 4).Parameter("Core Radius", ValueKind.Float, 3.2f).Parameter("Seed", ValueKind.Int, 0).Parameter("Clay", ValueKind.Bool, false);
-			List<GraphBuilder.NodeRef> floors = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> floors = new();
 			for (int level = 1; level <= 5; level++)
 			{
 				GraphBuilder.NodeRef storey = Use(b, "Storey").Set("Level", level).FromInput("Core Radius", "Core Radius").FromInput("Seed", "Seed").FromInput("Clay", "Clay").Label($"Storey {level}");
@@ -457,7 +457,7 @@ namespace Heliopause.GeometryNodes.Editor
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Earth.mat"),
 			};
 			GeometryOutput graphed = Load().Build(new Dictionary<string, object> { ["Seed"] = 1 });
-			List<string> said = new List<string>
+			List<string> said = new()
 			{
 				FarmFormGraphs.Tile(dir, "Balcony-Tower-graph-s1", 20, 20, root =>
 				{
@@ -467,7 +467,7 @@ namespace Heliopause.GeometryNodes.Editor
 			};
 			for (int seed = 1; seed <= seeds; seed++)
 			{
-				List<TownPiece> pieces = new List<TownPiece>();
+				List<TownPiece> pieces = new();
 				BalconyTowerComposer.Compose(seed, pieces);
 				string line = FarmFormGraphs.Tile(dir, $"Balcony-Tower-s{seed}", 20, 20, root =>
 				{
@@ -491,7 +491,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				foreach (GeometryOutput.MeshPart part in meshes[piece.Part])
 				{
-					GameObject go = new GameObject(TowerKit.Names[piece.Part]);
+					GameObject go = new(TowerKit.Names[piece.Part]);
 					go.transform.SetParent(root, false);
 					go.transform.localPosition = piece.At;
 					go.transform.localRotation = Quaternion.Euler(0, piece.Turn, 0);

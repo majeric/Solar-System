@@ -22,7 +22,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Makes (or remakes, keeping their asset ids) every part and form. By name
 		public static Dictionary<string, GeometryGraph> CreateAll()
 		{
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + TownKit.Folder);
 			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + TownKit.Folder + "/Levels");
 			foreach (TownKit.Part part in TownKit.Parts)
@@ -63,7 +63,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static string ShootSources(string dir, params string[] paths)
 		{
 			Directory.CreateDirectory(dir);
-			List<string> said = new List<string>();
+			List<string> said = new();
 			foreach (string path in paths)
 			{
 				GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(path));
@@ -78,14 +78,14 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Directory.CreateDirectory(dir);
 			Mesh[] meshes = TownKit.Parts.Select(p => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(p.Path)).Build(new Dictionary<string, object>()).Meshes[0].Mesh).ToArray();
-			List<string> said = new List<string>();
+			List<string> said = new();
 			foreach (TownForm form in TownForms.All.Where(f => f.Composed))
 			{
 				foreach ((float width, float depth, int storeys) in form.Sizes)
 				{
 					for (int seed = 0; seed < 2; seed++)
 					{
-						List<TownPiece> pieces = new List<TownPiece>();
+						List<TownPiece> pieces = new();
 						TownComposer.Compose(form.Name, width, depth, storeys, seed, pieces);
 						string line = FarmFormGraphs.Tile(dir, $"{form.Province}-{form.Name.Replace(' ', '-')}-{width:0}x{depth:0}-s{seed}", width, depth, root => Place(root, pieces, meshes));
 						said.Add($"{line}, {pieces.Count} pieces of {pieces.Select(p => p.Part).Distinct().Count()} parts");
@@ -105,7 +105,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			foreach (TownPiece piece in pieces)
 			{
-				GameObject go = new GameObject(TownKit.Parts[piece.Part].Name);
+				GameObject go = new(TownKit.Parts[piece.Part].Name);
 				go.transform.SetParent(root, false);
 				go.transform.localPosition = piece.At;
 				go.transform.localRotation = Quaternion.Euler(0, piece.Turn, 0);

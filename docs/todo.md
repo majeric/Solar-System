@@ -4418,6 +4418,13 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   refuses. Dreamcatcher's frame moves at 269 m/s. The same walk passes on the still ship in the Door Check. Not yet
   known: which contacts hold the capsule (contacts whose normal points down are skipped as ceiling edges and never
   logged). Next: the same session again with every contact of the stopped capsule logged in the ship's frame.
+- **Dual contouring scene: the astronaut isn't placed at the start and drifts in space** [bug] [high priority]
+  (2026-12-03): 2026-12-03, DualContourSolarSystem: 'Start Places: the astronaut couldn't be placed (no flat, clear
+  ground found near the site)' for the Space Elevator Pad, and 'Shuttle berth: no level, clear ground within 96 m'.
+  The astronaut was left in space near the twins, 24 km from anything. Cause: in this scene land is built only round
+  the player, who starts away from the pad, so FlatClear finds no ground there in the 20 s wait. Put right by hand:
+  the astronaut moved over the pad (TestSites.PutPlayer), the land built, then PutAstronautOnPad succeeded. Fix:
+  GameSetUp.StartAt should bring the player (or the land's focus) over the pad before asking for flat ground.
 
 ### Multiplayer
 
@@ -5358,6 +5365,11 @@ The editor tools, the test suites, the to-do window, tidying.
   ms, 200 KB of garbage a frame on foot. Not found: a cause in the last day's commits; needs Majeric's snapshot in the
   shuttle when it is slow. Profiles: Temp/frameprofile-dc-solar.txt, -dc-shuttle.txt, -dc-shuttle-after.txt Majeric,
   2026-11-30: 'I think it might have been a hiccup. Ignore it for now.' Set aside unless it comes back.
+- **Casts at far bodies miss: FarColliders takes their colliders out of casts too** [bug] (2026-12-04): Found
+  2026-12-04 fixing the start: Rigidbody.detectCollisions off removes a body's colliders from ray and shape casts, not
+  just the simulation. The start's pad search now asks FarColliders.Hold first (891d4447); anything else that casts at
+  a body more than its radius + 5 km from the camera and every mover (altitude or landing readouts, navigation, a
+  jump's ground search outside TestSites) still misses until something comes near. Check those callers.
 
 ## Backlog: retired, won't do
 

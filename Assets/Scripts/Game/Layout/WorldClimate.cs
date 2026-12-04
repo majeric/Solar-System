@@ -56,7 +56,7 @@ namespace Layout
 		public static float[] SeaDistances(WorldCells cells, WorldShore shore)
 		{
 			float[] distance = new float[cells.Count];
-			SortedSet<(float distance, int cell)> open = new SortedSet<(float, int)>();
+			SortedSet<(float distance, int cell)> open = new();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				distance[c] = shore.Kinds[c] == CellKind.Land ? float.PositiveInfinity : 0;
@@ -103,8 +103,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(Bands.Length);
@@ -121,8 +121,8 @@ namespace Layout
 
 		public static WorldClimate FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world climate file");

@@ -43,7 +43,7 @@ namespace HumbleAbode
 			Material material = LeafMaterial();
 			Dictionary<string, GeometryGraph> graphs = WildTreeGraphs.CreateAll(save: false);
 			int appended = 0, replaced = 0, nearTriangles = 0, farTriangles = 0;
-			HashSet<string> remapped = new HashSet<string>();
+			HashSet<string> remapped = new();
 			try
 			{
 				foreach (string style in WildTreeGraphs.Styles)
@@ -60,7 +60,7 @@ namespace HumbleAbode
 						(Mesh savedNear, Mesh savedFar) = Save(name, near, far);
 						nearTriangles += savedNear.triangles.Length / 3;
 						farTriangles += savedFar.triangles.Length / 3;
-						InstancePrototypes.Prototype prototype = new InstancePrototypes.Prototype
+						InstancePrototypes.Prototype prototype = new()
 						{
 							name = name,
 							model = Matrix4x4.identity,
@@ -109,7 +109,7 @@ namespace HumbleAbode
 			{
 				float grey = (c.r + c.g + c.b) / 3;
 				const float Richer = 1.15f;
-				Color richer = new Color(Mathf.Clamp01(grey + (c.r - grey) * Richer), Mathf.Clamp01(grey + (c.g - grey) * Richer), Mathf.Clamp01(grey + (c.b - grey) * Richer), c.a);
+				Color richer = new(Mathf.Clamp01(grey + (c.r - grey) * Richer), Mathf.Clamp01(grey + (c.g - grey) * Richer), Mathf.Clamp01(grey + (c.b - grey) * Richer), c.a);
 				Color mapped = WildPalette.Map(family, c);
 				if (Mathf.Abs(mapped.r - richer.r) + Mathf.Abs(mapped.g - richer.g) + Mathf.Abs(mapped.b - richer.b) > 0.003f)
 				{

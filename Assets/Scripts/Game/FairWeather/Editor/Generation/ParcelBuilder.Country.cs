@@ -21,10 +21,10 @@ namespace FairWeather.Generation
 					int wanted = cell.use == Use.Rural ? _rng.Next(_set.homesteadsPerCell.x, _set.homesteadsPerCell.y + 1) : 1;
 					Vector2 size = kind == Kind.Homestead ? new Vector2(34, 28) : new Vector2(46, 36);
 					string name = kind == Kind.Farmyard ? cell.name.Replace(" Farms", "").Replace(" Fields", "").Replace(" Orchards", "").Replace(" Acres", "") + " Farm" : null;
-					List<Vector2> placed = new List<Vector2>();
+					List<Vector2> placed = new();
 
 					// Beside the lanes and tracks through the cell, facing them
-					List<(Vector2 at, Vector2 dir, float half)> spots = new List<(Vector2 at, Vector2 dir, float half)>();
+					List<(Vector2 at, Vector2 dir, float half)> spots = new();
 					foreach (Networks.Route route in _net.routes.Where(r => r.kind is Networks.Kind.Lane or Networks.Kind.Track))
 					{
 						for (int k = 1; k < route.points.Count; k += 3)

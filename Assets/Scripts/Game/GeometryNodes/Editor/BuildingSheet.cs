@@ -33,7 +33,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static string Shoot(string dir)
 		{
 			Directory.CreateDirectory(dir);
-			List<string> said = new List<string>();
+			List<string> said = new();
 			said.Add(Street(Path.Combine(dir, "street-new.png"), true));
 			said.Add(Street(Path.Combine(dir, "street-old.png"), false));
 			said.Add(Group(Path.Combine(dir, "village-house.png"), VillageHouse(), 26, 15));
@@ -50,7 +50,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// board is hung out over the pavement and the stall riser and fascia are the town's warm earthen tone.
 		private static string ShopFront(string path)
 		{
-			BuildingBrief shop = new BuildingBrief
+			BuildingBrief shop = new()
 			{
 				use = BuildingUse.Mixed, frontage = 9.5f, depth = 11, floors = 3, age = 0.85f,
 				attachment = BuildingAttachment.EndOfRow, ground = BuildingGroundFloor.ShopFront, seed = 21,
@@ -73,7 +73,7 @@ namespace Heliopause.GeometryNodes.Editor
 				float x = -22;
 				foreach (BuildingTier tier in new[] { BuildingTier.Village, BuildingTier.Town, BuildingTier.City })
 				{
-					BuildingBrief brief = new BuildingBrief
+					BuildingBrief brief = new()
 					{
 						tier = tier, use = BuildingUse.Mixed, frontage = 11, depth = 10, floors = 3, age = 0.7f,
 						ground = BuildingGroundFloor.ShopFront, pitch = tier == BuildingTier.Village ? 0.5f : 0, seed = 40,
@@ -108,7 +108,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A straight run of curve for a wall to follow, as a planner would hand it a field boundary
 		private static Geometry Run(Vector3 from, Vector3 to)
 		{
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(new List<Vector3> { from, to }, false);
 			return new Geometry { Curves = curves };
 		}
@@ -124,7 +124,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Gate(GameObject root, string name, Vector3 at, float turn, string label)
 		{
 			_boundaries ??= BoundaryGraphs.CreateAll(save: false);
-			GameObject go = new GameObject(label);
+			GameObject go = new(label);
 			go.transform.SetParent(root.transform, false);
 			go.transform.localPosition = at;
 			go.transform.localRotation = Quaternion.Euler(0, turn, 0);
@@ -133,7 +133,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static void Place(GameObject root, GeometryOutput output, Vector3 at, string label)
 		{
-			GameObject go = new GameObject(label);
+			GameObject go = new(label);
 			go.transform.SetParent(root.transform, false);
 			go.transform.localPosition = at;
 			output.Build(go.transform, null, colliders: false);
@@ -146,7 +146,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// level, and in nothing else: no die is rolled anywhere in this list.
 		private static List<(BuildingBrief Brief, string WasCalled)> Lots()
 		{
-			List<(BuildingBrief, string)> lots = new List<(BuildingBrief, string)>();
+			List<(BuildingBrief, string)> lots = new();
 			// Walking out from the old core: the frontage widens, the storeys fall and the age falls with them
 			float[] frontages = { 7.4f, 6.8f, 8.2f, 7.6f, 9.6f, 13.5f, 16.5f };
 			int[] floors = { 3, 3, 3, 2, 2, 2, 2 };
@@ -183,14 +183,14 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		/// A village house: a block with a steep roof and a shed behind it
-		private static List<(BuildingBrief, Vector3)> VillageHouse() => new List<(BuildingBrief, Vector3)>
+		private static List<(BuildingBrief, Vector3)> VillageHouse() => new()
 		{
 			(new BuildingBrief { tier = BuildingTier.Village, use = BuildingUse.Homes, frontage = 12, depth = 9, floors = 2, age = 0.8f, pitch = 0.55f, ground = BuildingGroundFloor.Door, seed = 5 }, new Vector3(-3, 0, 2)),
 			(new BuildingBrief { tier = BuildingTier.Village, use = BuildingUse.Kept, frontage = 5.5f, depth = 3.6f, floors = 1, height = 2.6f, pitch = 0.5f, ground = BuildingGroundFloor.Door, seed = 9 }, new Vector3(8, 0, -6)),
 		};
 
 		/// A civic hall on its corner, with a shuttered row of shops facing it
-		private static List<(BuildingBrief, Vector3)> CivicCorner() => new List<(BuildingBrief, Vector3)>
+		private static List<(BuildingBrief, Vector3)> CivicCorner() => new()
 		{
 			(new BuildingBrief { use = BuildingUse.Work, frontage = 26, depth = 15, floors = 2, age = 0.75f, ground = BuildingGroundFloor.Door, seed = 2 }, new Vector3(-8, 0, 6)),
 			(new BuildingBrief { use = BuildingUse.Mixed, frontage = 9, depth = 11, floors = 3, age = 0.9f, attachment = BuildingAttachment.EndOfRow, ground = BuildingGroundFloor.ShopFront, seed = 4 }, new Vector3(16, 0, -9)),
@@ -198,7 +198,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		/// A farmyard: a barn, a glasshouse and a field shelter, which is the shelter and vault envelopes doing the
 		/// work the farm regions will want
-		private static List<(BuildingBrief, Vector3)> Farmyard() => new List<(BuildingBrief, Vector3)>
+		private static List<(BuildingBrief, Vector3)> Farmyard() => new()
 		{
 			(new BuildingBrief { use = BuildingUse.Work, frontage = 17, depth = 10, floors = 1, span = 10, height = 7, age = 0.6f, ground = BuildingGroundFloor.YardGate, seed = 11, tier = BuildingTier.Village }, new Vector3(-14, 0, 3)),
 			(new BuildingBrief { use = BuildingUse.Work, frontage = 15, depth = 7.5f, floors = 1, span = 7.5f, height = 4.6f, glazed = 1, seed = 12, tier = BuildingTier.Village }, new Vector3(6, 0, 4)),
@@ -218,7 +218,7 @@ namespace Heliopause.GeometryNodes.Editor
 				int seed = 0;
 				foreach ((BuildingBrief Brief, string WasCalled) lot in lots)
 				{
-					Vector3 at = new Vector3(x + lot.Brief.frontage / 2, 0, -7 - lot.Brief.depth / 2);
+					Vector3 at = new(x + lot.Brief.frontage / 2, 0, -7 - lot.Brief.depth / 2);
 					if (briefs)
 					{
 						Build(root, lot.Brief, at, lot.WasCalled);
@@ -257,9 +257,9 @@ namespace Heliopause.GeometryNodes.Editor
 			float groundX, float groundZ, Action<GameObject> build)
 		{
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			GameObject root = new GameObject("Buildings");
+			GameObject root = new("Buildings");
 			SceneManager.MoveGameObjectToScene(root, scene);
-			GameObject sun = new GameObject("Sun");
+			GameObject sun = new("Sun");
 			SceneManager.MoveGameObjectToScene(sun, scene);
 			Light light = sun.AddComponent<Light>();
 			light.type = LightType.Directional;
@@ -272,7 +272,7 @@ namespace Heliopause.GeometryNodes.Editor
 			int triangles = Triangles(root);
 			try
 			{
-				GameObject go = new GameObject("Render Camera");
+				GameObject go = new("Render Camera");
 				SceneManager.MoveGameObjectToScene(go, scene);
 				Camera cam = go.AddComponent<Camera>();
 				cam.transform.position = eye + GeometryNodesExamples.RenderOffset;
@@ -281,11 +281,11 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.clearFlags = CameraClearFlags.SolidColor;
 				cam.backgroundColor = new Color(0.55f, 0.70f, 0.85f);
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(width, height, 24);
+				RenderTexture rt = new(width, height, 24);
 				cam.targetTexture = rt;
 				cam.Render();
 				RenderTexture.active = rt;
-				Texture2D tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+				Texture2D tex = new(width, height, TextureFormat.RGB24, false);
 				tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 				tex.Apply();
 				RenderTexture.active = null;
@@ -313,7 +313,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			_envelopes ??= BuildingGraphs.CreateAll(save: false);
 			GeometryOutput output = _envelopes[brief.EnvelopeName].Build(brief.Parameters());
-			GameObject go = new GameObject($"{label} ({brief.EnvelopeName}, {brief.frontage:0.0} m, {brief.floors} floors)");
+			GameObject go = new($"{label} ({brief.EnvelopeName}, {brief.frontage:0.0} m, {brief.floors} floors)");
 			go.transform.SetParent(root.transform, false);
 			go.transform.localPosition = at;
 			output.Build(go.transform, null, colliders: false);
@@ -341,7 +341,7 @@ namespace Heliopause.GeometryNodes.Editor
 				["Seed"] = seed,
 				["Paths"] = HomesGraphs.PathLine(new Vector3(-80, 0, -plot.y / 2 - 2), new Vector3(80, 0, -plot.y / 2 - 2)),
 			});
-			GameObject go = new GameObject($"{name} (seed {seed})");
+			GameObject go = new($"{name} (seed {seed})");
 			go.transform.SetParent(root.transform, false);
 			go.transform.localPosition = at;
 			output.Build(go.transform, null, colliders: false);
@@ -350,7 +350,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A flat painted slab of ground under it all, so the buildings are not standing in the sky
 		private static void Ground(GameObject root, Vector3 at, float x, float z, Color colour)
 		{
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int a = mesh.AddPoint(new Vector3(-x / 2, 0, -z / 2));
 			int b = mesh.AddPoint(new Vector3(x / 2, 0, -z / 2));
 			int c = mesh.AddPoint(new Vector3(x / 2, 0, z / 2));
@@ -358,7 +358,7 @@ namespace Heliopause.GeometryNodes.Editor
 			mesh.AddFace(d, c, b, a);
 			mesh.FaceAttrs.Set("color", new[] { colour });
 			GeometryOutput output = GeometryOutput.From(new GraphResult { Geometry = new Geometry { Mesh = mesh } });
-			GameObject go = new GameObject("Ground");
+			GameObject go = new("Ground");
 			go.transform.SetParent(root.transform, false);
 			go.transform.localPosition = at;
 			output.Build(go.transform, null, colliders: false);

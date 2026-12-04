@@ -22,7 +22,7 @@ public class GroundConform : MonoBehaviour
 
 	private Mesh _fitted;
 	private Vector3[] _vertices;
-	private readonly List<Vector4> _marks = new List<Vector4>();
+	private readonly List<Vector4> _marks = new();
 	private Mesh _read;
 
 	private void OnEnable()

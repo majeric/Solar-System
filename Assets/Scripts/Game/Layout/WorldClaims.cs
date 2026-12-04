@@ -68,7 +68,7 @@ namespace Layout
 		[Tooltip("How finely each cell's usable ground is measured (m between samples)")]
 		[Range(2, 20)] public float SampleSpacing;
 
-		public static ClaimSettings Default => new ClaimSettings { RiverBank = 4, RailwayMargin = 3, LandmarkRadius = 20, AncientRadius = 30, SampleSpacing = 5 };
+		public static ClaimSettings Default => new() { RiverBank = 4, RailwayMargin = 3, LandmarkRadius = 20, AncientRadius = 30, SampleSpacing = 5 };
 	}
 
 	/// A claimed strip: a line through points (m, in the body's frame) with a width at each, plus a margin each side
@@ -129,8 +129,8 @@ namespace Layout
 			ClaimSettings settings, WorldCorridors corridors = null, WorldLanes lanes = null, WorldGroundEdits edits = null, List<SpotClaim> reserved = null)
 		{
 			int count = cells.Count;
-			List<LineClaim> lines = new List<LineClaim>();
-			List<SpotClaim> spots = new List<SpotClaim>();
+			List<LineClaim> lines = new();
+			List<SpotClaim> spots = new();
 
 			// What holds its own ground whatever the cells say: the lakes' real water, the elevator's site, pads
 			if (reserved != null)
@@ -280,7 +280,7 @@ namespace Layout
 				}
 			}
 
-			WorldClaims claims = new WorldClaims(settings, lines.ToArray(), spots.ToArray(), whole, new float[count]);
+			WorldClaims claims = new(settings, lines.ToArray(), spots.ToArray(), whole, new float[count]);
 			claims.MeasureUsable(cells);
 			return claims;
 		}
@@ -295,8 +295,8 @@ namespace Layout
 			{
 				return;
 			}
-			List<int> lines = new List<int>();
-			List<int> segments = new List<int>();
+			List<int> lines = new();
+			List<int> segments = new();
 			for (int l = 0; l < Lines.Length; l++)
 			{
 				for (int s = 0; s < Lines[l].points.Length - 1; s++)
@@ -414,7 +414,7 @@ namespace Layout
 		{
 			NumberSegments();
 			List<int> keeping = segmentCandidates.FindAll(i => rules.Excludes(Lines[lineOf[i]].kind, false, Occupant.Way));
-			List<(Vector3, Vector3)> pieces = new List<(Vector3, Vector3)>();
+			List<(Vector3, Vector3)> pieces = new();
 			if (keeping.Count == 0)
 			{
 				pieces.Add((a, b));
@@ -538,7 +538,7 @@ namespace Layout
 		/// small one
 		public static List<int> CellsReaching(WorldCells cells, SpotClaim spot)
 		{
-			List<int> reached = new List<int>();
+			List<int> reached = new();
 			if (spot.radius < BigSpot)
 			{
 				return reached;
@@ -559,7 +559,7 @@ namespace Layout
 		private void MeasureUsable(WorldCells cells)
 		{
 			Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
-			List<int> none = new List<int>();
+			List<int> none = new();
 			float spacing = Settings.SampleSpacing;
 			System.Threading.Tasks.Parallel.For(0, cells.Count, c =>
 			{
@@ -604,7 +604,7 @@ namespace Layout
 			{
 				for (int x = -steps; x <= steps; x++)
 				{
-					Vector2 p = new Vector2((x + 0.5f) * spacing, (y + 0.5f) * spacing);
+					Vector2 p = new((x + 0.5f) * spacing, (y + 0.5f) * spacing);
 					if (Inside(polygon, p))
 					{
 						yield return surface.ToWorld(seed, p);
@@ -645,8 +645,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -685,8 +685,8 @@ namespace Layout
 
 		public static WorldClaims FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world claims file");
@@ -700,7 +700,7 @@ namespace Layout
 			LineClaim[] lines = new LineClaim[reader.ReadInt32()];
 			for (int l = 0; l < lines.Length; l++)
 			{
-				LineClaim line = new LineClaim { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
+				LineClaim line = new() { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
 				int n = reader.ReadInt32();
 				line.points = new Vector3[n];
 				line.widths = new float[n];

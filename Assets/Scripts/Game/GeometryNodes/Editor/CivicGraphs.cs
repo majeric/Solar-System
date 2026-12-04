@@ -91,7 +91,7 @@ namespace Heliopause.GeometryNodes.Editor
 			_vault = Save(PartsFolder, "Vault", Vault);
 			_bush = Save(PartsFolder, "Bush", Bush);
 			_tree = Save(PartsFolder, "Park Tree", ParkTree);
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Civic Hall"] = Save(Folder, "Civic Hall", CivicHall),
 				["School"] = Save(Folder, "School", School),
@@ -124,7 +124,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// terrace on slender columns. The seed sets the crescent's curve and its white.
 		private static void CivicHall(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			GraphBuilder.NodeRef sag = Rnd(b, 1, 4.5f, 6.5f).Label("Curve of the crescent");
 			GraphBuilder.NodeRef tint = Tint(b, 2);
 			GraphBuilder.NodeRef Band(float width, float depth, float z, string label) => T(b,
@@ -144,7 +144,7 @@ namespace Heliopause.GeometryNodes.Editor
 			body.Add(b.Node("Building/Floors").Set("Floors", 2).Set("Base Height", base0).Set("Spandrel", 0.6f).Set("Glass Color", Glass)
 				.From(tint, "Output", "Slab Color").From(hall, "Geometry", "Footprint"), "Glass crescent, two floors");
 			// Three doors on the crescent where the terrace lies in front of it, each where the hall's front faces as the columns' points do
-			List<GraphBuilder.NodeRef> doors = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> doors = new();
 			foreach (float t in new[] { -0.46f, 0, 0.46f })
 			{
 				GraphBuilder.NodeRef facing = Vec(b, M(b, "Multiply", sag, 2 * t / 13), 0f, 1f);
@@ -154,7 +154,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			body.Add(Join(b, doors.ToArray()), "Three doors");
 			// Steps down from the terrace's front at its middle, running on below the floor line so on falling ground they still meet it
-			List<GraphBuilder.NodeRef> steps = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> steps = new();
 			const float stepsBottom = -0.6f, riser = 0.15f, tread = 0.3f;
 			for (int k = 1; base0 - k * riser > stepsBottom + 0.01f; k++)
 			{
@@ -169,7 +169,7 @@ namespace Heliopause.GeometryNodes.Editor
 			body.Add(Prism(b, roof, roofLow, roofHigh, tint, Garden), "Sweeping roof");
 
 			// Columns under the roof's front edge, on the band's curve: z = sag (0.5 - t^2) + 7.5
-			List<GraphBuilder.NodeRef> columns = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> columns = new();
 			foreach (float t in new[] { -0.92f, -0.46f, 0, 0.46f, 0.92f })
 			{
 				GraphBuilder.NodeRef z = M(b, "Add", M(b, "Multiply", sag, 0.5f - t * t), 7.5f);
@@ -179,7 +179,7 @@ namespace Heliopause.GeometryNodes.Editor
 			body.Add(Join(b, columns.ToArray()), "Columns");
 
 			// Planters along the terrace's front edge, clear of the doors
-			List<GraphBuilder.NodeRef> planters = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> planters = new();
 			foreach (float t in new[] { -0.8f, -0.4f, 0.4f, 0.8f })
 			{
 				GraphBuilder.NodeRef z = M(b, "Add", M(b, "Multiply", sag, 0.5f - t * t), 6.8f);
@@ -211,7 +211,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// over the hall behind it, trees in the courtyard in front; one door at the middle of the front
 		private static void School(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			GraphBuilder.NodeRef sag = Rnd(b, 1, 4.5f, 7).Label("Curve of the crescent");
 			GraphBuilder.NodeRef tint = Tint(b, 2);
 			GraphBuilder.NodeRef wing = T(b, b.Node("Building/Footprint").Setting("Shape", "Band").Set("Width", 32f).Set("Depth", 9f).From(sag, "Value", "Sag").Set("Resolution", 32),
@@ -230,7 +230,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Dome(b, 6.3f, 3.5f, 4.35f, 16, LightGlass, 0, hallZ)), "Hall: drum and dome");
 
 			// The courtyard's trees, either side of the door
-			List<GraphBuilder.NodeRef> trees = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> trees = new();
 			foreach (float x in new[] { -11f, -5.5f, 5.5f, 11f })
 			{
 				trees.Add(TreeAt(b, new Vector3(x, 0, 12.3f), M(b, "Add", Rnd(b, 10 + (int)x, 0, 1.5f), 5.5f)));
@@ -244,7 +244,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// side of it; a door at the front. The seed sets the capsule's length and the dome's side.
 		private static void Lab(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			GraphBuilder.NodeRef length = Rnd(b, 1, 14, 18).Label("Length");
 			GraphBuilder.NodeRef side = Sign(b, 2);
 			GraphBuilder.NodeRef capsule = b.Node("Building/Footprint").Setting("Shape", "Capsule").From(length, "Value", "Width").Set("Depth", 10f).Set("Resolution", 24).Label("Capsule footprint");
@@ -265,10 +265,10 @@ namespace Heliopause.GeometryNodes.Editor
 		/// rim and four white urns of shrubs on the base between the columns. The seed sizes it (radius 4.5-5.5 m) and picks its white.
 		private static void Pavilion(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			const float r = 5;
-			List<GraphBuilder.NodeRef> columns = new List<GraphBuilder.NodeRef>();
-			List<GraphBuilder.NodeRef> urns = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> columns = new();
+			List<GraphBuilder.NodeRef> urns = new();
 			for (int k = 0; k < 8; k++)
 			{
 				float a = (k + 0.5f) * Mathf.PI / 4;
@@ -307,9 +307,9 @@ namespace Heliopause.GeometryNodes.Editor
 		/// 2.6-3.4 m)
 		private static void Fountain(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			const float r = 3, island = 1.05f;
-			List<GraphBuilder.NodeRef> shrubs = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> shrubs = new();
 			for (int k = 0; k < 3; k++)
 			{
 				float a = k * Mathf.PI * 2 / 3 + 0.4f;
@@ -339,9 +339,9 @@ namespace Heliopause.GeometryNodes.Editor
 		/// shrubs along each long side, the ends left open to walk in. The seed sets the canopy's rise.
 		private static void Shelter(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			const float hx = 3, hz = 2, posts = 2.4f;
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			foreach (float x in new[] { -hx + 0.4f, hx - 0.4f })
 			{
 				foreach (float z in new[] { -hz + 0.4f, hz - 0.4f })
@@ -365,7 +365,7 @@ namespace Heliopause.GeometryNodes.Editor
 			// under its edges)
 			GraphBuilder.NodeRef panelAt = Vec(b, 0f, M(b, "Add", rise, posts + 0.03f), 0f);
 			body.Add(Paint(b, T(b, b.Node("Mesh/Cube").Set("Size", new Vector3(1.8f, 0.05f, 2 * hz + 0.8f)), panelAt), DarkGlass), "Solar along the crown");
-			List<GraphBuilder.NodeRef> planting = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> planting = new();
 			foreach (float side in new[] { -1f, 1f })
 			{
 				float z = side * (hz - 0.25f);
@@ -384,8 +384,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// widening at its crown; the seed sets its height and which way it faces
 		private static void Sculpture(GraphBuilder b)
 		{
-			Body body = new Body(b);
-			List<string> points = new List<string>();
+			Body body = new(b);
+			List<string> points = new();
 			for (int k = 0; k <= 16; k++)
 			{
 				float t = Mathf.PI * k / 16;
@@ -406,7 +406,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// up (the seed's) with a cyan glass railing and a cyan rim; a door in the core
 		private static void Lookout(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			GraphBuilder.NodeRef h = Rnd(b, 1, 14, 19).Label("Platform height");
 			GraphBuilder.NodeRef legs = b.Node("Geometry/Join Geometry").Label("Leg lines");
 			for (int k = 0; k < 4; k++)
@@ -436,7 +436,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// seed turns it), a door at the front
 		private static void Observatory(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			const float r = 5, drum = 4.5f;
 			GraphBuilder.NodeRef slitTurn = M(b, "Add", Rnd(b, 2, -50, 50), -97f).Label("Slit's turn");
 			GraphBuilder.NodeRef slit = b.Node("Group/Node Group").Set("Graph", _dome).Set("Around", 2).Set("Angle", 14f).Set("Colour", Dark).Label("Slit");
@@ -472,7 +472,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// ends, and a white planter of shrubs stands either side of the door
 		private static void Boathouse(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			const float hx = 3, hz = 4, walls = 2.8f, houseZ = -5;
 			GraphBuilder.NodeRef house = Rect(b, 2 * hx, 2 * hz, houseZ);
 			body.Add(Box(b, new Vector3(2 * hx, walls, 2 * hz), new Vector3(0, walls / 2, houseZ), White), "White walls");
@@ -480,7 +480,7 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(VaultAt(b, 2 * hx + 0.8f, 2 * hz + 0.8f, 2.4f, walls, Garden, new Vector3(0, 0, houseZ), LightGlass), "Geometry", "Geometry"), "Planted vault, glass ends");
 
 			// Windows down both sides (frame and glass, each a thin solid standing a hair off the wall), and the planters by the door
-			List<GraphBuilder.NodeRef> sides = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> sides = new();
 			foreach (float side in new[] { -1f, 1f })
 			{
 				foreach (float z in new[] { houseZ - 2.2f, houseZ + 1.2f })
@@ -502,7 +502,7 @@ namespace Heliopause.GeometryNodes.Editor
 			const float front = houseZ + hz, deck = 0.3f;
 			GraphBuilder.NodeRef deckSize = Vec(b, 2.8f, 0.25f, length);
 			GraphBuilder.NodeRef deckAt = Vec(b, 0f, deck - 0.125f, M(b, "Add", M(b, "Multiply", length, 0.5f), front));
-			List<GraphBuilder.NodeRef> jetty = new List<GraphBuilder.NodeRef> { Paint(b, T(b, b.Node("Mesh/Cube").From(deckSize, "Vector", "Size"), deckAt), Wood) };
+			List<GraphBuilder.NodeRef> jetty = new() { Paint(b, T(b, b.Node("Mesh/Cube").From(deckSize, "Vector", "Size"), deckAt), Wood) };
 			foreach (float f in new[] { 0.3f, 0.62f, 0.95f })
 			{
 				GraphBuilder.NodeRef z = M(b, "Add", M(b, "Multiply", length, f), front);
@@ -520,10 +520,10 @@ namespace Heliopause.GeometryNodes.Editor
 		/// tops
 		private static void Playground(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			body.Add(VaultAt(b, 4.4f, 0.3f, 2.2f, 0, White, new Vector3(-2.4f, 0, 0), null, Rnd(b, 1, -35, 35)), "White arch");
 			body.Add(VaultAt(b, 3.2f, 0.3f, 1.6f, 0, Accent, new Vector3(2.4f, 0, 1.2f), null, Rnd(b, 2, -35, 35)), "Cyan arch");
-			List<GraphBuilder.NodeRef> posts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> posts = new();
 			for (int k = 0; k < 4; k++)
 			{
 				float h = 1.2f + k * 0.3f;
@@ -540,9 +540,9 @@ namespace Heliopause.GeometryNodes.Editor
 		/// vault on four posts. The pitch's goals are the Goal graph.
 		private static void SportsStand(GraphBuilder b)
 		{
-			Body body = new Body(b);
+			Body body = new(b);
 			GraphBuilder.NodeRef tint = Tint(b, 2);
-			List<GraphBuilder.NodeRef> steps = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> steps = new();
 			for (int k = 0; k < 4; k++)
 			{
 				// Each step runs back under the taller ones behind it (its back face a hair apart from theirs), so the four are
@@ -553,7 +553,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			body.Add(b.Node("Mesh/Set Color").From(Join(b, steps.ToArray()), "Geometry", "Geometry").From(tint, "Output", "Color"), "Four steps");
-			List<GraphBuilder.NodeRef> posts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> posts = new();
 			foreach (float x in new[] { -8.2f, 8.2f })
 			{
 				foreach (float z in new[] { -2.6f, 2.6f })
@@ -590,7 +590,7 @@ namespace Heliopause.GeometryNodes.Editor
 			// Closed under the axis, and sunk a hair below y = 0, so the dome is a solid of its own: sat on a drum of the same
 			// radius its rim would share edges with the drum's
 			const float sink = 0.01f;
-			List<string> points = new List<string> { Fmt(0, -sink, 0) };
+			List<string> points = new() { Fmt(0, -sink, 0) };
 			for (int j = 0; j <= 4; j++)
 			{
 				points.Add(Fmt(Mathf.Cos(j * Mathf.PI / 8), Mathf.Sin(j * Mathf.PI / 8) - sink, 0));
@@ -934,7 +934,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
@@ -973,16 +973,16 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A plot as For Each Region hands it over: the face and its outline, width along x, depth along z, at c
 		public static Geometry Plot(Vector3 c, float width, float depth)
 		{
-			List<Vector3> corners = new List<Vector3>
+			List<Vector3> corners = new()
 			{
 				c + new Vector3(-width / 2, 0, -depth / 2), c + new Vector3(width / 2, 0, -depth / 2),
 				c + new Vector3(width / 2, 0, depth / 2), c + new Vector3(-width / 2, 0, depth / 2),
 			};
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int[] ids = corners.Select(mesh.AddPoint).ToArray();
 			// Facing up: the corners run clockwise seen from above
 			mesh.AddFace(ids[3], ids[2], ids[1], ids[0]);
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(corners, true);
 			return new Geometry { Mesh = mesh, Curves = curves };
 		}
@@ -990,7 +990,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A straight path centre line from a to b
 		public static Geometry PathLine(Vector3 a, Vector3 b)
 		{
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(new List<Vector3> { a, b }, false);
 			return new Geometry { Curves = curves };
 		}
@@ -1020,7 +1020,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
 			List<string> names = Plots.Keys.Concat(new[] { "Goal" }).ToList();
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			// The open scenes' own suns light everything, however far off: switched off for the render, then back
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
@@ -1031,7 +1031,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject Make(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -1042,9 +1042,9 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(38, 28, 0);
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
-				Color grass = new Color(0.46f, 0.60f, 0.30f);
+				Color grass = new(0.46f, 0.60f, 0.30f);
 				const float g = 200;
 				ground.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
@@ -1065,11 +1065,11 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 800;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				const int across = 4;
 				int rows = (names.Count + across - 1) / across;
-				Texture2D sheet = new Texture2D(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
+				Texture2D sheet = new(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
 				for (int i = 0; i < names.Count; i++)
 				{
 					string name = names[i];

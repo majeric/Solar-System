@@ -39,7 +39,7 @@ namespace Heliopause.GeometryNodes
 			float width = Mathf.Max(7, ctx.Float("Width"));
 			float depth = Mathf.Max(6, ctx.Float("Depth"));
 			int storeys = Mathf.Clamp(ctx.Int("Storeys"), 1, 2);
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			Build(w, width, depth, storeys, ctx.Int("Seed"));
 			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Eave", EaveFor(storeys));

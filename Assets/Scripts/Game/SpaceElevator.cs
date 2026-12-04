@@ -23,7 +23,7 @@ using UnityEngine;
 /// nothing under its skids, and the astronaut walks through the collar into the station. The house and the chamber
 /// hold air; the collar's cap seals the chamber while no ship is on it.
 ///
-/// Geostationary radius: r = (GM / w^2)^(1/3), with GM = g R^2 (Humble Abode: g 12, R 6 km, a 600 s day: 15.8 km).
+/// Geostationary radius: r = (GM / w^2)^(1/3), with GM = g R^2 (Humble Abode: g 12, R 6 km, a 1200 s day: 25.1 km).
 public class SpaceElevator : MonoBehaviour, IDockStation
 {
 	private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -310,7 +310,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		Shader shader = Shader.Find("Universal Render Pipeline/Lit");
 		Material Make(Color c, float gloss, Color? glow = null)
 		{
-			Material m = new Material(shader) { color = c };
+			Material m = new(shader) { color = c };
 			UrpMaterials.SetSmoothness(m, gloss);
 			if (glow.HasValue)
 			{
@@ -417,7 +417,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		public void HoledDisc(Vector3 centre, Vector3 e, Vector3 n, float holeE, float holeN, float radius, int sides, Vector3 facing)
 		{
 			// Every facet's angle, and the hole's four corners, so the edges of the hole stay straight
-			List<float> angles = new List<float>();
+			List<float> angles = new();
 			for (int k = 0; k < sides; k++)
 			{
 				angles.Add(2 * Mathf.PI * k / sides);
@@ -479,7 +479,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 
 		public Mesh Mesh(string name)
 		{
-			Mesh m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			Mesh m = new() { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			m.SetVertices(V);
 			m.SetNormals(N);
 			m.SetTriangles(T, 0);
@@ -490,7 +490,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 
 	private GameObject Part(string name, Kit kit, Material material, bool solid, Transform parent = null)
 	{
-		GameObject go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new(name) { layer = gameObject.layer };
 		go.transform.SetParent(parent ? parent : transform, false);
 		Mesh mesh = kit.Mesh(name);
 		go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -505,7 +505,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 	/// A box collider (collision only), oriented by its half extents
 	private void SolidBox(string name, Vector3 centre, Vector3 x, Vector3 y, Vector3 z)
 	{
-		GameObject go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new(name) { layer = gameObject.layer };
 		go.transform.SetParent(transform, false);
 		go.transform.localPosition = centre;
 		go.transform.localRotation = Quaternion.LookRotation(z, y);
@@ -515,7 +515,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 	/// Collision only, not drawn (walls whose drawn parts are split between white frame and glass)
 	private void Solid(string name, Kit kit)
 	{
-		GameObject go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new(name) { layer = gameObject.layer };
 		go.transform.SetParent(transform, false);
 		go.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(name);
 	}
@@ -529,13 +529,13 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		Vector3 dock = up * _dock;
 
 		// The ribbon: a flat band, edge on to the turning, from the base to the counterweight
-		Kit ribbon = new Kit();
+		Kit ribbon = new();
 		float half = ribbonWidth / 2;
 		ribbon.Box(up * (_ground + _top) / 2, north * half, east * 0.4f, up * (_top - _ground) / 2);
 		Part("Ribbon", ribbon, _dark, false);
 
 		// Lights up the ribbon every 250 m, both faces (close to the ribbon, clear of the cars riding its faces)
-		Kit beads = new Kit();
+		Kit beads = new();
 		for (float r = _ground + 60; r < _top; r += 250)
 		{
 			foreach (float side in new[] { 1f, -1f })
@@ -550,22 +550,22 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		BuildRamp(up, east, north, baseCentre);
 
 		// The base: a broad white drum with a glass band and a stepped roof, the lower station on top
-		Kit basement = new Kit();
+		Kit basement = new();
 		basement.Frustum(baseCentre - up * 10, baseCentre + up * 8, 90, 84, 40, north);
 		basement.Frustum(baseCentre + up * 8, baseCentre + up * BaseRoof, 60, 36, 32, north);
 		Part("Base Station", basement, _white, true);
-		Kit baseGlass = new Kit();
+		Kit baseGlass = new();
 		baseGlass.Frustum(baseCentre + up * 3, baseCentre + up * 7, 86.5f, 85.5f, 40, north);
 		Part("Base Station Glass", baseGlass, _glass, false);
 		// The ribbon's anchor on the roof, between the cars' places
-		Kit anchor = new Kit();
+		Kit anchor = new();
 		anchor.Box(baseCentre + up * (BaseRoof + 0.6f), north * (half + 0.1f), east * 0.7f, up * 0.6f);
 		Part("Ribbon Anchor", anchor, _dark, false);
 
 		// The dock below geostationary height: a white hub on the ribbon, a drum flaring in at its foot, carrying the
 		// top station's floor (a disc just wider than the house, its own slab) on its top. No landing pad: a ship docks
 		// at the airlock and hangs in space beside the station. The cars' shaft runs up through the hub into the house.
-		Kit hub = new Kit();
+		Kit hub = new();
 		Vector3 floorTop = dock + up * FloorAbove;
 		Vector3 slab = floorTop - up * 0.6f;
 		float rim = HouseRadius + 0.3f;
@@ -576,11 +576,11 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		hub.RectTube(dock - up * HubBottom, floorTop, east, north, ShaftEast, ShaftNorth, true);
 		Part("Dock", hub, _white, true);
 		// A glass band round the hub's middle, like the base's
-		Kit band = new Kit();
+		Kit band = new();
 		band.Frustum(dock - up * 4, dock + up * 4, HubRadius + 0.05f, HubRadius + 0.05f, 24, north);
 		Part("Dock Glass", band, _glass, false);
 		// Marker lights round the floor's rim, so the station reads from a way off
-		Kit beacons = new Kit();
+		Kit beacons = new();
 		for (int k = 0; k < 12; k++)
 		{
 			Vector3 d = Quaternion.AngleAxis(k * 30 + 15, up) * north;
@@ -590,7 +590,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		Part("Dock Lights", beacons, _accent, false);
 
 		// The counterweight: a dark mass at the ribbon's end
-		Kit weight = new Kit();
+		Kit weight = new();
 		weight.Frustum(up * (_top - 60), up * (_top + 60), 70, 70, 20, north);
 		weight.Frustum(up * (_top + 60), up * (_top + 90), 70, 30, 20, north);
 		Part("Counterweight", weight, _dark, false);
@@ -614,7 +614,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		const int sides = 24;
 		const float half = AirlockHalf + 0.1f;      // the chamber's walls stand on the tongue's edges
 		const float end = AirlockFar + 0.1f;        // its end wall too
-		List<float> angles = new List<float>();
+		List<float> angles = new();
 		for (int k = 0; k < sides; k++)
 		{
 			angles.Add(2 * Mathf.PI * k / sides);
@@ -664,7 +664,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 
 		// The shaft's corners keep the hole's edges straight
 		float corner = Mathf.Atan2(ShaftNorth, ShaftEast);
-		List<float> withHole = new List<float>(angles) { corner, Mathf.PI - corner, Mathf.PI + corner, 2 * Mathf.PI - corner };
+		List<float> withHole = new(angles) { corner, Mathf.PI - corner, Mathf.PI + corner, 2 * Mathf.PI - corner };
 		withHole.Sort();
 		for (int k = 0; k < withHole.Count; k++)
 		{
@@ -701,9 +701,9 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 	/// with nothing under it. The chamber's floor is the station's own slab (see BuildFloor)
 	private void BuildAirlock(Vector3 floor, Vector3 up, Vector3 east, Vector3 north)
 	{
-		Kit white = new Kit();
-		Kit glass = new Kit();
-		Kit solid = new Kit();
+		Kit white = new();
+		Kit glass = new();
+		Kit solid = new();
 		const float half = AirlockHalf;
 		const float top = AirlockTop;
 		const float near = AirlockNear;
@@ -748,7 +748,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		// The port, facing out along the chamber (north), its floor level with the station's
 		Vector3 local = At(0, far, AirlockAxis);
 		Quaternion facing = Quaternion.LookRotation(north, up);
-		GameObject go = new GameObject("Top Airlock Port") { layer = gameObject.layer };
+		GameObject go = new("Top Airlock Port") { layer = gameObject.layer };
 		go.transform.SetParent(transform, false);
 		go.transform.localPosition = local;
 		go.transform.localRotation = facing;
@@ -766,7 +766,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 	internal static void RoundHoledWall(Kit kit, Vector3 centre, Vector3 e, Vector3 u, Vector3 n, float halfE, float below, float above, float r, float thick, int flangeSides = 0)
 	{
 		int sides = flangeSides > 0 ? flangeSides : 24;
-		List<float> angles = new List<float>();
+		List<float> angles = new();
 		for (int k = 0; k < sides; k++)
 		{
 			angles.Add(2 * Mathf.PI * k / sides);
@@ -904,7 +904,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 			normal = -normal;
 		}
 		Vector3 mid = (from + to) / 2;
-		Kit ramp = new Kit();
+		Kit ramp = new();
 		ramp.Box(mid - normal * 0.5f, along / 2, north * 3.5f, normal * 0.5f);
 		foreach (float side in new[] { 1f, -1f })
 		{
@@ -973,7 +973,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 			return centre + (west * Mathf.Cos(a) + north * Mathf.Sin(a)) * reach;
 		}
 
-		Kit apron = new Kit();
+		Kit apron = new();
 		Vector3 below = up * ApronDepth;
 		for (int i = 0; i < ApronSegments; i++)
 		{
@@ -984,7 +984,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 
 		Part("Pad Apron", apron, _white, true, group);
 		// Its columns, under the outer edge and clear of the drum's foot, down into the ground
-		Kit columns = new Kit();
+		Kit columns = new();
 		foreach (float degrees in new[] { -50f, 0f, 50f })
 		{
 			float a = degrees * Mathf.Deg2Rad;
@@ -1000,14 +1000,14 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		pad.localPosition = centre;
 		pad.localRotation = Quaternion.LookRotation(-west, up);
 		_padStructure = new Material(Shader.Find("HumbleAbode/Structure")) { name = PadName + " Structure" };
-		GameObject deck = new GameObject("Deck") { layer = gameObject.layer };
+		GameObject deck = new("Deck") { layer = gameObject.layer };
 		deck.transform.SetParent(pad, false);
 		deck.AddComponent<MeshFilter>().sharedMesh = kit.Deck(PadSeed);
 		deck.AddComponent<MeshRenderer>().sharedMaterial = _padStructure;
 		// The deck's round collider (a convex mesh over the whole disc); a kit baked before it has boxes
 		if (kit.deckCollider)
 		{
-			GameObject solid = new GameObject("Deck Collider") { layer = gameObject.layer };
+			GameObject solid = new("Deck Collider") { layer = gameObject.layer };
 			solid.transform.SetParent(pad, false);
 			solid.AddComponent<MeshCollider>().sharedMesh = kit.deckCollider;
 			solid.GetComponent<MeshCollider>().convex = true;
@@ -1015,7 +1015,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		for (int k = 0; k < kit.boxes.Count && !kit.deckCollider; k++)
 		{
 			HumbleAbode.LandingPadKit.Box b = kit.boxes[k];
-			GameObject box = new GameObject($"Deck Collider {k + 1}") { layer = gameObject.layer };
+			GameObject box = new($"Deck Collider {k + 1}") { layer = gameObject.layer };
 			box.transform.SetParent(pad, false);
 			box.transform.localPosition = b.centre;
 			box.transform.localRotation = b.rotation;
@@ -1026,7 +1026,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		lights.SetParent(pad, false);
 		for (int k = 0; k < kit.lights.Count; k++)
 		{
-			GameObject go = new GameObject($"Pad Light {k + 1}") { layer = gameObject.layer };
+			GameObject go = new($"Pad Light {k + 1}") { layer = gameObject.layer };
 			go.transform.SetParent(lights, false);
 			go.transform.localPosition = kit.lights[k];
 			Light light = go.AddComponent<Light>();
@@ -1086,7 +1086,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 	/// A real light at a lamp: a point light, local to its parent
 	private void Lamp(string name, Transform parent, Vector3 localPosition, float range, float intensity)
 	{
-		GameObject go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new(name) { layer = gameObject.layer };
 		go.transform.SetParent(parent, false);
 		go.transform.localPosition = localPosition;
 		Light light = go.AddComponent<Light>();
@@ -1101,10 +1101,10 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 	{
 		// The top station's north panel is a doorway too, into its airlock's chamber
 		bool northDoor = stop == 1;
-		Kit white = new Kit();
-		Kit glass = new Kit();
-		Kit solid = new Kit();
-		Kit screens = new Kit();
+		Kit white = new();
+		Kit glass = new();
+		Kit solid = new();
+		Kit screens = new();
 		const float h = HouseHeight;
 		const float doorHeight = 3;
 		const int panels = 24;
@@ -1213,7 +1213,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 
 		// Lamps under the roof: a ring of round fittings, four of them with a real light, so the house is lit at night
 		// (the day side gets the sky's light besides)
-		Kit fittings = new Kit();
+		Kit fittings = new();
 		for (int k = 0; k < 8; k++)
 		{
 			Vector3 d = Dir(k * 45 + 22.5f);
@@ -1237,17 +1237,17 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 			float s = i == 0 ? 1f : -1f;
 			string label = i == 0 ? "East" : "West";
 			Quaternion facing = Quaternion.LookRotation(east * s, up);
-			GameObject go = new GameObject($"{name} Platform Door {label}") { layer = gameObject.layer };
+			GameObject go = new($"{name} Platform Door {label}") { layer = gameObject.layer };
 			go.transform.SetParent(transform, false);
 			go.transform.localPosition = floor + east * s * ex + up * ElevatorCar.DoorHeight / 2;
 			go.transform.localRotation = facing;
 			BoxCollider box = go.AddComponent<BoxCollider>();
 			box.size = new Vector3(doorHalf * 2, ElevatorCar.DoorHeight, 0.1f);
 
-			GameObject leaf = new GameObject($"{name} Platform Door Leaf {label}") { layer = gameObject.layer };
+			GameObject leaf = new($"{name} Platform Door Leaf {label}") { layer = gameObject.layer };
 			leaf.transform.SetParent(transform, false);
-			Kit leafGlass = new Kit();
-			Kit leafFrame = new Kit();
+			Kit leafGlass = new();
+			Kit leafFrame = new();
 			Vector3 leafCentre = floor + east * s * (ex + 0.14f) + up * (ElevatorCar.DoorHeight / 2);
 			// The glass fills the opening its frame leaves, from stile to stile and up to the top bar's underside, and the
 			// top bar runs between the stiles: run on into the stiles, its foot lay in theirs
@@ -1262,14 +1262,14 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 			_platformDoors[stop, i] = new PlatformDoor(box, leaf.transform, north * doorHalf * 2);
 
 			// The call panel: a white post with a lit screen facing out into the house, and its zone in front of it
-			Kit post = new Kit();
-			Kit screen = new Kit();
+			Kit post = new();
+			Kit screen = new();
 			Vector3 postFoot = floor + east * s * (ex + 0.6f) + north * 1.9f;
 			post.Box(postFoot + up * 0.65f, east * 0.12f, up * 0.65f, north * 0.15f);
 			screen.Box(postFoot + east * s * 0.13f + up * 1.1f, east * 0.01f, up * 0.14f, north * 0.11f);
 			Part($"{name} Call Post {label}", post, _white, false);
 			Part($"{name} Call Screen {label}", screen, _accent, false);
-			GameObject zone = new GameObject($"{name} Call Panel {label}") { layer = gameObject.layer };
+			GameObject zone = new($"{name} Call Panel {label}") { layer = gameObject.layer };
 			zone.transform.SetParent(transform, false);
 			zone.transform.localPosition = postFoot + east * s * 0.8f + up * 1;
 			zone.transform.localRotation = facing;
@@ -1287,11 +1287,11 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 	/// The caller destroys it
 	public static GameObject PreviewTopStation()
 	{
-		GameObject go = new GameObject("Elevator Top Station (preview)") { hideFlags = HideFlags.DontSave };
+		GameObject go = new("Elevator Top Station (preview)") { hideFlags = HideFlags.DontSave };
 		SpaceElevator elevator = go.AddComponent<SpaceElevator>();
 		elevator.enabled = false;
 		elevator.Materials();
-		Kit floor = new Kit();
+		Kit floor = new();
 		BuildFloor(floor, Vector3.zero, Vector3.down * 0.6f, Vector3.up, Vector3.right, Vector3.forward, HouseRadius + 0.3f);
 		elevator.Part("Dock Floor", floor, elevator._white, false);
 		elevator.BuildStation(1, "Top", Vector3.zero, Vector3.up, Vector3.right, Vector3.forward, 0.6f, elevator.ribbonWidth / 2 + 0.2f);
@@ -1306,7 +1306,7 @@ public class SpaceElevator : MonoBehaviour, IDockStation
 		Vector3 east = Vector3.Cross(Vector3.up, up).normalized;
 		float bottom = StopFloor(0) + ElevatorCar.Lift;
 		float w2 = rotation.AngularSpeed * rotation.AngularSpeed;
-		ElevatorProfile profile = new ElevatorProfile(StopFloor(1) - StopFloor(0), s => mu / ((bottom + s) * (bottom + s)) - w2 * (bottom + s),
+		ElevatorProfile profile = new(StopFloor(1) - StopFloor(0), s => mu / ((bottom + s) * (bottom + s)) - w2 * (bottom + s),
 			carAcceleration, carCruise, carComfort);
 		EndlessManager endless = FindAnyObjectByType<EndlessManager>();
 		for (int i = 0; i < 2; i++)

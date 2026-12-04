@@ -50,18 +50,18 @@ public partial class Ark
 	/// The dock: a chamber with windows from the bridge forward to the end wall, where the airlock's port is
 	private void Dock(Transform spine)
 	{
-		Part p = new Part(this, "Dock", spine);
-		Vector3 min = new Vector3(-DockHalf, SpineFloor, BridgeNorth);
-		Vector3 max = new Vector3(DockHalf, DockTop, BowZ);
+		Part p = new(this, "Dock", spine);
+		Vector3 min = new(-DockHalf, SpineFloor, BridgeNorth);
+		Vector3 max = new(DockHalf, DockTop, BowZ);
 		float length = BowZ - BridgeNorth;
 		Hole[] side = { Pane(1.5f, length - 1.5f, 0.9f, 2.6f) };
 		Room(p, min, max, _m.Floor, _m.White, null, null, side, side, null, null);
 
 		// The end wall, with the round opening the collar slides out through
 		float axis = SpineFloor + AirlockPort.FloorBelowAxis;
-		Vector3 wallCentre = new Vector3(0, axis, BowZ);
+		Vector3 wallCentre = new(0, axis, BowZ);
 		Kit white = p.K("Walls", _m.White);
-		Kit solid = new Kit();
+		Kit solid = new();
 		SpaceElevator.RoundHoledWall(white, wallCentre, Vector3.right, Vector3.up, Vector3.forward, DockHalf + T, AirlockPort.FloorBelowAxis, DockTop - axis, AirlockPort.OpeningRadius, 0.1f, AirlockPort.FlangeSides);
 		SpaceElevator.RoundHoledWall(solid, wallCentre, Vector3.right, Vector3.up, Vector3.forward, DockHalf + T, AirlockPort.FloorBelowAxis, DockTop - axis, AirlockPort.OpeningRadius, 0.1f);
 		p.MeshCollider("End Wall Collider", solid);
@@ -71,7 +71,7 @@ public partial class Ark
 		// The port, facing forward out of the bow (not in a preview, which has no body to dock to)
 		if (_body)
 		{
-			GameObject go = new GameObject("Airlock Port") { layer = gameObject.layer };
+			GameObject go = new("Airlock Port") { layer = gameObject.layer };
 			go.transform.SetParent(p.Root, false);
 			go.transform.localPosition = wallCentre;
 			go.transform.localRotation = Quaternion.identity;
@@ -86,9 +86,9 @@ public partial class Ark
 	/// The bridge: a wide room with windows all round and over it, its desks facing forward, a seat at each
 	private void Bridge(Transform spine)
 	{
-		Part p = new Part(this, "Bridge", spine);
-		Vector3 min = new Vector3(-BridgeHalf, SpineFloor, BridgeSouth);
-		Vector3 max = new Vector3(BridgeHalf, BridgeTop, BridgeNorth);
+		Part p = new(this, "Bridge", spine);
+		Vector3 min = new(-BridgeHalf, SpineFloor, BridgeSouth);
+		Vector3 max = new(BridgeHalf, BridgeTop, BridgeNorth);
 		float width = 2 * BridgeHalf + 2 * T;
 		float height = BridgeTop - SpineFloor;
 		float depth = BridgeNorth - BridgeSouth;
@@ -108,7 +108,7 @@ public partial class Ark
 			float x = i * 3.4f;
 			float z = BridgeNorth - 3.2f + Mathf.Abs(i) * 0.9f;
 			Quaternion facing = Quaternion.Euler(0, -i * 18, 0);
-			Vector3 foot = new Vector3(x, SpineFloor, z);
+			Vector3 foot = new(x, SpineFloor, z);
 			Solid(p, desk, foot + facing * new Vector3(0, 0.45f, 0), new Vector3(2.6f, 0.9f, 0.8f), facing);
 			Bx(screens, foot + facing * new Vector3(0, 1.25f, 0.25f), new Vector3(2.2f, 0.7f, 0.05f), facing * Quaternion.Euler(-15, 0, 0));
 			Seat(p, seats, foot + facing * new Vector3(0, 0, -1.3f), facing);
@@ -142,17 +142,17 @@ public partial class Ark
 	/// The spine's corridor from z0 to z1: an octagon round the spine, portholes along both sides, lamps overhead
 	private void Corridor(Transform spine, string name, float z0, float z1)
 	{
-		Part p = new Part(this, name, spine);
+		Part p = new(this, name, spine);
 		float length = z1 - z0;
 		float halfSide = CorridorRadius * Mathf.Tan(Mathf.PI / 8);
 		for (int k = 0; k < 8; k++)
 		{
 			float a = -Mathf.PI / 2 + k * Mathf.PI / 4;
-			Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
-			Vector3 t = new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0);
+			Vector3 d = new(Mathf.Cos(a), Mathf.Sin(a), 0);
+			Vector3 t = new(-Mathf.Sin(a), Mathf.Cos(a), 0);
 			Vector3 o = d * CorridorRadius - t * halfSide + Vector3.forward * z0;
 			bool side = k == 2 || k == 6;
-			System.Collections.Generic.List<Hole> holes = new System.Collections.Generic.List<Hole>();
+			System.Collections.Generic.List<Hole> holes = new();
 			if (side)
 			{
 				for (float s = 10; s + 1.2f < length - 2; s += 20)
@@ -192,10 +192,10 @@ public partial class Ark
 	/// The engine room at the stern: the reactor's drum in the middle, consoles along the walls, pipes overhead
 	private void EngineRoom(Transform spine)
 	{
-		Part p = new Part(this, "Engine Room", spine);
+		Part p = new(this, "Engine Room", spine);
 		const float half = 7, top = 5.4f, back = -262;
-		Vector3 min = new Vector3(-half, SpineFloor, back);
-		Vector3 max = new Vector3(half, top, EngineRoomFront);
+		Vector3 min = new(-half, SpineFloor, back);
+		Vector3 max = new(half, top, EngineRoomFront);
 		float width = 2 * half + 2 * T;
 		float height = top - SpineFloor;
 		float depth = EngineRoomFront - back;
@@ -203,7 +203,7 @@ public partial class Ark
 		Hole[] sides = { Pane(2, depth - 2, 2.2f, 3.4f) };
 		Room(p, min, max, _m.Floor, _m.Steel, null, null, sides, sides, new Hole[0], north);
 
-		Vector3 core = new Vector3(0, SpineFloor, (back + EngineRoomFront) / 2);
+		Vector3 core = new(0, SpineFloor, (back + EngineRoomFront) / 2);
 		Kit steel = p.K("Steel", _m.Steel);
 		Kit copper = p.K("Copper", _m.Copper);
 		Pipe(steel, core, core + Vector3.up * (height - 0.4f), 2.2f, 2.2f, 16);
@@ -220,7 +220,7 @@ public partial class Ark
 			{
 				float z = back + 4 + i * 6;
 				Quaternion facing = Quaternion.Euler(0, s > 0 ? -90 : 90, 0);
-				Vector3 foot = new Vector3(s * (half - 0.6f), SpineFloor, z);
+				Vector3 foot = new(s * (half - 0.6f), SpineFloor, z);
 				Solid(p, consoles, foot + Vector3.up * 0.5f, new Vector3(1.0f, 1.0f, 2.4f));
 				Bx(screens, foot + new Vector3(-s * 0.3f, 1.35f, 0), new Vector3(2.0f, 0.7f, 0.05f), facing);
 			}
@@ -243,11 +243,11 @@ public partial class Ark
 	{
 		float inner = (CorridorRadius + 0.05f) / Mathf.Cos(Mathf.PI / 8);
 		const float outer = 2.8f;
-		Vector3 e = new Vector3(Mathf.Cos(Mathf.PI / 8), Mathf.Sin(Mathf.PI / 8), 0);
-		Vector3 n = new Vector3(-e.y, e.x, 0);
-		Vector3 near = new Vector3(0, 0, hubSide);
-		Vector3 far = new Vector3(0, 0, hubSide - face * T);
-		Kit slab = new Kit();
+		Vector3 e = new(Mathf.Cos(Mathf.PI / 8), Mathf.Sin(Mathf.PI / 8), 0);
+		Vector3 n = new(-e.y, e.x, 0);
+		Vector3 near = new(0, 0, hubSide);
+		Vector3 far = new(0, 0, hubSide - face * T);
+		Kit slab = new();
 		slab.Ring(near, e, n, inner, outer, 8, Vector3.forward * face);
 		slab.Ring(far, e, n, inner, outer, 8, Vector3.back * face);
 		slab.Frustum(near, far, outer, outer, 8, e, false);
@@ -257,7 +257,7 @@ public partial class Ark
 
 	private void Hull(Transform spine)
 	{
-		Part p = new Part(this, "Hull", spine);
+		Part p = new(this, "Hull", spine);
 		Kit hull = p.K("Hull", _m.Hull);
 		Kit steel = p.K("Steel", _m.Steel);
 		Kit dark = p.K("Dark Steel", _m.SteelDark);
@@ -302,7 +302,7 @@ public partial class Ark
 		for (int k = 0; k < 6; k++)
 		{
 			float a = k * Mathf.PI / 3 + Mathf.PI / 6;
-			Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+			Vector3 d = new(Mathf.Cos(a), Mathf.Sin(a), 0);
 			foreach (float z in new[] { 38f, 64f })
 			{
 				Vector3 c = d * 15 + Vector3.forward * z;
@@ -324,7 +324,7 @@ public partial class Ark
 		for (int k = 0; k < 4; k++)
 		{
 			float a = k * Mathf.PI / 2 + Mathf.PI / 4;
-			Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+			Vector3 d = new(Mathf.Cos(a), Mathf.Sin(a), 0);
 			Vector3 c = d * 13 + Vector3.forward * 224;
 			Quaternion turn = Quaternion.LookRotation(Vector3.forward, d);
 			Solid(p, hull, c, new Vector3(9, 9, 60), turn);
@@ -336,7 +336,7 @@ public partial class Ark
 		{
 			foreach (float y in new[] { -3f, 3f })
 			{
-				Vector3 c = new Vector3(s * 28, y, -190);
+				Vector3 c = new(s * 28, y, -190);
 				Solid(p, panels, c, new Vector3(36, 0.2f, 70));
 				Strut(steel, new Vector3(s * 4, y, -190), new Vector3(s * 10, y, -190), 0.3f);
 			}

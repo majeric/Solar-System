@@ -13,7 +13,7 @@ namespace Layout
 		public CellPlan plan;
 
 		/// The planted cells beside it, so that a crown past the edge is asked of the cell that holds it
-		public readonly List<CellPlan> around = new List<CellPlan>();
+		public readonly List<CellPlan> around = new();
 
 		public WoodGround ground;
 		public Vector3[] directions;
@@ -27,11 +27,11 @@ namespace Layout
 
 		/// The points that can grow: each one's number, spot in the cell's frame, place on the body, ground (m) and share of the
 		/// wood's chance of a first tree
-		public readonly List<int> ids = new List<int>();
-		public readonly List<Vector2> spots = new List<Vector2>();
-		public readonly List<Vector3> world = new List<Vector3>();
-		public readonly List<float> metres = new List<float>();
-		public readonly List<float> firsts = new List<float>();
+		public readonly List<int> ids = new();
+		public readonly List<Vector2> spots = new();
+		public readonly List<Vector3> world = new();
+		public readonly List<float> metres = new();
+		public readonly List<float> firsts = new();
 
 		/// How long working out the points took (ms)
 		public double ms;
@@ -71,15 +71,15 @@ namespace Layout
 		private readonly WorldCells cells;
 		private readonly WorldLandUse landUse;
 		private readonly ClaimRules rules;
-		private readonly HashSet<int> woods = new HashSet<int>();
-		private readonly HashSet<int> accepting = new HashSet<int>();
+		private readonly HashSet<int> woods = new();
+		private readonly HashSet<int> accepting = new();
 		private readonly float widestGap;
 
 		/// Set for a second run: the cells near are taken the other way round, which must change nothing
 		public bool Backwards;
 
 		/// Each cell's latest plan, for a report and for comparing two orders
-		public readonly ConcurrentDictionary<int, WoodCellPlan> Planned = new ConcurrentDictionary<int, WoodCellPlan>();
+		public readonly ConcurrentDictionary<int, WoodCellPlan> Planned = new();
 
 		public WoodSeeding(WorldCells cells, WorldCover cover, WorldLandUse landUse, ClaimRules rules)
 		{
@@ -135,9 +135,9 @@ namespace Layout
 		public List<int> Near(int cell)
 		{
 			float reach = Radius(cell) + Margin;
-			List<int> near = new List<int>();
-			HashSet<int> seen = new HashSet<int> { cell };
-			Queue<int> open = new Queue<int>();
+			List<int> near = new();
+			HashSet<int> seen = new() { cell };
+			Queue<int> open = new();
 			open.Enqueue(cell);
 			while (open.Count > 0)
 			{
@@ -166,7 +166,7 @@ namespace Layout
 		/// A cell's plan, its neighbours' and its lattice, on a worker. reader: locked here, as the streamers share it
 		public WoodField Read(int cell, CellPack.Reader reader)
 		{
-			WoodField field = new WoodField { wood = woods.Contains(cell) };
+			WoodField field = new() { wood = woods.Contains(cell) };
 			lock (reader)
 			{
 				field.plan = reader.Read(cell);
@@ -331,7 +331,7 @@ namespace Layout
 			LiveTuning.SeededWoods tuned = LiveTuning.Woods;
 			WoodField own = near[cell];
 			float margin = Margin + 1;
-			List<(int id, WoodField field, int index)> points = new List<(int, WoodField, int)>();
+			List<(int id, WoodField field, int index)> points = new();
 			foreach (WoodField field in near.Values)
 			{
 				for (int i = 0; i < field.ids.Count; i++)
@@ -358,7 +358,7 @@ namespace Layout
 			}
 			int[] rounds = KerrSeedingNode.GrowLocal(at, ids, first, tuned.seedRadius, tuned.seedStrength, tuned.seedDecay, tuned.rounds, Seed);
 			bool[] stands = Thin(at, ids, rounds, gaps, tuned.thinningPasses, out int[] crowds);
-			List<WoodPlant> plants = new List<WoodPlant>();
+			List<WoodPlant> plants = new();
 			for (int i = 0; i < count; i++)
 			{
 				if (stands[i] && points[i].field == own)
@@ -421,7 +421,7 @@ namespace Layout
 			{
 				box = Mathf.Max(box, gap);
 			}
-			Dictionary<Vector3Int, List<int>> boxes = new Dictionary<Vector3Int, List<int>>();
+			Dictionary<Vector3Int, List<int>> boxes = new();
 			for (int i = 0; i < count; i++)
 			{
 				if (rounds[i] >= 0)
@@ -472,7 +472,7 @@ namespace Layout
 			bool Earlier(int a, int b) => rounds[a] != rounds[b] ? rounds[a] < rounds[b] : draws[a] != draws[b] ? draws[a] < draws[b] : ids[a] < ids[b];
 			for (int pass = 0; pass < passes; pass++)
 			{
-				List<int> standing = new List<int>();
+				List<int> standing = new();
 				for (int i = 0; i < count; i++)
 				{
 					if (waiting[i])

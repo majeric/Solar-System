@@ -38,7 +38,7 @@ public static class PlanChecksum
 	/// The ground's edits are asked at this many points a side, across each cell
 	private const int GridSide = 3;
 
-	private static readonly ConcurrentDictionary<Type, FieldInfo[]> Fields = new ConcurrentDictionary<Type, FieldInfo[]>();
+	private static readonly ConcurrentDictionary<Type, FieldInfo[]> Fields = new();
 
 	[StructLayout(LayoutKind.Explicit)]
 	private struct FloatBits
@@ -144,7 +144,7 @@ public static class PlanChecksum
 		groundMs = clock.ElapsedMilliseconds - groundMs;
 		MethodInfo strips = Private(typeof(LayoutEdges), "NeighbourStrips");
 		MethodInfo riverPlan = Private(typeof(LayoutRivers), "PrepareWithNeighbours");
-		Dictionary<long, int> noLakeTriangles = new Dictionary<long, int>();
+		Dictionary<long, int> noLakeTriangles = new();
 
 		const int Columns = 6;
 		const int EdgesColumn = 0, StripsColumn = 1, RiversColumn = 2, WoodsColumn = 3, EditedColumn = 4, GroundColumn = 5;
@@ -195,9 +195,9 @@ public static class PlanChecksum
 
 		// (in order of cell, one by one, sharing the list of ways laid)
 		long stripsMs = clock.ElapsedMilliseconds;
-		HashSet<string> laidWays = new HashSet<string>();
-		StringBuilder lines = new StringBuilder("cell\tedges\tstrips\trivers\twoods\tedited\tground\n");
-		Hash all = new Hash();
+		HashSet<string> laidWays = new();
+		StringBuilder lines = new("cell\tedges\tstrips\trivers\twoods\tedited\tground\n");
+		Hash all = new();
 		for (int cell = 0; cell < cells.Count; cell++)
 		{
 			hashes[cell, StripsColumn] = Strips(strips, prepared[cell], cell, laidWays);
@@ -242,7 +242,7 @@ public static class PlanChecksum
 
 	private static ulong Edited(CellPlan plan, WorldHeights heights, GroundEditSettings groundEdits)
 	{
-		Hash hash = new Hash();
+		Hash hash = new();
 		foreach (Vector2 local in Grid(plan))
 		{
 			hash.Add(plan.EditedHeight(local, heights.HeightAt(plan.ToWorld(local)), groundEdits));
@@ -254,7 +254,7 @@ public static class PlanChecksum
 	/// with the sea's radius as its fixed input, and let go after. Its height pass is left alone
 	private static ulong[] Ground(WorldCells cells, WorldHeights heights, float radius, string pack)
 	{
-		using CellPack.Reader reader = new CellPack.Reader(pack);
+		using CellPack.Reader reader = new(pack);
 		int perCell = GridSide * GridSide;
 		Vector3[] directions = new Vector3[cells.Count * perCell];
 		float[] ground = new float[directions.Length];
@@ -281,7 +281,7 @@ public static class PlanChecksum
 		ulong[] hashes = new ulong[cells.Count];
 		for (int cell = 0; cell < cells.Count; cell++)
 		{
-			Hash hash = new Hash();
+			Hash hash = new();
 			for (int i = 0; i < perCell; i++)
 			{
 				hash.Add(ground[cell * perCell + i]);
@@ -294,9 +294,9 @@ public static class PlanChecksum
 	/// What a neighbour would lay of this cell's ways, in order of cell, so that a way in two plans is laid once as in play
 	private static ulong Strips(MethodInfo strips, LayoutEdges.Prepared prepared, int cell, HashSet<string> laidWays)
 	{
-		List<(string label, Color colour, int[] lines, int n, Vector3[] directions)> laid = new List<(string, Color, int[], int, Vector3[])>();
+		List<(string label, Color colour, int[] lines, int n, Vector3[] directions)> laid = new();
 		strips.Invoke(null, new object[] { prepared, cell, laidWays, laid });
-		Hash hash = new Hash();
+		Hash hash = new();
 		foreach ((string label, Color colour, int[] lines, int n, Vector3[] _) in laid)
 		{
 			hash.Add(label);
@@ -351,7 +351,7 @@ public static class PlanChecksum
 				ulong sum = 0;
 				foreach (DictionaryEntry entry in map)
 				{
-					Hash one = new Hash();
+					Hash one = new();
 					Deep(ref one, entry.Key);
 					Deep(ref one, entry.Value);
 					sum += one.Value;
@@ -389,7 +389,7 @@ public static class PlanChecksum
 
 	private static ulong Edges(LayoutEdges.Prepared prepared)
 	{
-		Hash hash = new Hash();
+		Hash hash = new();
 		foreach ((string what, EdgeKind kind, int from, int count, float length) in prepared.pieces)
 		{
 			hash.Add(what);
@@ -450,7 +450,7 @@ public static class PlanChecksum
 		{
 			around[k] = cells.Neighbour(cell, k);
 		}
-		Hash hash = new Hash();
+		Hash hash = new();
 		Deep(ref hash, riverPlan.Invoke(null, new object[] { reader, cell, around, around, lakes, null, null, lakeTriangles, rules }));
 		return hash.Value;
 	}
@@ -475,7 +475,7 @@ public static class PlanChecksum
 		{
 			ground.Metres[i] = seaRadius + heights.HeightAt(plan.ToWorld(ground.Points[i]));
 		}
-		Hash hash = new Hash();
+		Hash hash = new();
 		foreach (WoodPlant plant in WoodStands.Plan(plan, ground, recipe, rules, seaRadius, wooded, neighbours, plan.use == LandUse.Wild ? 0.5f : 1))
 		{
 			hash.Add(plant.model);

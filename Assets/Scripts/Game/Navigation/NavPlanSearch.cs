@@ -35,7 +35,7 @@ public static class NavPlanSearch
 	/// than soonest seconds that passes the target body at the given distance from its centre
 	public static Result Transfer(TrajectoryPredictor.Snapshot snapshot, CelestialBody target, double distance, double soonest)
 	{
-		Result result = new Result { Why = "" };
+		Result result = new() { Why = "" };
 		Trajectory coast = TrajectoryPredictor.Solve(snapshot.With(null));
 		int body = Array.IndexOf(coast.Bodies, target);
 		if (body < 0 || coast.Points.Count == 0)

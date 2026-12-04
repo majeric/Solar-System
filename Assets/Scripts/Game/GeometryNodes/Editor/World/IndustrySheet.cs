@@ -21,7 +21,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Directory.CreateDirectory(dir);
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			UnityEngine.Rendering.AmbientMode ambientMode = RenderSettings.ambientMode;
 			Color ambient = RenderSettings.ambientLight;
@@ -36,7 +36,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 				GameObject Make(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -54,7 +54,7 @@ namespace Heliopause.GeometryNodes.Editor
 					sun.transform.rotation = Quaternion.Euler(40, 30, 0);
 				}
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
 				Color grass = night ? new Color(0.2f, 0.28f, 0.16f) : new Color(0.46f, 0.60f, 0.30f);
 				const float g = 300;
@@ -73,10 +73,10 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 2000;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(width, height, 24);
+				RenderTexture rt = new(width, height, 24);
 				cam.targetTexture = rt;
-				Texture2D tile = new Texture2D(width, height, TextureFormat.RGB24, false);
-				List<Material> materials = new List<Material> { null };
+				Texture2D tile = new(width, height, TextureFormat.RGB24, false);
+				List<Material> materials = new() { null };
 
 				GeometryGraph[] graphs = IndustryGraphs.Pieces.Select(p => AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve($"{IndustryGraphs.Folder}/{p.Name}.asset"))).ToArray();
 				for (int i = start; i < Mathf.Min(graphs.Length, start + count); i++)

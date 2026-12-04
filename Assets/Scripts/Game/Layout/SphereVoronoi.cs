@@ -28,14 +28,14 @@ namespace Layout
 		/// The Fibonacci lattice, each point moved at random up to the irregularity times the spacing
 		private static Vector3[] Lattice(int count, double spacing, CellSettings settings)
 		{
-			System.Random random = new System.Random(settings.Seed);
+			System.Random random = new(settings.Seed);
 			Vector3[] seeds = new Vector3[count];
 			for (int i = 0; i < count; i++)
 			{
 				double y = 1 - 2 * (i + 0.5) / count;
 				double across = System.Math.Sqrt(1 - y * y);
 				double turn = i * GoldenAngle;
-				Vector3 d = new Vector3((float)(System.Math.Cos(turn) * across), (float)y, (float)(System.Math.Sin(turn) * across));
+				Vector3 d = new((float)(System.Math.Cos(turn) * across), (float)y, (float)(System.Math.Sin(turn) * across));
 				Tangents(d, out Vector3 e1, out Vector3 e2);
 				double angle = random.NextDouble() * 2 * System.Math.PI;
 				double reach = settings.Irregularity * spacing * System.Math.Sqrt(random.NextDouble());
@@ -68,7 +68,7 @@ namespace Layout
 		/// The Voronoi cells round unit seeds, on a sphere of the radius
 		public static WorldCells Build(Vector3[] seeds, double spacing, float radius, CellSettings settings)
 		{
-			SeedIndex index = new SeedIndex(seeds, (float)(spacing * 2));
+			SeedIndex index = new(seeds, (float)(spacing * 2));
 			List<long>[] cellTriples = new List<long>[seeds.Length];
 			List<int>[] cellNeighbours = new List<int>[seeds.Length];
 			System.Threading.Tasks.Parallel.For(0, seeds.Length, () => new List<int>(), (i, _, near) =>
@@ -85,8 +85,8 @@ namespace Layout
 			}, _ => { });
 
 			// Number the corners: one per set of three seeds, placed equally far from all three
-			Dictionary<long, int> cornerOf = new Dictionary<long, int>();
-			List<Vector3> corners = new List<Vector3>();
+			Dictionary<long, int> cornerOf = new();
+			List<Vector3> corners = new();
 			int[] start = new int[seeds.Length + 1];
 			for (int c = 0; c < seeds.Length; c++)
 			{
@@ -134,11 +134,11 @@ namespace Layout
 			// The polygon on the tangent plane, each vertex with the line its outgoing edge lies on (-1 to -4: the
 			// starting square's sides, which must all be cut away)
 			double half = System.Math.Tan(System.Math.Min(reach, 1.2));
-			List<(double u, double v, int line)> polygon = new List<(double, double, int)>
+			List<(double u, double v, int line)> polygon = new()
 			{
 				(-half, -half, -1), (half, -half, -2), (half, half, -3), (-half, half, -4),
 			};
-			List<(double u, double v, int line)> next = new List<(double, double, int)>();
+			List<(double u, double v, int line)> next = new();
 			foreach (int other in near)
 			{
 				if (other == cell)

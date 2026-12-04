@@ -65,7 +65,7 @@ public class NBodySimulation : MonoBehaviour
 	// Body-to-body gravity in double precision, from the simulation state rather than the float rigidbody positions
 	private Vector3d CalculateBodyAcceleration(int index)
 	{
-		Vector3d acceleration = new Vector3d();
+		Vector3d acceleration = new();
 		Vector3d position = bodies[index].SimPosition;
 		for (int j = 0; j < bodies.Length; j++)
 		{
@@ -129,7 +129,7 @@ public class NBodySimulation : MonoBehaviour
 	/// Adds a body made while running (a companion star)
 	public static void Add(CelestialBody body)
 	{
-		List<CelestialBody> list = new List<CelestialBody>(Instance.bodies);
+		List<CelestialBody> list = new(Instance.bodies);
 		if (list.Contains(body))
 		{
 			return;

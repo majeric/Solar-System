@@ -49,7 +49,7 @@ namespace Layout
 	public class EdgeSide
 	{
 		public EdgeKind kind;
-		public List<Vector2> runs = new List<Vector2>();
+		public List<Vector2> runs = new();
 	}
 
 	/// A tree or a signpost where lanes meet, in its cell's frame, with the tree's species (LaneSides.Species) and the
@@ -104,7 +104,7 @@ namespace Layout
 			Vector2 a = plan.corners[k];
 			Vector2 b = plan.corners[(k + 1) % plan.corners.Length];
 			Vector2 along = (b - a).normalized;
-			Vector2 normal = new Vector2(-along.y, along.x);
+			Vector2 normal = new(-along.y, along.x);
 			Vector2 inward = Vector2.Dot(-a, normal) >= 0 ? normal : -normal;
 			bool isLane = plan.edges[k] == EdgeKind.Lane;
 			float back = isLane ? lane / 2 + 0.8f : 0;
@@ -135,7 +135,7 @@ namespace Layout
 		/// when asked
 		public static List<Vector2> Runs(float length, System.Random random, bool gap)
 		{
-			List<Vector2> runs = new List<Vector2>();
+			List<Vector2> runs = new();
 			double roll = random.NextDouble();
 			if (roll < Whole)
 			{

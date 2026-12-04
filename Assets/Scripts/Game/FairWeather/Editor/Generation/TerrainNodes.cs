@@ -39,7 +39,7 @@ namespace FairWeather.Generation
 				_roll[u] = _settings.Roll((LandUse.Use)u);
 			}
 
-			Random rng = new Random(context.Seed("Terrain.Height", "hills"));
+			Random rng = new(context.Seed("Terrain.Height", "hills"));
 			for (int i = 0; i < _settings.hillCount; i++)
 			{
 				int side = rng.Next(2) == 0 ? 1 : -1;
@@ -52,7 +52,7 @@ namespace FairWeather.Generation
 			{
 				LandUse.Place peak = land.peaks[k];
 				float side = Mathf.Sign(peak.a);
-				Random prng = new Random(context.Seed("Terrain.Height", "peak" + k));
+				Random prng = new(context.Seed("Terrain.Height", "peak" + k));
 				_summits.Add((peak.s, peak.a, peak.radius, peak.height, peak.stretch));
 				foreach (int along in new[] { -1, 1 })
 				{
@@ -67,7 +67,7 @@ namespace FairWeather.Generation
 			for (int k = 0; k < land.lakes.Count; k++)
 			{
 				LandUse.Place lake = land.lakes[k];
-				Random lrng = new Random(context.Seed("Terrain.Height", "lake" + k));
+				Random lrng = new(context.Seed("Terrain.Height", "lake" + k));
 				if (lake.radius < 42 || lrng.NextDouble() > _settings.islandChance)
 				{
 					continue;
@@ -303,7 +303,7 @@ namespace FairWeather.Generation
 		public override void Run(GenContext context, GenScope scope)
 		{
 			LandUse land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
-			TerrainShape shape = new TerrainShape(context, land);
+			TerrainShape shape = new(context, land);
 			RingGrid grid = context.Store.Grid("height");
 			foreach (int chunk in scope.Each())
 			{
@@ -459,7 +459,7 @@ namespace FairWeather.Generation
 				{
 					continue;
 				}
-				Vector2 d = new Vector2(Space.Delta(p.s, s), a - p.a);
+				Vector2 d = new(Space.Delta(p.s, s), a - p.a);
 				float x = Vector2.Dot(d, p.Along);
 				float y = Vector2.Dot(d, p.Front);
 				float r = Mathf.Sqrt(x * x + y * y);

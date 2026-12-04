@@ -55,7 +55,7 @@ public abstract class CelestialBodyShading : ScriptableObject
 	{
 		get
 		{
-			List<CloudSettings> layers = new List<CloudSettings>();
+			List<CloudSettings> layers = new();
 			if (cloudSettings && cloudSettings.enabled)
 			{
 				layers.Add(cloudSettings);

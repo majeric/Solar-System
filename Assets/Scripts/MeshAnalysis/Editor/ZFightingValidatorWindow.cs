@@ -61,8 +61,8 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// of those under a picked folder
 		public static List<Object> Models(IEnumerable<Object> picked)
 		{
-			List<Object> models = new List<Object>();
-			HashSet<Object> seen = new HashSet<Object>();
+			List<Object> models = new();
+			HashSet<Object> seen = new();
 			foreach (Object item in picked)
 			{
 				if (item == null)
@@ -103,7 +103,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// that builds more than maxTriangles comes back Skipped, built but not analysed
 		public static ZFightingValidation Validate(Object model, ZFightingSettings settings, long maxTriangles = long.MaxValue)
 		{
-			ZFightingValidation result = new ZFightingValidation { Model = model, Name = model.name, Path = AssetDatabase.GetAssetPath(model) };
+			ZFightingValidation result = new() { Model = model, Name = model.name, Path = AssetDatabase.GetAssetPath(model) };
 			Stopwatch watch = Stopwatch.StartNew();
 			try
 			{
@@ -155,7 +155,7 @@ namespace Heliopause.MeshAnalysis.Editor
 							continue;
 						}
 
-						ZFightingValidation at = new ZFightingValidation();
+						ZFightingValidation at = new();
 						Judge(at, TriangleOverlapAnalyzer.Analyze(far.Set, settings), far.Set, true);
 						if (at.Confirmed > 0 && result.Confirmed == 0 || at.Potential > 0 && result.Confirmed + result.Potential == 0)
 						{
@@ -340,13 +340,13 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// table to reportPath when one is given, and returns the summary line
 		public static string ValidatePaths(IEnumerable<string> assetPaths, string reportPath = null)
 		{
-			List<Object> picked = new List<Object>();
+			List<Object> picked = new();
 			foreach (string path in assetPaths)
 			{
 				picked.Add(AssetDatabase.LoadMainAssetAtPath(path));
 			}
 
-			List<ZFightingValidation> results = new List<ZFightingValidation>();
+			List<ZFightingValidation> results = new();
 			foreach (Object model in Models(picked))
 			{
 				results.Add(Validate(model, new ZFightingSettings()));
@@ -381,7 +381,7 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		public static string ToTsv(List<ZFightingValidation> results)
 		{
-			StringBuilder text = new StringBuilder("verdict\tname\tpath\ttriangles\tconfirmed\tconfirmed m2\tpotential\tpotential m2\tworst\tnote\tseconds\tin game\thidden\thidden m2\n");
+			StringBuilder text = new("verdict\tname\tpath\ttriangles\tconfirmed\tconfirmed m2\tpotential\tpotential m2\tworst\tnote\tseconds\tin game\thidden\thidden m2\n");
 			foreach (ZFightingValidation r in results)
 			{
 				text.Append(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2}\t{3}\t{4}\t{5:0.####}\t{6}\t{7:0.####}\t{8}\t{9}\t{10:0.00}\t{11}\t{12}\t{13:0.####}\n",
@@ -395,7 +395,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// Reads a table ToTsv wrote. The models aren't loaded: each row keeps its path, for whoever shows it to load
 		public static List<ZFightingValidation> FromTsv(string text)
 		{
-			List<ZFightingValidation> results = new List<ZFightingValidation>();
+			List<ZFightingValidation> results = new();
 			string[] lines = text.Split('\n');
 			for (int i = 1; i < lines.Length; i++)
 			{
@@ -434,13 +434,13 @@ namespace Heliopause.MeshAnalysis.Editor
 		private const float RowHeight = 18;
 		private static readonly string[] FilterNames = { "Fail", "Warn", "Pass", "Other" };
 
-		[SerializeField] private ZFightingSettings settings = new ZFightingSettings();
+		[SerializeField] private ZFightingSettings settings = new();
 		[SerializeField] private bool[] show = { true, true, true, true };
 		[SerializeField] private string search = "";
 		[SerializeField] private bool inGameOnly;
 
-		private readonly List<ZFightingValidation> results = new List<ZFightingValidation>();
-		private readonly List<ZFightingValidation> shown = new List<ZFightingValidation>();
+		private readonly List<ZFightingValidation> results = new();
+		private readonly List<ZFightingValidation> shown = new();
 		private readonly int[] counts = new int[4];
 		private MultiColumnHeader header;
 		private ZFightingValidation chosen;
@@ -486,7 +486,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		}
 
 		private static MultiColumnHeaderState.Column Column(string title, float width) =>
-			new MultiColumnHeaderState.Column { headerContent = new GUIContent(title), width = width, minWidth = 40, canSort = true, autoResize = false };
+			new() { headerContent = new GUIContent(title), width = width, minWidth = 40, canSort = true, autoResize = false };
 
 		private void OnFocus()
 		{
@@ -753,7 +753,7 @@ namespace Heliopause.MeshAnalysis.Editor
 			Rect headerRect = GUILayoutUtility.GetRect(0, header.height, GUILayout.ExpandWidth(true));
 			header.OnGUI(headerRect, scroll.x);
 			Rect area = GUILayoutUtility.GetRect(0, 100000, 120, 100000, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
-			Rect content = new Rect(0, 0, header.state.widthOfAllVisibleColumns, shown.Count * RowHeight);
+			Rect content = new(0, 0, header.state.widthOfAllVisibleColumns, shown.Count * RowHeight);
 			scroll = GUI.BeginScrollView(area, scroll, content);
 			int first = Mathf.Max(0, (int)(scroll.y / RowHeight));
 			int last = Mathf.Min(shown.Count, first + (int)(area.height / RowHeight) + 2);
@@ -872,7 +872,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		private void RunSelection()
 		{
 			List<Object> models = ZFightingValidator.Models(Selection.objects);
-			List<ZFightingValidation> done = new List<ZFightingValidation>();
+			List<ZFightingValidation> done = new();
 			message = models.Count == 0 ? "Nothing in the selection is a graph, prefab, model, mesh or scene object." : null;
 			Stopwatch watch = Stopwatch.StartNew();
 			try

@@ -96,6 +96,7 @@ Material:
     - _CoastDamp: 0.6
     - _CoastReach: 200
     - _Cutoff: 0.5
+    - _DappleFill: 0.35
     - _DetailNormalMapScale: 1
     - _DryNoise: 0.12
     - _DryStrength: 1

@@ -15,8 +15,8 @@ public static class SlowFrames
 	{
 		public int index;
 		public float ms;
-		public readonly Dictionary<string, float> self = new Dictionary<string, float>();
-		public readonly Dictionary<string, float> total = new Dictionary<string, float>();
+		public readonly Dictionary<string, float> self = new();
+		public readonly Dictionary<string, float> total = new();
 	}
 
 	/// Reads profile (a .raw or .data file) and writes the report to output, later, from the editor's own update
@@ -77,12 +77,12 @@ public static class SlowFrames
 			{
 				return "could not load " + profile;
 			}
-			StringBuilder sb = new StringBuilder();
-			List<int> buffer = new List<int>();
+			StringBuilder sb = new();
+			List<int> buffer = new();
 			int found = 0;
 			for (int f = ProfilerDriver.firstFrameIndex; f <= ProfilerDriver.lastFrameIndex && found < 12; f++)
 			{
-				Frame main = new Frame { index = f };
+				Frame main = new() { index = f };
 				using (HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false))
 				{
 					if (view == null || !view.valid)
@@ -105,7 +105,7 @@ public static class SlowFrames
 					{
 						break;
 					}
-					Frame frame = new Frame { index = f };
+					Frame frame = new() { index = f };
 					Walk(view, view.GetRootItemID(), frame, buffer);
 					List<KeyValuePair<string, float>> top = frame.self.Where(s => s.Value >= 0.3f && s.Key != "Idle").OrderByDescending(s => s.Value).Take(8).ToList();
 					if (top.Count > 0)
@@ -134,8 +134,8 @@ public static class SlowFrames
 			{
 				return "could not load " + profile;
 			}
-			List<Frame> frames = new List<Frame>();
-			List<int> buffer = new List<int>();
+			List<Frame> frames = new();
+			List<int> buffer = new();
 			for (int f = ProfilerDriver.firstFrameIndex; f <= ProfilerDriver.lastFrameIndex; f++)
 			{
 				using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false);
@@ -143,7 +143,7 @@ public static class SlowFrames
 				{
 					continue;
 				}
-				Frame frame = new Frame { index = f, ms = view.frameTimeMs };
+				Frame frame = new() { index = f, ms = view.frameTimeMs };
 				Walk(view, view.GetRootItemID(), frame, buffer);
 				frames.Add(frame);
 			}
@@ -153,7 +153,7 @@ public static class SlowFrames
 			}
 			List<float> lengths = frames.Select(f => f.ms).OrderBy(ms => ms).ToList();
 			int slow = frames.Count(f => f.ms > slowMs);
-			StringBuilder sb = new StringBuilder();
+			StringBuilder sb = new();
 			sb.AppendLine($"{profile}: {frames.Count} frames{(keep == null ? " (the Profiler's frame limit couldn't be raised)" : "")}, main thread; median {lengths[lengths.Count / 2]:F1} ms, 95th {lengths[(int)(lengths.Count * 0.95f)]:F1}, worst {lengths[lengths.Count - 1]:F1}; {slow} over {slowMs:F0} ms");
 			sb.AppendLine();
 			sb.AppendLine("What the slow frames spend more on than the rest (ms a frame: in slow frames, in the rest, the difference)");
@@ -175,7 +175,7 @@ public static class SlowFrames
 
 	private static void Compare(StringBuilder sb, List<Frame> frames, float slowMs, bool withCalls, string what, int most)
 	{
-		Dictionary<string, double> inSlow = new Dictionary<string, double>(), inRest = new Dictionary<string, double>();
+		Dictionary<string, double> inSlow = new(), inRest = new();
 		int slowCount = 0, restCount = 0;
 		foreach (Frame frame in frames)
 		{
@@ -197,7 +197,7 @@ public static class SlowFrames
 		}
 		slowCount = System.Math.Max(1, slowCount);
 		restCount = System.Math.Max(1, restCount);
-		List<(string name, double slow, double rest)> rows = new List<(string, double, double)>();
+		List<(string name, double slow, double rest)> rows = new();
 		foreach (string name in inSlow.Keys.Union(inRest.Keys))
 		{
 			inSlow.TryGetValue(name, out double slow);

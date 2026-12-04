@@ -135,7 +135,7 @@ public class OceanSettings : ScriptableObject
 
 		if (randomize)
 		{
-			PRNG random = new PRNG(seed);
+			PRNG random = new(seed);
 			Color randomColA = Color.HSVToRGB(random.Value(), random.Range(0.6f, 0.8f), random.Range(0.65f, 1));
 			Color randomColB = ColourHelper.TweakHSV(randomColA, random.SignedValue() * 0.2f, random.SignedValue() * 0.2f, random.Range(-0.5f, -0.4f));
 

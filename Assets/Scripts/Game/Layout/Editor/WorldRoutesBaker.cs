@@ -46,7 +46,7 @@ namespace Layout
 				total += length;
 			}
 			string[] names = { "plain", "cuttings", "embankments", "viaducts", "tunnels", "bridges", "undersea" };
-			System.Text.StringBuilder parts = new System.Text.StringBuilder();
+			System.Text.StringBuilder parts = new();
 			for (int i = 0; i < names.Length; i++)
 			{
 				if (lengths[i] > 0)

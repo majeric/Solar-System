@@ -49,7 +49,7 @@ namespace Heliopause.GeometryNodes
 			float solar = Mathf.Clamp01(ctx.Float("Solar"));
 			Color panels = ctx.Color("Solar Color");
 			float baseHeight = ctx.Float("Base Height");
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			float top = baseHeight;
 			if (pitch > 0.05f)
 			{
@@ -85,7 +85,7 @@ namespace Heliopause.GeometryNodes
 			float ridge = eaves + pitch * hz;
 			// The ridge's half length: the whole way for a gable, nothing at all for a hip
 			float rx = hx * (1 - hip);
-			Vector3 At(float x, float y, float z) => new Vector3(centre.x + x, y, centre.y + z);
+			Vector3 At(float x, float y, float z) => new(centre.x + x, y, centre.y + z);
 			Vector3 frontLeft = At(-hx, eaves, hz), frontRight = At(hx, eaves, hz);
 			Vector3 backLeft = At(-hx, eaves, -hz), backRight = At(hx, eaves, -hz);
 			Vector3 ridgeLeft = At(-rx, ridge, 0), ridgeRight = At(rx, ridge, 0);
@@ -106,7 +106,7 @@ namespace Heliopause.GeometryNodes
 				Vector3 Lerp3(Vector3 a, Vector3 b2, float t) => Vector3.Lerp(a, b2, t);
 				Vector3 eaveLeft = Lerp3(frontLeft, frontRight, inset / Mathf.Max(1, hx * 2));
 				Vector3 eaveRight = Lerp3(frontRight, frontLeft, inset / Mathf.Max(1, hx * 2));
-				Vector3 up = new Vector3(0, lift, 0);
+				Vector3 up = new(0, lift, 0);
 				Vector3 topLeft = Lerp3(eaveLeft, ridgeLeft, share);
 				Vector3 topRight = Lerp3(eaveRight, ridgeRight, share);
 				w.Polygon(new[]

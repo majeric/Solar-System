@@ -68,14 +68,14 @@ namespace Heliopause.GeometryNodes
 				ground[k] = toLocal.MultiplyPoint3x4(planet.Centre + planet.Rotation * directions[k] * radii[k]);
 			}
 
-			PointCloud cloud = new PointCloud();
-			List<Vector3> normals = new List<Vector3>();
-			List<Vector3> ups = new List<Vector3>();
-			List<float> slopes = new List<float>();
-			List<float> heights = new List<float>();
-			List<float> woods = new List<float>();
-			List<int> bands = new List<int>();
-			List<float> wetness = new List<float>();
+			PointCloud cloud = new();
+			List<Vector3> normals = new();
+			List<Vector3> ups = new();
+			List<float> slopes = new();
+			List<float> heights = new();
+			List<float> woods = new();
+			List<int> bands = new();
+			List<float> wetness = new();
 			for (int j = 1; j <= n; j++)
 			{
 				ctx.CheckBudget();

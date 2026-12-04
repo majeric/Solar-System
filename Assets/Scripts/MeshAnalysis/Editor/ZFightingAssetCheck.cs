@@ -66,7 +66,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// The assets the game uses, by path: the graphs the used list names and every graph those are built from
 		public static HashSet<string> InGame()
 		{
-			HashSet<string> used = new HashSet<string>(StringComparer.Ordinal);
+			HashSet<string> used = new(StringComparer.Ordinal);
 			if (!File.Exists(UsedListPath))
 			{
 				return used;
@@ -107,7 +107,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// The paths and folders listed in SkipPath
 		public static List<string> Skips()
 		{
-			List<string> skips = new List<string>();
+			List<string> skips = new();
 			if (!File.Exists(SkipPath))
 			{
 				return skips;
@@ -141,7 +141,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// Every graph and prefab under Assets, by path, those in the skip list included
 		public static List<string> Paths()
 		{
-			SortedSet<string> paths = new SortedSet<string>(StringComparer.Ordinal);
+			SortedSet<string> paths = new(StringComparer.Ordinal);
 			foreach (string kind in new[] { "t:GeometryGraph", "t:Prefab" })
 			{
 				foreach (string guid in AssetDatabase.FindAssets(kind, new[] { "Assets" }))
@@ -159,7 +159,7 @@ namespace Heliopause.MeshAnalysis.Editor
 		{
 			List<string> paths = Paths();
 			List<string> skips = Skips();
-			List<ZFightingValidation> results = new List<ZFightingValidation>();
+			List<ZFightingValidation> results = new();
 			Stopwatch watch = Stopwatch.StartNew();
 			bool cancelled = false;
 			int reached = 0;

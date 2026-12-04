@@ -129,7 +129,7 @@ namespace World
 			Vector3 east = Vector3.Cross(Vector3.up, site).normalized, north = Vector3.Cross(site, east);
 			int rings = Mathf.CeilToInt((SearchTo - SearchFrom) / SearchStep);
 			Vector2[] footprint = Footprint();
-			List<Vector3> centres = new List<Vector3>();
+			List<Vector3> centres = new();
 			Vector3[] directions = new Vector3[rings * Bearings * footprint.Length];
 			for (int ring = 0; ring < rings; ring++)
 			{

@@ -43,11 +43,11 @@ namespace Heliopause.GeometryNodes
 			int skip = ctx.Int("Skip Every");
 			float clearance = ctx.Float("Clearance");
 			CurveData clear = ctx.GeometryRead("Keep Clear").Curves;
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			PointCloud points = new PointCloud();
-			List<Vector3> rotations = new List<Vector3>();
-			List<int> sideList = new List<int>();
-			List<int> indices = new List<int>();
+			WayNode.GroundSampler ground = new(ctx);
+			PointCloud points = new();
+			List<Vector3> rotations = new();
+			List<int> sideList = new();
+			List<int> indices = new();
 			CurveData curves = ctx.GeometryRead("Curve").Curves;
 			// Each way's own width (a way network's, WayNode.WidthAttribute), else Width
 			float[] widths = WayNode.Widths(curves, ctx.Float("Width"));
@@ -62,14 +62,14 @@ namespace Heliopause.GeometryNodes
 				{
 					Vector3 a = curves.Point(s, i);
 					Vector3 b = curves.Point(s, (i + 1) % n);
-					Vector2 seg = new Vector2(b.x - a.x, b.z - a.z);
+					Vector2 seg = new(b.x - a.x, b.z - a.z);
 					float length = seg.magnitude;
 					if (length < 1e-5f)
 					{
 						continue;
 					}
 					Vector2 dir = seg / length;
-					Vector2 left = new Vector2(-dir.y, dir.x);
+					Vector2 left = new(-dir.y, dir.x);
 					while (travelled < length)
 					{
 						Vector3 at = Vector3.Lerp(a, b, travelled / length);

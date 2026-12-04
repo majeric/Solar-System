@@ -100,7 +100,7 @@ public partial class Frontend
 
 		public override void OnUpdate(IStateContext ctx, UpdateTick tick)
 		{
-			if (ctx.TimeInState > SplashSeconds || ctx.TimeInState > 0.3f && Input.anyKeyDown)
+			if (ctx.TimeInState > SplashSeconds || ctx.TimeInState > 0.3f && GameInput.AnyKeyDown)
 			{
 				ctx.DispatchEvent(new HFSMEvent("SplashDone"));
 			}

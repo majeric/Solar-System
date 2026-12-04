@@ -17,7 +17,7 @@ namespace Layout
 				return $"{bodyName} has no generated near mesh: run this in play once the planet is made";
 			}
 			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
-			System.Text.StringBuilder report = new System.Text.StringBuilder();
+			System.Text.StringBuilder report = new();
 
 			// The drawn mesh: vertex i of the near mesh is corner i
 			Vector3[] vertices = generator.NearVertices;
@@ -26,7 +26,7 @@ namespace Layout
 			{
 				return $"the near mesh has {vertices.Length} vertices, the baked heights {heights.Metres.Length} corners: bake again";
 			}
-			Stats mesh = new Stats();
+			Stats mesh = new();
 			for (int i = 0; i < vertices.Length; i++)
 			{
 				Vector3 drawn = vertices[i] * scale;
@@ -39,10 +39,10 @@ namespace Layout
 			}
 
 			// The walked-on ground: rays straight down onto the collider, in the physics frame (PlanetPose)
-			Stats ground = new Stats();
+			Stats ground = new();
 			int missed = 0;
 			float above = 2000;
-			System.Random random = new System.Random(7);
+			System.Random random = new(7);
 			RaycastHit[] hits = new RaycastHit[16];
 			for (int r = 0; r < rays; r++)
 			{
@@ -74,7 +74,7 @@ namespace Layout
 		/// old world code) account for: the planet's height pass run again with them, against the drawn mesh
 		private static string Explained(CelestialBodyGenerator generator, WorldHeights heights, Vector3[] vertices, float scale)
 		{
-			SphereMesh grid = new SphereMesh(((SphereGrid)heights.Grid).World.Divisions);
+			SphereMesh grid = new(((SphereGrid)heights.Grid).World.Divisions);
 			ComputeBuffer buffer = null;
 			try
 			{
@@ -123,7 +123,7 @@ namespace Layout
 			private int overCentimetre;
 			private int overDecimetre;
 			private int overMetre;
-			private readonly List<(float gap, Vector3 where)> worst = new List<(float, Vector3)>();
+			private readonly List<(float gap, Vector3 where)> worst = new();
 
 			public void Add(float gap, Vector3 where)
 			{
@@ -147,7 +147,7 @@ namespace Layout
 			public override string ToString()
 			{
 				worst.Sort((a, b) => b.gap.CompareTo(a.gap));
-				System.Text.StringBuilder places = new System.Text.StringBuilder();
+				System.Text.StringBuilder places = new();
 				for (int i = 0; i < Mathf.Min(5, worst.Count); i++)
 				{
 					Vector3 d = worst[i].where.normalized;

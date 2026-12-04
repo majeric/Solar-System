@@ -46,19 +46,19 @@ namespace Layout
 		{
 			public RailKind kind;
 			public string what;
-			public readonly List<RailRun> runs = new List<RailRun>();
+			public readonly List<RailRun> runs = new();
 			public CellPortal portal;
 			public CellTurnout turnout;
 			public float height, range;
 			public bool built;
-			public readonly List<Mesh> bores = new List<Mesh>();
+			public readonly List<Mesh> bores = new();
 		}
 
 		/// The stretches asked of the loader and not yet finished or taken back
-		private readonly HashSet<long> railAsking = new HashSet<long>();
+		private readonly HashSet<long> railAsking = new();
 
 		/// The cells under a train and ahead of it along its line, as last worked out, and where the train was then
-		private readonly HashSet<int> riding = new HashSet<int>();
+		private readonly HashSet<int> riding = new();
 		private float ridingAt = float.NaN;
 		private World.RailLine ridingLine;
 		private int ridingWay;
@@ -138,11 +138,11 @@ namespace Layout
 		private List<RailStretch> SurveyRail(Prepared prepared, Vector3[] directionArray, Vector3[] points, Dictionary<CellSpot, RailBridgeParts> railBridges,
 			Dictionary<(CellPiece, int), (Vector3 rail, Vector3 ground)> railSeen, float bodyRadius, float bodyScale)
 		{
-			List<RailStretch> stretches = new List<RailStretch>();
+			List<RailStretch> stretches = new();
 			RailStretch last = null;
 			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<(int at, int point)> piers) in prepared.rails)
 			{
-				RailRun run = new RailRun { what = what, structure = structure, bored = bored, piers = piers, rail = new Vector3[count], ground = new Vector3[count], directions = new Vector3[count] };
+				RailRun run = new() { what = what, structure = structure, bored = bored, piers = piers, rail = new Vector3[count], ground = new Vector3[count], directions = new Vector3[count] };
 				for (int i = 0; i < count; i++)
 				{
 					run.rail[i] = directionArray[from + i] * ((1 + railHeights[i] / bodyRadius) * bodyScale);
@@ -529,7 +529,7 @@ namespace Layout
 				// ordinary track carries on (a deck's parapets would stand up out of the grass and its open end show as a bar)
 				Vector3[] deckPoints = run.rail;
 				int deckFirst = 0, deckLast = count - 1;
-				List<Vector3[]> approaches = new List<Vector3[]>();
+				List<Vector3[]> approaches = new();
 				if (run.structure && track && !run.bridged)
 				{
 					DeckEnds(run.rail, run.ground, 0, out deckPoints, out deckFirst, out deckLast, approaches);
@@ -548,7 +548,7 @@ namespace Layout
 				// A deck is laid in pieces, each without its parapet and kerb on a side where another line shares it (a turnout's
 				// two tracks: DeckSides)
 				bool deck = run.structure && !run.bored;
-				List<(Vector3[] points, bool left, bool right)> pieces = new List<(Vector3[], bool, bool)>();
+				List<(Vector3[] points, bool left, bool right)> pieces = new();
 				foreach (Vector3[] whole in decks)
 				{
 					if (deck)
@@ -654,7 +654,7 @@ namespace Layout
 			}
 		}
 
-		private static readonly List<Collider> CollidersFound = new List<Collider>();
+		private static readonly List<Collider> CollidersFound = new();
 
 		/// Every collider under something built, switched on or off (a pooled copy may come back either way, so both are set)
 		private static void SetColliders(Transform root, bool on)

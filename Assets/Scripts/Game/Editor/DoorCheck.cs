@@ -14,7 +14,7 @@ using UnityEngine;
 public static class DoorCheck
 {
 	private const string PlayerPath = "Assets/Prefabs/Player.prefab";
-	private static readonly Vector3 Place = new Vector3(0, 20000, 0);
+	private static readonly Vector3 Place = new(0, 20000, 0);
 	private const float Pace = 0.05f, Skin = 0.01f;
 	private static readonly float[] Offsets = { -0.4f, -0.3f, -0.2f, -0.1f, 0, 0.1f, 0.2f, 0.3f, 0.4f };
 
@@ -36,7 +36,7 @@ public static class DoorCheck
 		_half = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
 		_stepHeight = controller.stepHeight;
 		_maxSlope = controller.maxSlopeAngle;
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		log.AppendLine($"Door Check: a capsule {capsule.height:F2} m tall, {capsule.radius:F2} m radius, steps up to {_stepHeight:F2} m, slopes to {_maxSlope:F0} deg");
 		foreach (string path in new[] { GeometryShipBuilder.PrefabPath, SolarpunkShuttleBuilder.Solarpunk.PrefabPath, SolarpunkShuttleBuilder.Small.PrefabPath })
 		{
@@ -57,12 +57,12 @@ public static class DoorCheck
 		}
 		GameObject ship = Object.Instantiate(prefab, Place, Quaternion.identity);
 		ship.hideFlags = HideFlags.HideAndDontSave;
-		List<GameObject> made = new List<GameObject> { ship };
+		List<GameObject> made = new() { ship };
 		try
 		{
 			Collider threshold = null;
-			List<Collider> stair = new List<Collider>();
-			Bounds all = new Bounds(Place, Vector3.zero);
+			List<Collider> stair = new();
+			Bounds all = new(Place, Vector3.zero);
 			foreach (Collider c in ship.GetComponentsInChildren<Collider>(true))
 			{
 				// The door stands open
@@ -90,7 +90,7 @@ public static class DoorCheck
 				return;
 			}
 			Bounds sill = threshold.bounds;
-			Vector3 door = new Vector3(sill.center.x, sill.max.y, sill.center.z);
+			Vector3 door = new(sill.center.x, sill.max.y, sill.center.z);
 			log.AppendLine($"{prefab.name}: door at {door - Place:F2} (the sill's top), {stair.Count} stair colliders");
 
 			// Docked: a floor outside at the sill's height, the stair away
@@ -112,7 +112,7 @@ public static class DoorCheck
 				{
 					Vector3 centre = ship.transform.TransformPoint(doorLocal);
 					Vector3 at = centre - new Vector3(0, held.doorFloorBelow - AirlockPort.FloorBelowAxis, AirlockPort.RetractedEnd + gap + held.dockLatchOffset);
-					GameObject port = new GameObject("Door Check Airlock Port") { hideFlags = HideFlags.HideAndDontSave };
+					GameObject port = new("Door Check Airlock Port") { hideFlags = HideFlags.HideAndDontSave };
 					port.transform.position = at;
 					made.Add(port);
 					port.AddComponent<AirlockPort>().BuildPreview(gap);
@@ -155,7 +155,7 @@ public static class DoorCheck
 
 	private static GameObject Slab(string name, Vector3 centre, Vector3 size, List<GameObject> made)
 	{
-		GameObject go = new GameObject(name) { hideFlags = HideFlags.HideAndDontSave };
+		GameObject go = new(name) { hideFlags = HideFlags.HideAndDontSave };
 		go.transform.position = centre;
 		go.AddComponent<BoxCollider>().size = size;
 		made.Add(go);
@@ -168,7 +168,7 @@ public static class DoorCheck
 		foreach (bool leaving in new[] { true, false })
 		{
 			int passed = 0;
-			StringBuilder stops = new StringBuilder();
+			StringBuilder stops = new();
 			foreach (float x in Offsets)
 			{
 				Vector3 direction = leaving ? Vector3.back : Vector3.forward;

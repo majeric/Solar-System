@@ -380,11 +380,11 @@ public class StarTest : MonoBehaviour
 
 		// Rebuilt whenever the scene loads, so never write it into the scene file (it is tens of megabytes)
 		mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
-		List<Vector3> verts = new List<Vector3>();
-		List<Vector2> uvs = new List<Vector2>();
-		List<Vector2> corners = new List<Vector2>();
-		List<Vector2> sizes = new List<Vector2>();
-		List<int> starTriangles = new List<int>();
+		List<Vector3> verts = new();
+		List<Vector2> uvs = new();
+		List<Vector2> corners = new();
+		List<Vector2> sizes = new();
+		List<int> starTriangles = new();
 
 		Random.InitState(seed);
 		for (int starIndex = 0; starIndex < numStars; starIndex++)
@@ -399,7 +399,7 @@ public class StarTest : MonoBehaviour
 		}
 
 		// Galaxy glow: a sphere just outside the stars, as submesh 0 (drawn first, behind the stars)
-		SphereMesh sphere = new SphereMesh(24);
+		SphereMesh sphere = new(24);
 		int sphereStart = verts.Count;
 		foreach (Vector3 v in sphere.Vertices)
 		{
@@ -409,7 +409,7 @@ public class StarTest : MonoBehaviour
 			sizes.Add(Vector2.zero);
 		}
 
-		List<int> sphereTriangles = new List<int>(sphere.Triangles.Length);
+		List<int> sphereTriangles = new(sphere.Triangles.Length);
 		foreach (int t in sphere.Triangles)
 		{
 			sphereTriangles.Add(t + sphereStart);

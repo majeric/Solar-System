@@ -37,7 +37,7 @@ namespace Heliopause.GeometryNodes
 			float hl = Storey * storeys;
 			float hb = Mathf.Max(3.4f, Mathf.Min(hl, 4.2f));
 			Color living = f.Rnd(1) < 0.5f ? White : new Color(0.86f, 0.91f, 0.91f);
-			Color bay = new Color(0.78f, 0.84f, 0.85f);
+			Color bay = new(0.78f, 0.84f, 0.85f);
 			PrismWriter wall = parts.Walls;
 
 			// The decks, leaving the boat slot open to the water from the back of the bay out past the jetty

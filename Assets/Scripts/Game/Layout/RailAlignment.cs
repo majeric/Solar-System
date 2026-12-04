@@ -31,13 +31,13 @@ namespace Layout
 		/// Which turnouts, junctions and lines the alignment left, and what it couldn't do
 		public class Result
 		{
-			public readonly List<Node> Turnouts = new List<Node>();
+			public readonly List<Node> Turnouts = new();
 
 			/// The turnouts moved along their lines to clear a river, the furthest of them (m), and those that found no clear
 			/// ground and stayed (TurnoutHold)
 			public int TurnoutsMoved, TurnoutsStuck;
 			public float FurthestMoved;
-			public readonly List<Node> Junctions = new List<Node>();
+			public readonly List<Node> Junctions = new();
 
 			/// Stretches whose ends could only be joined by a loop much longer than the gap between them
 			public int Looped;
@@ -67,7 +67,7 @@ namespace Layout
 			public Vector3 MostPastBandAt;
 
 			/// Where each line crosses a river and how, as fitted; and those its grade could neither lift over nor sink under
-			public readonly List<RiverCrossing> RiverCrossings = new List<RiverCrossing>();
+			public readonly List<RiverCrossing> RiverCrossings = new();
 			public int RiversUnresolved;
 		}
 
@@ -155,10 +155,10 @@ namespace Layout
 		private class Meeting
 		{
 			public Vector3 At;
-			public readonly List<End> Ends = new List<End>();
+			public readonly List<End> Ends = new();
 
 			/// The junction and turnouts standing here, given the node's level once it's known
-			public readonly List<Node> Marks = new List<Node>();
+			public readonly List<Node> Marks = new();
 
 			/// The ground the rivers near this node hold, with the room a railway's crossing of one takes: what a turnout
 			/// here asks before it is set (TurnoutHold). Null: nothing to ask
@@ -179,7 +179,7 @@ namespace Layout
 			System.Func<Vector3, float> lake = null, System.Func<Vector3, Vector3> meetingAt = null, System.Func<Vector3, float> bare = null, float boreFrom = float.PositiveInfinity,
 			float channelDepth = 2)
 		{
-			Result result = new Result();
+			Result result = new();
 			List<Meeting> meetings = Meetings(corridors);
 			result.Merged = MergeClose(corridors, meetings, settings);
 			NoteRivers(corridors, meetings);
@@ -191,7 +191,7 @@ namespace Layout
 				}
 			}
 
-			Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches = new Dictionary<Corridor, (End, End, Meeting, Meeting)>();
+			Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches = new();
 			foreach (Meeting meeting in meetings)
 			{
 				PickDirection(meeting, settings, result, inSettlement);
@@ -400,7 +400,7 @@ namespace Layout
 		/// Every order of some lines
 		private static List<List<End>> Orders(List<End> ends)
 		{
-			List<List<End>> orders = new List<List<End>>();
+			List<List<End>> orders = new();
 			if (ends.Count <= 1)
 			{
 				orders.Add(new List<End>(ends));
@@ -409,7 +409,7 @@ namespace Layout
 
 			foreach (End first in ends)
 			{
-				List<End> rest = new List<End>(ends);
+				List<End> rest = new(ends);
 				rest.Remove(first);
 				foreach (List<End> order in Orders(rest))
 				{
@@ -437,7 +437,7 @@ namespace Layout
 		/// Whether any two of a node's lines, as they'd be laid now, cross past where they part
 		private static bool Crossed(Meeting meeting, Dictionary<Corridor, (End start, End end, Meeting a, Meeting b)> stretches, CorridorSettings settings)
 		{
-			List<Vector3[]> lines = new List<Vector3[]>();
+			List<Vector3[]> lines = new();
 			foreach (End end in meeting.Ends)
 			{
 				lines.Add(LaidFrom(end, stretches[end.Line], settings));
@@ -528,10 +528,10 @@ namespace Layout
 		/// The ends of every railway gathered by the place they meet
 		private static List<Meeting> Meetings(List<Corridor> corridors)
 		{
-			List<Meeting> meetings = new List<Meeting>();
+			List<Meeting> meetings = new();
 			void Add(Corridor line, bool last)
 			{
-				End end = new End { Line = line, Last = last, Station = last ? line.endStation : line.startStation, Length = LengthOf(line.points) };
+				End end = new() { Line = line, Last = last, Station = last ? line.endStation : line.startStation, Length = LengthOf(line.points) };
 				Meeting meeting = meetings.Find(m => (m.At - end.Point).sqrMagnitude < 1);
 				if (meeting == null)
 				{
@@ -700,7 +700,7 @@ namespace Layout
 			Share(meeting, settings);
 			if (ends.Count >= 3 && !inSettlement(meeting.At))
 			{
-				Node junction = new Node { kind = NodeKind.Junction, centre = meeting.At, radius = settings.JunctionRadius, first = -1, second = -1, along = along };
+				Node junction = new() { kind = NodeKind.Junction, centre = meeting.At, radius = settings.JunctionRadius, first = -1, second = -1, along = along };
 				meeting.Marks.Add(junction);
 				result.Junctions.Add(junction);
 			}
@@ -777,7 +777,7 @@ namespace Layout
 				}
 				for (int i = 0; i + 1 < river.points.Length; i++)
 				{
-					MeetingGround ground = new MeetingGround
+					MeetingGround ground = new()
 					{
 						a = river.points[i], b = river.points[i + 1], radius = Mathf.Max(river.widths[i], river.widths[i + 1]) / 2 + MeetingGround.RailOverRiver,
 					};
@@ -833,7 +833,7 @@ namespace Layout
 				int steps = Mathf.Min(p.Length - 1, Mathf.CeilToInt((leg.Hold + 2 * settings.TurnoutLength) / settings.Spacing));
 				Vector3 beyond = leg.Last ? p[p.Length - 1 - steps] : p[steps];
 				float lateral = Vector3.Dot(beyond - toe, Vector3.Cross(toe.normalized, along));
-				Node turnout = new Node
+				Node turnout = new()
 				{
 					kind = NodeKind.Turnout, centre = toe, radius = settings.TurnoutLength / 2, along = along, side = lateral >= 0 ? 1 : -1, legRadius = Radius(leg.Line, settings), first = -1, second = -1,
 				};
@@ -857,14 +857,14 @@ namespace Layout
 			{
 			}
 
-			public static D3 operator +(D3 a, D3 b) => new D3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
-			public static D3 operator -(D3 a, D3 b) => new D3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
-			public static D3 operator *(D3 a, double s) => new D3(a.X * s, a.Y * s, a.Z * s);
+			public static D3 operator +(D3 a, D3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+			public static D3 operator -(D3 a, D3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+			public static D3 operator *(D3 a, double s) => new(a.X * s, a.Y * s, a.Z * s);
 			public double Dot(D3 o) => X * o.X + Y * o.Y + Z * o.Z;
-			public D3 Cross(D3 o) => new D3(Y * o.Z - Z * o.Y, Z * o.X - X * o.Z, X * o.Y - Y * o.X);
+			public D3 Cross(D3 o) => new(Y * o.Z - Z * o.Y, Z * o.X - X * o.Z, X * o.Y - Y * o.X);
 			public double Length => System.Math.Sqrt(Dot(this));
 			public D3 Unit => this * (1 / Length);
-			public Vector3 Float => new Vector3((float)X, (float)Y, (float)Z);
+			public Vector3 Float => new((float)X, (float)Y, (float)Z);
 		}
 
 		/// A piece of the line: a great circle between two directions, or an arc in the plane touching the sphere at Origin
@@ -906,7 +906,7 @@ namespace Layout
 		{
 			bool[] keep = new bool[points.Length];
 			keep[0] = keep[points.Length - 1] = true;
-			Stack<(int, int)> spans = new Stack<(int, int)>();
+			Stack<(int, int)> spans = new();
 			spans.Push((0, points.Length - 1));
 			while (spans.Count > 0)
 			{
@@ -932,7 +932,7 @@ namespace Layout
 					spans.Push((at, to));
 				}
 			}
-			List<int> kept = new List<int>();
+			List<int> kept = new();
 			for (int i = 1; i < points.Length - 1; i++)
 			{
 				if (keep[i])
@@ -1017,7 +1017,7 @@ namespace Layout
 		{
 			Vector3[] original = line.points;
 			double sphere = original[0].magnitude;
-			D3 p0 = new D3(original[0]), p1 = new D3(original[original.Length - 1]);
+			D3 p0 = new(original[0]), p1 = new(original[original.Length - 1]);
 			D3 t0 = new D3(start.Tangent).Unit, t1 = new D3(end.Tangent).Unit;
 			// Further out where that costs less: too near a mismatched direction the join would be a whole circle
 			List<Piece> head = null, tail = null;
@@ -1071,10 +1071,10 @@ namespace Layout
 		/// The path's corners rounded between two points and directions
 		private static List<Piece> Between(Vector3[] original, D3 t0, D3 headingBack, float radius, CorridorSettings settings, double sphere, out bool looped)
 		{
-			D3 p0 = new D3(original[0]), p1 = new D3(original[original.Length - 1]);
+			D3 p0 = new(original[0]), p1 = new(original[original.Length - 1]);
 			D3 t1 = headingBack;
 			const float hold0 = 0, hold1 = 0;
-			List<D3> interior = new List<D3>();
+			List<D3> interior = new();
 			foreach (int i in Simplify(original, settings.AlignTolerance))
 			{
 				interior.Add(new D3(original[i]));
@@ -1084,10 +1084,10 @@ namespace Layout
 			for (int attempt = 0; attempt < 4000; attempt++)
 			{
 				// Each pass the end corners are worked out afresh from what's left between them
-				List<D3> ahead = new List<D3>(interior);
+				List<D3> ahead = new(interior);
 				ahead.Add(p1);
 				D3 e0 = FirstCorner(p0, t0, hold0, radius, sphere, ahead, out int skipFront);
-				List<D3> behind = new List<D3>(interior);
+				List<D3> behind = new(interior);
 				behind.Reverse();
 				behind.Add(p0);
 				D3 e1 = FirstCorner(p1, t1, hold1, radius, sphere, behind, out int skipBack);
@@ -1101,7 +1101,7 @@ namespace Layout
 					interior.RemoveRange(interior.Count - skipBack, skipBack);
 				}
 
-				List<D3> pi = new List<D3> { p0, e0 };
+				List<D3> pi = new() { p0, e0 };
 				pi.AddRange(interior);
 				pi.Add(e1);
 				pi.Add(p1);
@@ -1259,7 +1259,7 @@ namespace Layout
 		/// The straights and arcs of a line through its corners
 		private static List<Piece> Pieces(List<D3> corners, float radius, double sphere)
 		{
-			List<Piece> pieces = new List<Piece>();
+			List<Piece> pieces = new();
 			D3 from = corners[0].Unit;
 			for (int i = 1; i < corners.Count - 1; i++)
 			{
@@ -1294,7 +1294,7 @@ namespace Layout
 				{
 					sweep += 2 * System.Math.PI;
 				}
-				Piece arc = new Piece { Arc = true, Origin = origin, East = inward, North = north, CentreX = cx, CentreY = cy, Radius = radius, From = a0, Sweep = sweep, Length = radius * System.Math.Abs(sweep) };
+				Piece arc = new() { Arc = true, Origin = origin, East = inward, North = north, CentreX = cx, CentreY = cy, Radius = radius, From = a0, Sweep = sweep, Length = radius * System.Math.Abs(sweep) };
 				pieces.Add(Straight(from, arc.At(0), sphere));
 				pieces.Add(arc);
 				from = arc.At(arc.Length);
@@ -1366,8 +1366,8 @@ namespace Layout
 				}
 			}
 			D3 P(double x, double y) => (mid + east * x + north * y).Unit;
-			Piece Arc(double cx, double cy, double from, double sweep) => new Piece { Arc = true, Origin = mid, East = east, North = north, CentreX = cx, CentreY = cy, Radius = radius, From = from, Sweep = sweep, Length = radius * System.Math.Abs(sweep) };
-			List<Piece> pieces = new List<Piece> { Straight(p0.Unit, P(sx, sy), sphere) };
+			Piece Arc(double cx, double cy, double from, double sweep) => new() { Arc = true, Origin = mid, East = east, North = north, CentreX = cx, CentreY = cy, Radius = radius, From = from, Sweep = sweep, Length = radius * System.Math.Abs(sweep) };
+			List<Piece> pieces = new() { Straight(p0.Unit, P(sx, sy), sphere) };
 			pieces.Add(Arc(best.c0x, best.c0y, best.a0, best.sweep0));
 			pieces.Add(Straight(P(best.lx0, best.ly0), P(best.lx1, best.ly1), sphere));
 			pieces.Add(Arc(best.c1x, best.c1y, best.a1, best.sweep1));
@@ -1455,7 +1455,7 @@ namespace Layout
 					}
 				}
 			}
-			List<(Corridor line, int a, int b, float aLevel, float bLevel)> stretches = new List<(Corridor, int, int, float, float)>();
+			List<(Corridor line, int a, int b, float aLevel, float bLevel)> stretches = new();
 			foreach (Corridor line in corridors)
 			{
 				if (!WorldCorridors.IsRailway(line.kind))
@@ -1471,7 +1471,7 @@ namespace Layout
 			// What each node must stand at for its lines to keep to the lakes' rims where they can't bore, and what each line must
 			float[] least = new float[meetings.Count];
 			System.Array.Fill(least, float.NegativeInfinity);
-			Dictionary<Corridor, float[]> floors = new Dictionary<Corridor, float[]>();
+			Dictionary<Corridor, float[]> floors = new();
 			foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
 			{
 				float[] floor = Floor(line, lake, ground);
@@ -1623,7 +1623,7 @@ namespace Layout
 			public float AlongLine, Land, Lakes, Asked, Level;
 		}
 
-		public static readonly List<StationLevel> LastStations = new List<StationLevel>();
+		public static readonly List<StationLevel> LastStations = new();
 
 		/// A station's plinth, as StationSite stands it: a through station either side of its node, a terminus from its
 		/// buffer TerminusReach and as far again, StationSite.Half either side of the line
@@ -1782,12 +1782,12 @@ namespace Layout
 		/// it: the rivers' beds as the ground edits cut them, the lowest ground so far down the course less the channel's depth
 		private static Dictionary<Corridor, List<RiverCrossing>> RiverCrossings(List<Corridor> corridors, System.Func<Vector3, float> bare, float channelDepth)
 		{
-			Dictionary<Corridor, List<RiverCrossing>> found = new Dictionary<Corridor, List<RiverCrossing>>();
+			Dictionary<Corridor, List<RiverCrossing>> found = new();
 			if (bare == null)
 			{
 				return found;
 			}
-			Dictionary<Vector3Int, List<(Corridor river, float[] bed, int segment)>> blocks = new Dictionary<Vector3Int, List<(Corridor, float[], int)>>();
+			Dictionary<Vector3Int, List<(Corridor river, float[] bed, int segment)>> blocks = new();
 			foreach (Corridor river in corridors)
 			{
 				if (river.kind != ClaimKind.River)
@@ -1820,7 +1820,7 @@ namespace Layout
 					continue;
 				}
 				Vector3[] p = line.points;
-				List<RiverCrossing> crossings = new List<RiverCrossing>();
+				List<RiverCrossing> crossings = new();
 				for (int s = 0; s + 1 < p.Length; s++)
 				{
 					Vector3Int key = Vector3Int.FloorToInt((p[s] + p[s + 1]) / 2 / CrossingBlock);
@@ -1858,7 +1858,7 @@ namespace Layout
 		/// its banks, a bridge's deck over the ground beside the river as far as its approaches
 		private static RiverCrossing Crossing(Vector3[] p, int s, Vector3 at, float width, float bed, System.Func<Vector3, float> bare)
 		{
-			RiverCrossing crossing = new RiverCrossing
+			RiverCrossing crossing = new()
 			{
 				At = at, Width = width, Bed = bed, Ceiling = bed - UnderTrough, Floors = new List<(int, float)>(),
 				Point = (at - p[s]).sqrMagnitude <= (at - p[s + 1]).sqrMagnitude ? s : s + 1,

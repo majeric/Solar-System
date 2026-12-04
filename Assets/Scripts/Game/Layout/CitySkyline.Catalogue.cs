@@ -19,7 +19,7 @@ namespace Layout
 		/// A cell's sites by its number, as they are found
 		private sealed class Found
 		{
-			public readonly Dictionary<int, Site> sites = new Dictionary<int, Site>();
+			public readonly Dictionary<int, Site> sites = new();
 
 			public Site Of(int cell)
 			{
@@ -40,13 +40,13 @@ namespace Layout
 			{
 				return new List<Site>();
 			}
-			Found found = new Found();
-			using CellPack.Reader pack = new CellPack.Reader(packPath, surface);
+			Found found = new();
+			using CellPack.Reader pack = new(packPath, surface);
 			Try("sky towers", name, () => Towers(pack, towerCells, found));
 			Try("heroes", name, () => HeroesOf(pack, $"{folder}/{name} Special Places.bytes", found));
 			Try("turbines", name, () => Turbines(pack, $"{folder}/{name} Land Use.bytes", found));
 			Try("viaducts", name, () => Viaducts(pack, $"{folder}/{name} Corridors.bytes", surface, cells, found));
-			List<Site> sites = new List<Site>();
+			List<Site> sites = new();
 			foreach (KeyValuePair<int, Site> entry in found.sites)
 			{
 				Site site = entry.Value;
@@ -81,7 +81,7 @@ namespace Layout
 
 		private static Tall Thing(CellPlan plan, CellFeature feature, Kind kind, float height, string name)
 		{
-			Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
+			Vector2 facing = new(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 			Vector3 at = plan.ToWorld(feature.at);
 			return new Tall { kind = kind, feature = feature, foot = plan.surface.Foot(at), ahead = plan.ToWorld(feature.at + facing) - at, height = height, name = name };
 		}
@@ -89,7 +89,7 @@ namespace Layout
 		/// The cities' sky towers (CityPlanner), each as tall as its composer makes it
 		private static void Towers(CellPack.Reader pack, List<int> towerCells, Found found)
 		{
-			List<Heliopause.GeometryNodes.TownPiece> scratch = new List<Heliopause.GeometryNodes.TownPiece>();
+			List<Heliopause.GeometryNodes.TownPiece> scratch = new();
 			foreach (int cell in towerCells)
 			{
 				if (cell < 0 || cell >= pack.Count)
@@ -122,7 +122,7 @@ namespace Layout
 				return;
 			}
 			WorldSpecialPlaces places = WorldSpecialPlaces.FromBytes(System.IO.File.ReadAllBytes(placesPath));
-			HashSet<int> read = new HashSet<int>();
+			HashSet<int> read = new();
 			foreach (SpecialPlace place in places.Places)
 			{
 				if (!Heroes.Built(place.kind) || place.cell < 0 || place.cell >= pack.Count || !read.Add(place.cell))
@@ -207,7 +207,7 @@ namespace Layout
 				return;
 			}
 			WorldCorridors corridors = WorldCorridors.FromBytes(System.IO.File.ReadAllBytes(corridorsPath));
-			Dictionary<int, List<int>> linesIn = new Dictionary<int, List<int>>();
+			Dictionary<int, List<int>> linesIn = new();
 			float[][] over = new float[corridors.Corridors.Length][];
 			for (int l = 0; l < corridors.Corridors.Length; l++)
 			{
@@ -250,7 +250,7 @@ namespace Layout
 			{
 				// (no baked heights: every viaduct is taken as tall)
 			}
-			List<Stretch> stretches = new List<Stretch>();
+			List<Stretch> stretches = new();
 			foreach (KeyValuePair<int, List<int>> entry in linesIn)
 			{
 				int cell = entry.Key;
@@ -300,7 +300,7 @@ namespace Layout
 						{
 							end++;
 						}
-						Run run = new Run { line = line, first = piece.firstPoint + start, feet = new Vector3[end - start + 1], track = new float[end - start + 1], tallest = own, stone = stone };
+						Run run = new() { line = line, first = piece.firstPoint + start, feet = new Vector3[end - start + 1], track = new float[end - start + 1], tallest = own, stone = stone };
 						for (int k = start; k <= end; k++)
 						{
 							run.feet[k - start] = surface.Foot(world[k]);

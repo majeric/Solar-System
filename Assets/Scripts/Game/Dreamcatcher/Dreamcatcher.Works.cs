@@ -45,8 +45,8 @@ public partial class Dreamcatcher
 
 	private void GasWorks(Transform deck)
 	{
-		Group g = new Group(this, "Gas Works", deck);
-		Vector3 c = new Vector3(0, WorksFloor, 0);
+		Group g = new(this, "Gas Works", deck);
+		Vector3 c = new(0, WorksFloor, 0);
 		RoundFloor(g, c, AtriumR, AtriumSides, _m.SteelDark, true);
 		RoundWalls(g, c, AtriumR, AtriumSides, WorksH, Style.Works, DoorTop, 0, 180, 270);
 		Prism(g.K("Hull", _m.Steel), c + Vector3.up * WorksH, AtriumR + T, AtriumR + T, Slab, AtriumSides, -Mathf.PI / AtriumSides);
@@ -70,7 +70,7 @@ public partial class Dreamcatcher
 		for (int q = 0; q < 4; q++)
 		{
 			float a = (45 + 90 * q) * Mathf.Deg2Rad;
-			Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+			Vector3 dir = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 			Vector3 foot = c + dir * 6.4f;
 			Prism(dark, foot, 1.3f, 1.3f, 0.3f, 10);
 			Prism(steel, foot + Vector3.up * 0.3f, 1.1f, 1.1f, 2.3f, 10);
@@ -120,7 +120,7 @@ public partial class Dreamcatcher
 	/// The pump corridor under the conservatory, lined with pipes, from the hall to the stair hall
 	private void PumpCorridor(Transform deck)
 	{
-		Group g = new Group(this, "Pump Corridor", deck);
+		Group g = new(this, "Pump Corridor", deck);
 		float north = -Chord(AtriumR, AtriumSides);
 		float south = ConservatorySouth + T;
 		RectRoom(g, -PumpHalf, PumpHalf, south, north, WorksFloor, WorksH, W(Style.Works), Open, W(Style.Works), Open, _m.SteelDark, Roof.None, true);
@@ -139,7 +139,7 @@ public partial class Dreamcatcher
 			// Valve wheels on the low line
 			for (float z = south + 3; z < north - 1; z += 4.5f)
 			{
-				Vector3 at = new Vector3(s * (PumpHalf - 0.45f), WorksFloor + 0.5f, z);
+				Vector3 at = new(s * (PumpHalf - 0.45f), WorksFloor + 0.5f, z);
 				Pipe(steel, new Vector3(x, at.y, z), at, 0.05f, 6);
 				g.K("Valves", _m.Amber).Frustum(at, at + Vector3.right * (-s * 0.06f), 0.25f, 0.25f, 10, Vector3.up);
 			}
@@ -155,7 +155,7 @@ public partial class Dreamcatcher
 	/// looking down into the cloud, where an instrument hangs far below on its cable
 	private void SoundingRoom(Transform deck)
 	{
-		Group g = new Group(this, "Sounding Room", deck);
+		Group g = new(this, "Sounding Room", deck);
 		float west = Chord(AtriumR, AtriumSides) + T;
 		float y = WorksFloor;
 		RectRoom(g, west, GalleryEast, -GalleryHalf, GalleryHalf, y, WorksH, W(Style.WorksGlass), W(Style.WorksGlass), W(Style.Works, Door(0, HallDoorWidth)), W(Style.WorksGlass), null, Roof.None, true);
@@ -177,13 +177,13 @@ public partial class Dreamcatcher
 		}
 
 		// The sounding winch and its instrument on a long cable, far below the glass
-		Vector3 winch = new Vector3(GalleryEast - 1.2f, y, 0);
+		Vector3 winch = new(GalleryEast - 1.2f, y, 0);
 		Kit steel = g.K("Machinery", _m.Steel);
 		Bx(steel, winch + Vector3.up * 0.5f, new Vector3(1.2f, 1.0f, 1.6f));
 		steel.Frustum(winch + new Vector3(0, 1.35f, -0.7f), winch + new Vector3(0, 1.35f, 0.7f), 0.45f, 0.45f, 10, Vector3.up);
 		Bx(g.K("Screens", _m.Screen), winch + new Vector3(-0.62f, 0.85f, 0), new Vector3(0.04f, 0.4f, 0.9f));
 		g.Collider(winch + Vector3.up * 0.9f, new Vector3(1.2f, 1.8f, 1.6f));
-		Vector3 hang = new Vector3((west + GalleryEast) / 2, y - 0.3f, 0);
+		Vector3 hang = new((west + GalleryEast) / 2, y - 0.3f, 0);
 		Strut(g.K("Cables", _m.Cable), hang, hang - Vector3.up * 22, 0.02f);
 		Prism(g.K("Instrument", _m.White), hang - Vector3.up * 23.2f, 0.25f, 0.45f, 0.8f, 8);
 		Prism(g.K("Instrument", _m.White), hang - Vector3.up * 22.4f, 0.45f, 0.05f, 0.4f, 8);
@@ -196,7 +196,7 @@ public partial class Dreamcatcher
 	/// The intake bay, west of the hall under the garden walk: two tanks, and a glass hatch over the intake funnel
 	private void IntakeBay(Transform deck)
 	{
-		Group g = new Group(this, "Intake Bay", deck);
+		Group g = new(this, "Intake Bay", deck);
 		float east = -Chord(AtriumR, AtriumSides) - T;
 		float y = WorksFloor;
 		RectRoom(g, IntakeWest, east, -IntakeHalf, IntakeHalf, y, WorksH, W(Style.Works, Door(0, HallDoorWidth)), W(Style.WorksWindow), W(Style.WorksWindow), W(Style.WorksWindow), null, Roof.None, true);
@@ -226,8 +226,8 @@ public partial class Dreamcatcher
 		foreach (float s in new[] { -1f, 1f })
 		{
 			float z = s * (IntakeHalf - 1.25f);
-			Vector3 a = new Vector3(IntakeWest + 1.0f, y + 1.35f, z);
-			Vector3 b = new Vector3(east - 2.2f, y + 1.35f, z);
+			Vector3 a = new(IntakeWest + 1.0f, y + 1.35f, z);
+			Vector3 b = new(east - 2.2f, y + 1.35f, z);
 			steel.Frustum(a, b, 1.05f, 1.05f, 14, Vector3.up);
 			foreach (float t in new[] { 0.2f, 0.8f })
 			{
@@ -247,7 +247,7 @@ public partial class Dreamcatcher
 	/// and the four ducted fans on their outriggers
 	private void Undercarriage(Transform deck)
 	{
-		Group g = new Group(this, "Undercarriage", deck);
+		Group g = new(this, "Undercarriage", deck);
 		Kit steel = g.K("Hull", _m.Steel);
 		Kit dark = g.K("Hull Trim", _m.SteelDark);
 		Kit copper = g.K("Pipes", _m.Copper);
@@ -264,7 +264,7 @@ public partial class Dreamcatcher
 		{
 			foreach (float s in new[] { -1f, 1f })
 			{
-				Vector3 p = new Vector3(s * (PumpHalf + 0.1f), gapLow, z);
+				Vector3 p = new(s * (PumpHalf + 0.1f), gapLow, z);
 				Bx(steel, p + Vector3.up * ((gapHigh - gapLow) / 2), new Vector3(0.25f, gapHigh - gapLow, 0.25f));
 			}
 		}
@@ -272,7 +272,7 @@ public partial class Dreamcatcher
 		{
 			foreach (float s in new[] { -1f, 1f })
 			{
-				Vector3 p = new Vector3(x, gapLow, s * 1.8f);
+				Vector3 p = new(x, gapLow, s * 1.8f);
 				Bx(steel, p + Vector3.up * ((gapHigh - gapLow) / 2), new Vector3(0.25f, gapHigh - gapLow, 0.25f));
 			}
 		}
@@ -280,7 +280,7 @@ public partial class Dreamcatcher
 		{
 			foreach (float s in new[] { -1f, 1f })
 			{
-				Vector3 p = new Vector3(x, gapLow, s * 1.8f);
+				Vector3 p = new(x, gapLow, s * 1.8f);
 				Bx(steel, p + Vector3.up * ((gapHigh - gapLow) / 2), new Vector3(0.25f, gapHigh - gapLow, 0.25f));
 			}
 		}
@@ -364,7 +364,7 @@ public partial class Dreamcatcher
 	/// that turns
 	private void Fan(Transform deck, int n, Vector3 centre, float sx, float sz)
 	{
-		Group g = new Group(this, $"Fan {n}", deck);
+		Group g = new(this, $"Fan {n}", deck);
 		Kit steel = g.K("Duct", _m.Steel);
 		Kit inside = g.K("Duct Inside", _m.SteelDark);
 		Kit amber = g.K("Markings", _m.Amber);
@@ -376,8 +376,8 @@ public partial class Dreamcatcher
 		{
 			float a0 = 2 * Mathf.PI * i / sides;
 			float a1 = 2 * Mathf.PI * (i + 1) / sides;
-			Vector3 d0 = new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0);
-			Vector3 d1 = new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0);
+			Vector3 d0 = new(Mathf.Cos(a0), Mathf.Sin(a0), 0);
+			Vector3 d1 = new(Mathf.Cos(a1), Mathf.Sin(a1), 0);
 			steel.Quad(back + d0 * (DuctR + 0.15f), front + d0 * (DuctR + 0.15f), front + d1 * (DuctR + 0.15f), back + d1 * (DuctR + 0.15f), d0 + d1);
 			inside.Quad(back + d0 * DuctR, front + d0 * DuctR, front + d1 * DuctR, back + d1 * DuctR, -(d0 + d1));
 			foreach ((Vector3 at, Vector3 facing) in new[] { (back, Vector3.back), (front, Vector3.forward) })
@@ -389,13 +389,13 @@ public partial class Dreamcatcher
 		hub.Frustum(back - Vector3.forward * 0.6f, front + Vector3.forward * 0.2f, 0.25f, 0.55f, 10, Vector3.up);
 		foreach (float a in new[] { 45f, 135f, 225f, 315f })
 		{
-			Vector3 d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0);
+			Vector3 d = new(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0);
 			Strut(inside, back + d * 0.5f, back + d * DuctR, 0.05f);
 		}
 
 		// The outrigger, in from the duct to the works' side
 		float wallZ = sx > 0 ? sz * (GalleryHalf + T) : sz * (IntakeHalf + T);
-		Vector3 root = new Vector3(centre.x, centre.y, wallZ);
+		Vector3 root = new(centre.x, centre.y, wallZ);
 		Vector3 tip = centre + new Vector3(0, 0, -sz * (DuctR + 0.15f));
 		Strut(g.K("Outrigger", _m.SteelDark), root, tip, 0.22f);
 		Strut(g.K("Outrigger", _m.SteelDark), root + Vector3.up * 1.4f, tip + Vector3.up * 0.9f, 0.12f);
@@ -403,7 +403,7 @@ public partial class Dreamcatcher
 		g.Flush();
 
 		// The fan itself, on its own, so it can turn
-		Group fan = new Group(this, "Fan Blades", g.Root);
+		Group fan = new(this, "Fan Blades", g.Root);
 		fan.Root.localPosition = centre;
 		Kit blades = fan.K("Blades", _m.White);
 		for (int b = 0; b < 5; b++)

@@ -8,7 +8,6 @@ using UnityEngine.UIElements;
 /// (GameAudio, AudioEmitter, MusicDirector). It listens in the editor and with the debug tools on, across scenes.
 public class GameConsole : MonoBehaviour
 {
-	private const KeyCode ToggleKey = KeyCode.BackQuote;
 	private const int Keep = 300, Shown = 16;
 
 	private static readonly List<string> Lines = new();
@@ -49,7 +48,7 @@ public class GameConsole : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Game Console");
+		GameObject go = new("Game Console");
 		DontDestroyOnLoad(go);
 		go.SetActive(false);
 		GameConsole console = go.AddComponent<GameConsole>();
@@ -103,7 +102,7 @@ public class GameConsole : MonoBehaviour
 		{
 			return;
 		}
-		if (Listening && Input.GetKeyDown(ToggleKey))
+		if (Listening && GameInput.Console.WasPressedThisFrame())
 		{
 			_shown = !_shown;
 			_panel.style.display = _shown ? DisplayStyle.Flex : DisplayStyle.None;

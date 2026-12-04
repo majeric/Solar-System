@@ -32,7 +32,7 @@ namespace HumbleAbode
 		public static string Bake(string imageFolder, LandUseSettings settings = null)
 		{
 			settings ??= new LandUseSettings();
-			StringBuilder log = new StringBuilder();
+			StringBuilder log = new();
 			if (!FindPlanet(out CelestialBodyShape shape, out CelestialBodyShading shading, out float radius))
 			{
 				return "Land use: no " + BodyName + " with a shape";
@@ -40,7 +40,7 @@ namespace HumbleAbode
 
 			float sea = radius;
 			float[] Heights(Vector3[] directions) => ReadHeights(shape, directions, radius);
-			ClimateSettings climate = new ClimateSettings
+			ClimateSettings climate = new()
 			{
 				planetRadius = sea,
 				iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91,
@@ -66,7 +66,7 @@ namespace HumbleAbode
 			{
 				Directory.CreateDirectory(imageFolder);
 				File.WriteAllBytes(Path.Combine(imageFolder, "map_raw.png"), Equirectangular(map, Heights, 2048, 1024));
-				StringBuilder views = new StringBuilder("{\"views\":[");
+				StringBuilder views = new("{\"views\":[");
 				// The elevator's side and the far side, each from 20° north of the equator, and the poles
 				Vector3 front = elevator == Vector3.zero ? Vector3.forward : elevator;
 				(string name, Vector3 centre)[] centres = new (string name, Vector3 centre)[]
@@ -343,7 +343,7 @@ namespace HumbleAbode
 
 		private static byte[] Encode(Color32[] pixels, int w, int h)
 		{
-			Texture2D texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+			Texture2D texture = new(w, h, TextureFormat.RGBA32, false);
 			try
 			{
 				texture.SetPixels32(pixels);

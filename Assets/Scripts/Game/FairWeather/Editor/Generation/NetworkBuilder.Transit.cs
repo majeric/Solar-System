@@ -15,7 +15,7 @@ namespace FairWeather.Generation
 
 			private void Monorail()
 			{
-				List<Vector3> points = new List<Vector3>();
+				List<Vector3> points = new();
 				for (float s = 0f; s < Space.Length - 1; s += 10)
 				{
 					points.Add(new Vector3(s, 0, Networks.MonorailHeight));
@@ -73,7 +73,7 @@ namespace FairWeather.Generation
 					float half = DeckLength(station) / 2;
 					// Points every few metres, so the deck follows the ring's curve (and its facets) at platform height
 					// rather than spanning it straight, which would bulge a metre up into the trains at its middle
-					List<Vector3> deck = new List<Vector3>();
+					List<Vector3> deck = new();
 					for (float d = -half; d <= half + 0.01f; d += 5)
 					{
 						deck.Add(new Vector3(station.s + d, 0, Networks.PlatformHeight));
@@ -87,7 +87,7 @@ namespace FairWeather.Generation
 						float foot0 = Mathf.Max(0, Ground(top - side * 170, a));
 						float run = (Networks.PlatformHeight - foot0) * _set.rampRun;
 						float foot = top - side * run;
-						List<Vector3> points = new List<Vector3>();
+						List<Vector3> points = new();
 						int steps = Mathf.CeilToInt(run / 6);
 						for (int k = 0; k <= steps; k++)
 						{
@@ -148,7 +148,7 @@ namespace FairWeather.Generation
 					float at = (k + 1) * _set.archSpacing;
 					if (!_land.stations.Any(st => Mathf.Abs(Space.Delta(st.s, at)) < DeckLength(st) / 2 + 40))
 					{
-						List<Vector3> points = new List<Vector3>();
+						List<Vector3> points = new();
 						for (float a = -30f; a <= 30.01f; a += 3)
 						{
 							float t = a / 30;

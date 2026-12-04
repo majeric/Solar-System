@@ -35,9 +35,9 @@ namespace Heliopause.GeometryNodes
 			float slab = Mathf.Max(0.25f, ctx.Float("Slab Length"));
 			float wear = ctx.Float("Wear");
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			PrismWriter w = new PrismWriter();
-			PointCloud tufts = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			PrismWriter w = new();
+			PointCloud tufts = new();
 			int strips = half > 2 ? 3 : 2;
 			int draw = 0;
 			CurveData curves = ctx.GeometryRead("Curve").Curves;
@@ -49,15 +49,15 @@ namespace Heliopause.GeometryNodes
 				{
 					Vector3 a3 = curves.Point(s, i);
 					Vector3 b3 = curves.Point(s, (i + 1) % n);
-					Vector2 a = new Vector2(a3.x, a3.z);
-					Vector2 b = new Vector2(b3.x, b3.z);
+					Vector2 a = new(a3.x, a3.z);
+					Vector2 b = new(b3.x, b3.z);
 					float length = (b - a).magnitude;
 					if (length < 1e-3f)
 					{
 						continue;
 					}
 					Vector2 along = (b - a) / length;
-					Vector2 across = new Vector2(-along.y, along.x);
+					Vector2 across = new(-along.y, along.x);
 					int pieces = Mathf.Max(1, Mathf.RoundToInt(length / slab));
 					for (int k = 0; k < pieces; k++)
 					{

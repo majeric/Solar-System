@@ -101,7 +101,7 @@ namespace Heliopause.GeometryNodes
 			Vector3 On(float a, float t) => new(radius * Mathf.Cos(t) * Mathf.Cos(a), 4.3f + radius * 0.7f * Mathf.Sin(t), radius * Mathf.Cos(t) * Mathf.Sin(a));
 			string Points(IEnumerable<Vector3> ps) =>
 				string.Join("; ", System.Linq.Enumerable.Select(ps, p => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.###},{1:0.###},{2:0.###}", p.x, p.y, p.z)));
-			List<(string, bool)> curves = new List<(string, bool)>();
+			List<(string, bool)> curves = new();
 			for (int k = 0; k < 12; k++)
 			{
 				float a = k * Mathf.PI * 2 / 12;

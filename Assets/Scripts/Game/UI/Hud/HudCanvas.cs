@@ -65,7 +65,7 @@ public class HudCanvas : MonoBehaviour
 	/// The HUD's canvas object, "HUD Canvas" (the frontend hides the HUD by deactivating it), under the given parent
 	public static HudCanvas Create(Transform parent)
 	{
-		GameObject go = new GameObject("HUD Canvas");
+		GameObject go = new("HUD Canvas");
 		go.SetActive(false);
 		go.transform.SetParent(parent, false);
 		HudCanvas canvas = go.AddComponent<HudCanvas>();
@@ -242,7 +242,7 @@ public class HudCanvas : MonoBehaviour
 	public float KeyCap(Vector2 position, string key, string action, Color colour, float size = HudLayout.Caption)
 	{
 		float keyWidth = KeyWidth(key, size);
-		Rect cap = new Rect(position.x, position.y - size * 0.8f, keyWidth, size * 1.6f);
+		Rect cap = new(position.x, position.y - size * 0.8f, keyWidth, size * 1.6f);
 		Fill(cap, new Color(colour.r, colour.g, colour.b, 0.1f));
 		Box(cap, new Color(colour.r, colour.g, colour.b, colour.a * 0.7f), 1);
 		Text(new Vector2(cap.center.x, position.y), key, size, colour, TextAnchor.MiddleCenter);
@@ -313,7 +313,7 @@ public class HudCanvas : MonoBehaviour
 		}
 
 		// Canvas y runs up from the bottom; the panel's runs down from the top
-		Vector2 at = new Vector2(position.x - column * LabelBox * 0.5f, _height - position.y);
+		Vector2 at = new(position.x - column * LabelBox * 0.5f, _height - position.y);
 		if (l.position != at)
 		{
 			l.position = at;
@@ -326,7 +326,7 @@ public class HudCanvas : MonoBehaviour
 	{
 		if (_labelsUsed == _labels.Count)
 		{
-			Label label = new Label { pickingMode = PickingMode.Ignore };
+			Label label = new() { pickingMode = PickingMode.Ignore };
 			label.AddToClassList("hud-label");
 			label.style.position = Position.Absolute;
 			label.style.whiteSpace = WhiteSpace.NoWrap;
@@ -369,7 +369,7 @@ public class HudCanvas : MonoBehaviour
 		bool open = false;
 		Color colour = Color.clear;
 		float width = 0f;
-		Vector2 last = new Vector2(float.NaN, float.NaN);
+		Vector2 last = new(float.NaN, float.NaN);
 		for (int i = 0; i < _primitives.Count; i++)
 		{
 			Primitive p = _primitives[i];

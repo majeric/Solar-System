@@ -52,7 +52,7 @@ public static class ArkPictures
 		}
 
 		Directory.CreateDirectory(folder);
-		List<string> written = new List<string>();
+		List<string> written = new();
 		Ark ark = Ark.Preview(lit);
 		try
 		{

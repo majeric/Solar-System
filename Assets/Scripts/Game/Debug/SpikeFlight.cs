@@ -48,7 +48,7 @@ public class SpikeFlight : MonoBehaviour
 
 	private PlanetEffects _planets;
 	private string _phase = "-";
-	private readonly StringBuilder _rows = new StringBuilder(1 << 20);
+	private readonly StringBuilder _rows = new(1 << 20);
 	private ProfilerRecorder _loop, _draws, _setPass, _batches, _triangles, _shadowCasters;
 	private readonly FrameTiming[] _timing = new FrameTiming[1];
 
@@ -147,7 +147,7 @@ public class SpikeFlight : MonoBehaviour
 
 	public static SpikeFlight Make(string label, bool night, bool bare)
 	{
-		GameObject go = new GameObject("Spike Flight");
+		GameObject go = new("Spike Flight");
 		DontDestroyOnLoad(go);
 		SpikeFlight run = go.AddComponent<SpikeFlight>();
 		run._label = label;
@@ -478,7 +478,7 @@ public class SpikeFlight : MonoBehaviour
 	/// What the cells' builders say they hold and drew last frame, each body's
 	private static string Counts()
 	{
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 		foreach (Layout.LayoutEdges edges in FindObjectsByType<Layout.LayoutEdges>(FindObjectsSortMode.None))
 		{
 			sb.Append(edges.name).Append(": ").Append(edges.Report).Append("; ").Append(edges.TileReport).Append(" | ");
@@ -572,7 +572,7 @@ public class SpikeFlight : MonoBehaviour
 			{
 				continue;
 			}
-			GameObject go = new GameObject("Test Lamp " + i);
+			GameObject go = new("Test Lamp " + i);
 			go.transform.SetParent(cam.transform.parent, true);
 			go.transform.position = hit.point + up * 6;
 			Light light = go.AddComponent<Light>();
@@ -586,7 +586,7 @@ public class SpikeFlight : MonoBehaviour
 	/// Which shaders the world is drawing with: renderers (visible now) and every live material (the instanced wild's too)
 	private void DumpShaders()
 	{
-		Dictionary<string, int> renderers = new Dictionary<string, int>();
+		Dictionary<string, int> renderers = new();
 		foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
 		{
 			if (!r.isVisible)
@@ -600,14 +600,14 @@ public class SpikeFlight : MonoBehaviour
 				renderers[name] = n + 1;
 			}
 		}
-		Dictionary<string, int> materials = new Dictionary<string, int>();
+		Dictionary<string, int> materials = new();
 		foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
 		{
 			string name = m.shader ? m.shader.name : "(none)";
 			materials.TryGetValue(name, out int n);
 			materials[name] = n + 1;
 		}
-		StringBuilder sb = new StringBuilder("visible renderers by shader\n");
+		StringBuilder sb = new("visible renderers by shader\n");
 		foreach (KeyValuePair<string, int> e in renderers)
 		{
 			sb.Append(e.Value).Append('\t').Append(e.Key).Append('\n');
@@ -630,7 +630,7 @@ public class SpikeFlight : MonoBehaviour
 			{
 				continue;
 			}
-			List<PostProcessingEffect> kept = new List<PostProcessingEffect>();
+			List<PostProcessingEffect> kept = new();
 			foreach (PostProcessingEffect effect in post.effects)
 			{
 				if (effect is PlanetEffects planets)

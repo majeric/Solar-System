@@ -53,7 +53,7 @@ namespace Layout
 			{
 				return;
 			}
-			FarmPlan farm = new FarmPlan();
+			FarmPlan farm = new();
 			Farmsteads(plan, recipe, farm, FarmPlanner.RulesFor(plan.surface), FarmPlanner.HeightsFor(plan.surface), false);
 			foreach (FarmYard yard in farm.yards)
 			{
@@ -64,7 +64,7 @@ namespace Layout
 		/// The yards' levels as ground edits, for LayoutGround, and a greenhouse's bed
 		public static List<PadEdit> YardPads(CellPack.Reader reader, ISurface surface, float padFlat)
 		{
-			List<PadEdit> pads = new List<PadEdit>();
+			List<PadEdit> pads = new();
 			for (int cell = 0; cell < reader.Count; cell++)
 			{
 				CellPlan plan = reader.Read(cell);
@@ -74,7 +74,7 @@ namespace Layout
 					continue;
 				}
 				// (the farmsteads alone, a yard's place doesn't hang on its fields; the whole plan where a greenhouse stands in them)
-				FarmPlan farm = new FarmPlan();
+				FarmPlan farm = new();
 				if (recipe.greenhouse)
 				{
 					farm = Lay(plan, recipe, reader, false);
@@ -103,7 +103,7 @@ namespace Layout
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
 			WorldHeights heights = FarmPlanner.HeightsFor(plan.surface);
 			FarmlandRecipe land = RecipeBook.Current.farmland;
-			FarmPlan farm = new FarmPlan();
+			FarmPlan farm = new();
 			Farmsteads(plan, recipe, farm, rules, heights, features);
 			foreach (FarmYard yard in farm.yards)
 			{
@@ -151,7 +151,7 @@ namespace Layout
 				{
 					Vector2 a = plan.corners[gate], b = plan.corners[(gate + 1) % count];
 					Vector2 along = (b - a).normalized;
-					Vector2 inward = new Vector2(-along.y, along.x);
+					Vector2 inward = new(-along.y, along.x);
 					inward = Vector2.Dot(-a, inward) < 0 ? -inward : inward;
 					foreach (float share in land.alongLane)
 					{
@@ -248,7 +248,7 @@ namespace Layout
 		private static void Parcels(CellPlan plan, FarmRecipe recipe, FarmlandRecipe land, FarmPlan farm, ClaimRules rules, WorldHeights heights, CellPack.Reader reader)
 		{
 			Vector2 lane = FarmPlanner.Contour(plan, heights, Vector2.zero, (plan.corners[1] - plan.corners[0]).normalized);
-			List<Vector2> outline = new List<Vector2>(plan.corners);
+			List<Vector2> outline = new(plan.corners);
 			for (int k = 0; k < plan.corners.Length; k++)
 			{
 				Vector2 a = plan.corners[k], b = plan.corners[(k + 1) % plan.corners.Length];
@@ -263,7 +263,7 @@ namespace Layout
 			int wanted = Mathf.Clamp(
 				Mathf.Min(FarmPlanner.NearPlace(plan, reader) ? land.nearParcels : land.farParcels, Mathf.FloorToInt(area / (land.parcelArea * recipe.areaFactor)), recipe.mostParcels), 1,
 				land.nearParcels);
-			List<List<Vector2>> pieces = new List<List<Vector2>> { outline };
+			List<List<Vector2>> pieces = new() { outline };
 			EdgeKind kind = recipe.walled ? EdgeKind.Wall : FarmPlanner.BorderKind(plan);
 			for (int n = 1; n < wanted; n++)
 			{
@@ -273,7 +273,7 @@ namespace Layout
 					largest = FarmPlanner.Area(pieces[i]) > FarmPlanner.Area(pieces[largest]) ? i : largest;
 				}
 				List<Vector2> piece = pieces[largest];
-				Vector2 across = new Vector2(-lane.y, lane.x);
+				Vector2 across = new(-lane.y, lane.x);
 				Vector2 cut = FarmPlanner.Extent(piece, lane) >= FarmPlanner.Extent(piece, across) ? lane : across;
 				Vector2 middle = FarmPlanner.Centre(piece) + cut * (FarmPlanner.Extent(piece, cut) * land.cutJitter * (Hash(plan.cell, 10, n) - 0.5f) * 2);
 				List<Vector2> first = FarmPlanner.Clip(piece, middle, cut), second = FarmPlanner.Clip(piece, middle, -cut);
@@ -287,7 +287,7 @@ namespace Layout
 			}
 			for (int i = 0; i < pieces.Count; i++)
 			{
-				Vector2 across = new Vector2(-lane.y, lane.x);
+				Vector2 across = new(-lane.y, lane.x);
 				Vector2 middle = FarmPlanner.Centre(pieces[i]);
 				Vector2 along = FarmPlanner.Contour(plan, heights, middle, FarmPlanner.Extent(pieces[i], lane) >= FarmPlanner.Extent(pieces[i], across) ? lane : across);
 				farm.parcels.Add(new FieldParcel { corners = pieces[i].ToArray(), along = along, crop = Crop(plan, recipe, land, i) });
@@ -322,7 +322,7 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector2 across = new Vector2(-parcel.along.y, parcel.along.x);
+				Vector2 across = new(-parcel.along.y, parcel.along.x);
 				float low = float.PositiveInfinity, high = float.NegativeInfinity;
 				foreach (Vector2 corner in parcel.corners)
 				{

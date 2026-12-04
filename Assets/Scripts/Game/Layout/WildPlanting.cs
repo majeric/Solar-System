@@ -52,13 +52,13 @@ namespace Layout
 			public bool climate;
 		}
 
-		private static Layer Scatter(byte plant, float spacing, float share) => new Layer { plant = plant, spacing = spacing, share = share };
+		private static Layer Scatter(byte plant, float spacing, float share) => new() { plant = plant, spacing = spacing, share = share };
 
 		private static Layer Drifts(byte plant, float spacing, float share, int fewest, int most, float low, float high, bool climate = false) =>
-			new Layer { plant = plant, spacing = spacing, share = share, fewest = fewest, most = most, low = low, high = high, climate = climate };
+			new() { plant = plant, spacing = spacing, share = share, fewest = fewest, most = most, low = low, high = high, climate = climate };
 
 		/// Each cover's recipe, and the spacing of its lone trees (m; 0 for none)
-		private static readonly Dictionary<Cover, (Layer[] layers, float trees)> Recipes = new Dictionary<Cover, (Layer[], float)>
+		private static readonly Dictionary<Cover, (Layer[] layers, float trees)> Recipes = new()
 		{
 			[Cover.Meadow] = (new[] { Scatter(MeadowTuft, 3, 0.35f), Drifts(FirstFlower, 1.4f, 0.5f, 2, 5, 6, 13, true) }, 0),
 			[Cover.Heath] = (new[] { Drifts(Heather, 1.8f, 0.55f, 3, 6, 5, 11), Scatter(Heather, 4.5f, 0.2f), Scatter(Gorse, 10, 0.3f), Scatter(Stone, 14, 0.25f) }, 0),
@@ -100,7 +100,7 @@ namespace Layout
 		public static Color ColourOf(int species) => Plants[species].colour;
 
 		/// A plant's size, at least and at most (m)
-		public static Vector2 SizeOf(int species) => new Vector2(Plants[species].low, Plants[species].high);
+		public static Vector2 SizeOf(int species) => new(Plants[species].low, Plants[species].high);
 
 		public static string NameOf(int species) => Plants[species].name;
 
@@ -156,7 +156,7 @@ namespace Layout
 			System.Func<Vector2, bool> wooded = parts.Count == 0 ? band : at => band(at) || parts.Exists(part => (part.at - at).sqrMagnitude < part.room * part.room);
 			if (plan.cover == Cover.Meadow)
 			{
-				List<Layer> mixed = new List<Layer>(recipe.layers);
+				List<Layer> mixed = new(recipe.layers);
 				mixed.AddRange(Companions(plan));
 				recipe = (mixed.ToArray(), recipe.trees);
 			}
@@ -192,7 +192,7 @@ namespace Layout
 				for (int d = 0; d < drifts; d++)
 				{
 					int key = l * 16 + d;
-					Vector2 centre = new Vector2(Mathf.Lerp(low.x, high.x, Hash(plan.cell, 6, key)), Mathf.Lerp(low.y, high.y, Hash(plan.cell, 7, key)));
+					Vector2 centre = new(Mathf.Lerp(low.x, high.x, Hash(plan.cell, 6, key)), Mathf.Lerp(low.y, high.y, Hash(plan.cell, 7, key)));
 					float radius = Mathf.Lerp(layer.low, layer.high, Hash(plan.cell, 8, key));
 					byte plant = layer.climate ? (byte)(layer.plant + palette[d % palette.Length]) : layer.plant;
 					for (float x = -radius; x <= radius; x += layer.spacing)

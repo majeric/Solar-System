@@ -19,7 +19,7 @@ namespace Layout
 		/// walk into. root is its foot, already sunk
 		internal static IEnumerator PlaceTower(LayoutTiles tiles, Dictionary<string, int> kits, int group, CellFeature feature, Matrix4x4 root, List<LayoutTiles.Placed> placed)
 		{
-			List<Heliopause.GeometryNodes.TownPiece> pieces = new List<Heliopause.GeometryNodes.TownPiece>();
+			List<Heliopause.GeometryNodes.TownPiece> pieces = new();
 			Compose(feature, true, pieces);
 			foreach (Heliopause.GeometryNodes.TownPiece piece in pieces)
 			{

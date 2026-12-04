@@ -9,12 +9,22 @@ Assets/GeometryNodes/Buildings/Appleforth/Farm/Levels/Kura.asset
 Assets/GeometryNodes/Buildings/Appleforth/Farm/Levels/Oast Barn.asset
 Assets/GeometryNodes/Buildings/Carrowmoor/Farm/Levels/Einhof.asset
 Assets/GeometryNodes/Buildings/Carrowmoor/Farm/Levels/Stadel.asset
+Assets/GeometryNodes/Buildings/Civic/Boathouse.asset
+Assets/GeometryNodes/Buildings/Civic/Civic Hall.asset
+Assets/GeometryNodes/Buildings/Civic/Fountain.asset
+Assets/GeometryNodes/Buildings/Civic/Lookout.asset
+Assets/GeometryNodes/Buildings/Civic/Observatory.asset
+Assets/GeometryNodes/Buildings/Civic/Pavilion.asset
+Assets/GeometryNodes/Buildings/Civic/Shelter.asset
 Assets/GeometryNodes/Buildings/Dryfield/Farm/Levels/Masseria.asset
 Assets/GeometryNodes/Buildings/Dryfield/Farm/Levels/Trullo Store.asset
 Assets/GeometryNodes/Buildings/Dryfield/Farm/Levels/Vault Byre.asset
 Assets/GeometryNodes/Buildings/Every/Farm/Levels/Field Barn.asset
 Assets/GeometryNodes/Buildings/Farm/Farm Block.asset
+Assets/GeometryNodes/Buildings/Farm/Farm Building.asset
 Assets/GeometryNodes/Buildings/Farm/Field Greenhouse.asset
+Assets/GeometryNodes/Buildings/Farm/Gantry Shed.asset
+Assets/GeometryNodes/Buildings/Farm/Keeper Hut.asset
 Assets/GeometryNodes/Buildings/Saltmere/Farm/Levels/Hay Barrack.asset
 Assets/GeometryNodes/Buildings/Saltmere/Farm/Levels/Stolp Farmhouse.asset
 Assets/GeometryNodes/Buildings/Thwaite/Farm/Levels/Bale Tani.asset
@@ -65,9 +75,14 @@ Assets/GeometryNodes/Kit Parts/Town Kit/Levels/Wash Gable.asset
 Assets/GeometryNodes/Kit Parts/Town Kit/Levels/Wash Straight.asset
 Assets/GeometryNodes/Kit Parts/Town Kit/Levels/Wind Head.asset
 Assets/GeometryNodes/Kit Parts/Town Kit/Levels/Wind Tower.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Column Rose.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Dome Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Eave Ring Lime.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Fin Storey Lime.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Fin Umber.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Glazed Storey Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Hip Roof Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Ledge Lime.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Levels/Awning Sage.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Levels/Awning.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Levels/Balcony Light.asset
@@ -303,9 +318,17 @@ Assets/GeometryNodes/Kit Parts/Village Kit/Levels/Workshop Front Peat.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Levels/Workshop Front Rose.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Levels/Workshop Front Terracotta.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Levels/Workshop Front Umber.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Platform Lime.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Round Ledge Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Round Roof Lime.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Round Storey Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Storey Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Terrace Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Tower Roof Lime.asset
+Assets/GeometryNodes/Kit Parts/Village Kit/Tray Lime.asset
 Assets/GeometryNodes/Kit Parts/Village Kit/Vault Roof Lime.asset
+Assets/GeometryNodes/Landmarks/Arcology.asset
+Assets/GeometryNodes/Landmarks/Harbour Light.asset
 Assets/GeometryNodes/Landmarks/Solar Flower Hub.asset
 Assets/GeometryNodes/Landmarks/Solar Flower Petal.asset
 Assets/GeometryNodes/Landmarks/Solar Flower Stem.asset
@@ -313,6 +336,7 @@ Assets/GeometryNodes/Landmarks/Solar Flower Truss.asset
 Assets/GeometryNodes/Landscape/Graphs/Bush.asset
 Assets/GeometryNodes/Landscape/Graphs/Flower.asset
 Assets/GeometryNodes/Landscape/Graphs/Reeds.asset
+Assets/GeometryNodes/Landscape/Graphs/Rock.asset
 Assets/GeometryNodes/Landscape/Graphs/Tuft.asset
 Assets/GeometryNodes/Props/Bench.asset
 Assets/GeometryNodes/Props/Fingerpost.asset
@@ -340,6 +364,8 @@ Assets/GeometryNodes/Rail/Rail Turnout 300 Right.asset
 Assets/GeometryNodes/Rail/Rail Viaduct Deck.asset
 Assets/GeometryNodes/Rocks/Mossy Rock.asset
 Assets/GeometryNodes/Rocks/Rock.asset
+Assets/GeometryNodes/Ruins/Ruin Site.asset
+Assets/GeometryNodes/Ruins/Standing Stones.asset
 Assets/GeometryNodes/Trees/Fruit Tree.asset
 Assets/GeometryNodes/Trees/Levels/Acacia.asset
 Assets/GeometryNodes/Trees/Levels/Beech.asset
@@ -356,6 +382,7 @@ Assets/GeometryNodes/Trees/Levels/Small Tree.asset
 Assets/GeometryNodes/Trees/Levels/Spruce.asset
 Assets/GeometryNodes/Trees/Levels/Umbrella Pine.asset
 Assets/GeometryNodes/Trees/Levels/Willow.asset
+Assets/GeometryNodes/Trees/Oak.asset
 Assets/GeometryNodes/Wild Plants and Crops/Kale.asset
 Assets/GeometryNodes/Wild Plants and Crops/Pumpkin.asset
 Assets/GeometryNodes/Wild Plants and Crops/Reeds.asset
@@ -363,3 +390,6 @@ Assets/GeometryNodes/Wild Plants and Crops/Sunflower.asset
 Assets/GeometryNodes/Wild Plants and Crops/Tomato.asset
 Assets/GeometryNodes/Wild Plants and Crops/Tussock.asset
 Assets/GeometryNodes/Wild Plants and Crops/Village Kit/Levels/Lavender.asset
+Assets/Resources/HumbleAbode/Ruins/Hill Castle.asset
+Assets/Resources/HumbleAbode/Ruins/Launch Gantry.asset
+Assets/Resources/HumbleAbode/Ruins/Step Pyramid.asset

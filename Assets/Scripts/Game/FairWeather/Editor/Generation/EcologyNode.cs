@@ -40,9 +40,9 @@ namespace FairWeather.Generation
 			InstanceData undergrowth = InstanceData.Load(Space, UndergrowthPath);
 			int planSeed = context.Seed(Id);
 			LandUse land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
-			CellLookup cells = new CellLookup(Space, land);
-			List<int> blendIds = new List<int>();
-			List<float> blendWeights = new List<float>();
+			CellLookup cells = new(Space, land);
+			List<int> blendIds = new();
+			List<float> blendWeights = new();
 
 			// Transitions: a spot's community is a blend of the cells round it (over the blend width), so the
 			// forest thins through woodland to meadow at its edges instead of stopping at a line. Returns the
@@ -176,7 +176,7 @@ namespace FairWeather.Generation
 			// dominates it, a dense core thinning to a ragged edge, a few seedlings just outside. Grove seeds sit on a
 			// loose grid keyed by ring position, so any chunk regenerates alone.
 			float groveSpacing = settings.groveSpacing;
-			Dictionary<(int, int), Grove?> groveCache = new Dictionary<(int, int), Grove?>();
+			Dictionary<(int, int), Grove?> groveCache = new();
 			Grove? GroveAt(int gi, int gj)
 			{
 				if (groveCache.TryGetValue((gi, gj), out Grove? cached))
@@ -184,7 +184,7 @@ namespace FairWeather.Generation
 					return cached;
 				}
 				Grove? result = null;
-				CellRandom rng = new CellRandom(planSeed, gi, gj, 7);
+				CellRandom rng = new(planSeed, gi, gj, 7);
 				float s = (gi + 0.2f + 0.6f * rng.Next()) * groveSpacing;
 				float a = (gj + 0.2f + 0.6f * rng.Next()) * groveSpacing;
 				float abs = Mathf.Abs(a);
@@ -278,7 +278,7 @@ namespace FairWeather.Generation
 				{
 					for (int cj = Mathf.FloorToInt(-Space.HalfWidth / cell); cj * cell < Space.HalfWidth; cj++)
 					{
-						CellRandom rng = new CellRandom(planSeed, ci, cj, 1);
+						CellRandom rng = new(planSeed, ci, cj, 1);
 						float s = (ci + 0.15f + 0.7f * rng.Next()) * cell;
 						float a = (cj + 0.15f + 0.7f * rng.Next()) * cell;
 						if (s < s0 || s >= s1 || !Clear(s, a, 0))
@@ -337,7 +337,7 @@ namespace FairWeather.Generation
 				{
 					for (int cj = Mathf.FloorToInt(-Space.HalfWidth / cell); cj * cell < Space.HalfWidth; cj++)
 					{
-						CellRandom rng = new CellRandom(planSeed, ci, cj, 2);
+						CellRandom rng = new(planSeed, ci, cj, 2);
 						float s = (ci + 0.1f + 0.8f * rng.Next()) * cell;
 						float a = (cj + 0.1f + 0.8f * rng.Next()) * cell;
 						if (s < s0 || s >= s1 || !Clear(s, a, -2))
@@ -422,7 +422,7 @@ namespace FairWeather.Generation
 				{
 					continue;
 				}
-				CellRandom rng = new CellRandom(seed, k, 0, 4);
+				CellRandom rng = new(seed, k, 0, 4);
 				List<GenerationSettings.Weighted> mix = spot.w < 1.5f ? settings.terraceShrubs : settings.terraceTrees;
 				string name = Pick(rng, mix);
 				GenerationSettings.Species def = settings.species.Find(x => x.name == name);
@@ -473,7 +473,7 @@ namespace FairWeather.Generation
 				{
 					return;
 				}
-				CellRandom rng = new CellRandom(seed, index, 11, 5);
+				CellRandom rng = new(seed, index, 11, 5);
 				Add(trees.Chunk(chunk), library, def, s, a, height.Sample(s, a), rng, size);
 			}
 
@@ -487,7 +487,7 @@ namespace FairWeather.Generation
 				{
 					Vector3 p0 = route.points[k - 1];
 					Vector3 p1 = route.points[k % route.points.Count];
-					Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+					Vector2 step = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 					float length = step.magnitude;
 					if (length < 0.01f)
 					{
@@ -534,7 +534,7 @@ namespace FairWeather.Generation
 				Vector3 p0 = route.points[0];
 				Vector3 p1 = route.points[Mathf.Min(1, route.points.Count - 1)];
 				Vector2 across = new Vector2(-(p1.y - p0.y), Space.Delta(p0.x, p1.x)).normalized;
-				Vector2 toLake = new Vector2(Space.Delta(p0.x, lake.s), lake.a - p0.y);
+				Vector2 toLake = new(Space.Delta(p0.x, lake.s), lake.a - p0.y);
 				Line(route, settings.shoreWillowSpacing, 2.5f, _ => "Willow", 1, Vector2.Dot(across, toLake) > 0 ? 1 : -1);
 			}
 
@@ -571,7 +571,7 @@ namespace FairWeather.Generation
 						for (int k = 0; k < count; k++)
 						{
 							float angle = 2 * Mathf.PI * k / count;
-							Vector2 q = new Vector2(Space.Wrap(p.s + Mathf.Cos(angle) * radius), p.a + Mathf.Sin(angle) * radius);
+							Vector2 q = new(Space.Wrap(p.s + Mathf.Cos(angle) * radius), p.a + Mathf.Sin(angle) * radius);
 							Plant(name, q.x, q.y);
 						}
 
@@ -641,7 +641,7 @@ namespace FairWeather.Generation
 				{
 					Vector3 p0 = route.points[k - 1];
 					Vector3 p1 = route.points[k];
-					Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+					Vector2 step = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 					float length = step.magnitude;
 					if (length < 0.01f)
 					{
@@ -667,7 +667,7 @@ namespace FairWeather.Generation
 							{
 								continue;
 							}
-							CellRandom rng = new CellRandom(seed, r, index, 3);
+							CellRandom rng = new(seed, r, index, 3);
 							string name = Pick(rng, settings.Community(cell.use).treeMix);
 							GenerationSettings.Species def = settings.species.Find(x => x.name == name);
 							if (def != null)
@@ -829,7 +829,7 @@ namespace FairWeather.Generation
 					}
 
 					Matrix4x4 modelMatrix = Matrix4x4.TRS(Vector3.zero, filter.transform.rotation, filter.transform.lossyScale);
-					InstancePrototypes.Prototype prototype = new InstancePrototypes.Prototype { name = name, model = modelMatrix, trunkRadius = species.trunkRadius, castShadows = true };
+					InstancePrototypes.Prototype prototype = new() { name = name, model = modelMatrix, trunkRadius = species.trunkRadius, castShadows = true };
 					Bounds bounds = TransformedBounds(filter.sharedMesh, modelMatrix);
 					prototype.height = bounds.max.y;
 					Material[] materials = renderer.sharedMaterials;
@@ -874,7 +874,7 @@ namespace FairWeather.Generation
 		private static Bounds TransformedBounds(Mesh mesh, Matrix4x4 m)
 		{
 			Vector3[] vertices = mesh.vertices;
-			Bounds b = new Bounds(m.MultiplyPoint3x4(vertices[0]), Vector3.zero);
+			Bounds b = new(m.MultiplyPoint3x4(vertices[0]), Vector3.zero);
 			foreach (Vector3 v in vertices)
 			{
 				b.Encapsulate(m.MultiplyPoint3x4(v));
@@ -937,9 +937,9 @@ namespace FairWeather.Generation
 			woodColour.a = 0;
 			leafColour.a = shape == "Rock" ? 0 : 1;
 
-			List<Vector3> vertices = new List<Vector3>();
-			List<Color> colours = new List<Color>();
-			List<int> triangles = new List<int>();
+			List<Vector3> vertices = new();
+			List<Color> colours = new();
+			List<int> triangles = new();
 			Matrix4x4 inverse = model.inverse;
 			void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color c)
 			{
@@ -953,7 +953,7 @@ namespace FairWeather.Generation
 				triangles.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
 			}
 
-			Vector3 centre = new Vector3(b.center.x, 0, b.center.z);
+			Vector3 centre = new(b.center.x, 0, b.center.z);
 			float height = b.max.y;
 			float radius = Mathf.Max(b.extents.x, b.extents.z);
 			const int sides = 6;
@@ -998,7 +998,7 @@ namespace FairWeather.Generation
 				}
 			}
 
-			Mesh mesh = new Mesh { name = name + "_StandIn" };
+			Mesh mesh = new() { name = name + "_StandIn" };
 			mesh.SetVertices(vertices);
 			mesh.SetColors(colours);
 			mesh.SetTriangles(triangles, 0);
@@ -1019,7 +1019,7 @@ namespace FairWeather.Generation
 				PlantLibrary holder = root.GetComponentInChildren<PlantLibrary>(true);
 				if (!holder)
 				{
-					GameObject made = new GameObject("Plant Library");
+					GameObject made = new("Plant Library");
 					made.transform.SetParent(root.transform, false);
 					holder = made.AddComponent<PlantLibrary>();
 				}

@@ -10,8 +10,8 @@ namespace Layout
 	public class TemplatePool
 	{
 		private readonly Transform spares;
-		private readonly Dictionary<GameObject, Stack<GameObject>> piles = new Dictionary<GameObject, Stack<GameObject>>();
-		private readonly Dictionary<GameObject, GameObject> templateOf = new Dictionary<GameObject, GameObject>();
+		private readonly Dictionary<GameObject, Stack<GameObject>> piles = new();
+		private readonly Dictionary<GameObject, GameObject> templateOf = new();
 
 		/// Copies made, and copies handed out again from a pile, for the report
 		public int Made { get; private set; }
@@ -21,7 +21,7 @@ namespace Layout
 		/// The spares are kept under a new inactive holder in parent
 		public TemplatePool(Transform parent, string name)
 		{
-			GameObject holder = new GameObject(name);
+			GameObject holder = new(name);
 			holder.transform.SetParent(parent, false);
 			holder.SetActive(false);
 			spares = holder.transform;

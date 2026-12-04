@@ -12,7 +12,7 @@ public static class ShaderValidate
 {
 	public static string Run(string[] shaderPaths, string[] extraKeywords)
 	{
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 		foreach (string path in shaderPaths)
 		{
 			Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
@@ -23,7 +23,7 @@ public static class ShaderValidate
 			}
 			sb.AppendLine("== " + shader.name + "  (" + path + ")");
 			ShaderUtil.ClearShaderMessages(shader);
-			Material m = new Material(shader);
+			Material m = new(shader);
 			if (extraKeywords != null)
 			{
 				foreach (string k in extraKeywords)
@@ -38,7 +38,7 @@ public static class ShaderValidate
 			}
 			Call("FetchCachedMessages", shader);
 			ShaderMessage[] msgs = ShaderUtil.GetShaderMessages(shader);
-			HashSet<string> seen = new HashSet<string>();
+			HashSet<string> seen = new();
 			foreach (ShaderMessage msg in msgs)
 			{
 				string line = msg.severity + " " + msg.file + ":" + msg.line + " [" + msg.platform + "] " + msg.message;
@@ -92,9 +92,9 @@ public static class PinkScan
 		f = () =>
 		{
 			EditorApplication.update -= f;
-			System.Text.StringBuilder sb = new System.Text.StringBuilder();
-			Dictionary<string, int> counts = new Dictionary<string, int>();
-			Dictionary<string, string> sample = new Dictionary<string, string>();
+			System.Text.StringBuilder sb = new();
+			Dictionary<string, int> counts = new();
+			Dictionary<string, string> sample = new();
 			foreach (string guid in AssetDatabase.FindAssets("t:Material"))
 			{
 				string path = AssetDatabase.GUIDToAssetPath(guid);

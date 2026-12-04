@@ -41,7 +41,7 @@ public class TextureEditor : Editor
 			foldout = EditorGUILayout.InspectorTitlebar(foldout, settings);
 			if (foldout)
 			{
-				using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+				using (EditorGUI.ChangeCheckScope check = new())
 				{
 					CreateCachedEditor(settings, null, ref editor);
 					editor.OnInspectorGUI();

@@ -67,7 +67,7 @@ namespace Layout
 		[Tooltip("The random seed, for which wild cells hold the ancient sites")]
 		public int Seed;
 
-		public static SpecialPlaceSettings Default => new SpecialPlaceSettings
+		public static SpecialPlaceSettings Default => new()
 		{
 			Summits = 8, LakeFollies = 6, Lighthouses = 10, Waterfalls = 8, WaterfallDrop = 20, GreatViaducts = 4, AncientTrees = 6, AncientPerProvince = 3, Spacing = 700, Seed = 1,
 		};
@@ -109,13 +109,13 @@ namespace Layout
 		public static WorldSpecialPlaces Find(WorldCells cells, WorldShore shore, WorldRivers rivers, WorldRegions regions, WorldSettlements settlements,
 			WorldRoutes routes, WorldLandUse landUse, WorldCover cover, SpecialPlaceSettings settings, System.Func<int, bool> sound = null)
 		{
-			List<SpecialPlace> places = new List<SpecialPlace>();
-			List<Vector3> kept = new List<Vector3>();
+			List<SpecialPlace> places = new();
+			List<Vector3> kept = new();
 			int count = cells.Count;
 			bool ring = !(cells.Surface is SphereSurface);
 
 			// Each settlement's hero, at its centre, chosen by its setting
-			List<float> landHeights = new List<float>();
+			List<float> landHeights = new();
 			for (int c = 0; c < count; c++)
 			{
 				if (shore.Kinds[c] == CellKind.Land)
@@ -158,7 +158,7 @@ namespace Layout
 			}
 			void Take(SpecialKind kind, IEnumerable<(float score, int cell)> ranked, int wanted)
 			{
-				List<(float score, int cell)> list = new List<(float, int)>(ranked);
+				List<(float score, int cell)> list = new(ranked);
 				list.Sort((a, b) => b.score.CompareTo(a.score));
 				int taken = 0;
 				foreach ((float _, int c) in list)
@@ -184,7 +184,7 @@ namespace Layout
 			Take(SpecialKind.AncientTree, Woods(cells, cover), settings.AncientTrees);
 
 			// Ancient sites: in each province's wild and woods, far from its places, their kind from the ground they stand on
-			System.Random random = new System.Random(settings.Seed);
+			System.Random random = new(settings.Seed);
 			// One draw for which wild cells hold the sites, another for what each is, so the first does not bias the second
 			float[] chance = new float[count];
 			float[] kindChance = new float[count];
@@ -196,7 +196,7 @@ namespace Layout
 			for (int p = 0; p < regions.Seats.Length; p++)
 			{
 				int province = p;
-				List<(float score, int cell)> wild = new List<(float, int)>();
+				List<(float score, int cell)> wild = new();
 				for (int c = 0; c < count; c++)
 				{
 					// (sound: where a site can stand, on dry ground not too steep for its pad; AncientSites.Sound)
@@ -443,8 +443,8 @@ namespace Layout
 				{
 					continue;
 				}
-				List<int> members = new List<int>();
-				Queue<int> queue = new Queue<int>();
+				List<int> members = new();
+				Queue<int> queue = new();
 				queue.Enqueue(c);
 				wood[c] = id;
 				while (queue.Count > 0)
@@ -495,8 +495,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -513,8 +513,8 @@ namespace Layout
 
 		public static WorldSpecialPlaces FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world special places file");

@@ -47,7 +47,7 @@ namespace Layout
 				biggest[c] = -1;
 			}
 			float[] surfaces = new float[lakes.Lakes.Length];
-			Dictionary<int, float> here = new Dictionary<int, float>();
+			Dictionary<int, float> here = new();
 			for (int l = 0; l < lakes.Lakes.Length; l++)
 			{
 				Lake lake = lakes.Lakes[l];
@@ -87,8 +87,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(Lake.Length);
@@ -108,8 +108,8 @@ namespace Layout
 
 		public static LakeCells FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a lake cells file");

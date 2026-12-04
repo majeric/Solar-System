@@ -17,7 +17,7 @@ public class NoiseGenerator : TextureGenerator
 
 	protected override void Run()
 	{
-		PRNG prng = new PRNG(seed);
+		PRNG prng = new(seed);
 		Vector4 offset = new Vector4(prng.Value(), prng.Value(), prng.Value(), prng.Value()) * 10;
 
 		ComputeHelper.CreateStructuredBuffer<int>(ref minMaxBuffer, 2);

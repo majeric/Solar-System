@@ -62,7 +62,7 @@ namespace Layout
 		[Tooltip("The random seed, for which slopes are orchards rather than pasture")]
 		public int Seed;
 
-		public static LandUseSettings Default => new LandUseSettings
+		public static LandUseSettings Default => new()
 		{
 			VillageReach = 400, GardenShare = 0.2f, RoughReach = 2.2f, FieldSlope = 10, PastureSlope = 20, TerraceSlope = 30, RockSlope = 50, ClimbCost = 2, Seed = 1,
 		};
@@ -115,7 +115,7 @@ namespace Layout
 
 			// The nearest place over the ground to each land cell, in multiples of that place's reach: out from every
 			// place's edge at once, climbing dear
-			SortedSet<(float reach, int cell)> open = new SortedSet<(float, int)>();
+			SortedSet<(float reach, int cell)> open = new();
 			for (int c = 0; c < count; c++)
 			{
 				from[c] = -1;
@@ -156,7 +156,7 @@ namespace Layout
 				}
 			}
 
-			System.Random random = new System.Random(settings.Seed);
+			System.Random random = new(settings.Seed);
 			for (int c = 0; c < count; c++)
 			{
 				float chance = (float)random.NextDouble();
@@ -199,7 +199,7 @@ namespace Layout
 		/// use alike, so the mix of fields, orchards, terraces and pastures stays
 		public static void SpaceOut(LandUse[] uses, WorldCells cells, int seed)
 		{
-			List<int> worked = new List<int>();
+			List<int> worked = new();
 			for (int c = 0; c < uses.Length; c++)
 			{
 				if (uses[c] is LandUse.Fields or LandUse.Orchards or LandUse.Terraces or LandUse.Pasture or LandUse.RoughPasture)
@@ -207,13 +207,13 @@ namespace Layout
 					worked.Add(c);
 				}
 			}
-			System.Random random = new System.Random(seed + 41);
+			System.Random random = new(seed + 41);
 			for (int i = worked.Count - 1; i > 0; i--)
 			{
 				int j = random.Next(i + 1);
 				(worked[i], worked[j]) = (worked[j], worked[i]);
 			}
-			Dictionary<LandUse, int> before = new Dictionary<LandUse, int>(), keeping = new Dictionary<LandUse, int>();
+			Dictionary<LandUse, int> before = new(), keeping = new();
 			foreach (int c in worked)
 			{
 				before[uses[c]] = before.TryGetValue(uses[c], out int n) ? n + 1 : 1;
@@ -304,8 +304,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -322,8 +322,8 @@ namespace Layout
 
 		public static WorldLandUse FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world land use file");

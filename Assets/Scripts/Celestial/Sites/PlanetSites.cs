@@ -101,7 +101,7 @@ public class PlanetSites : ScriptableObject
 			return;
 		}
 
-		List<Vector4> data = new List<Vector4>();
+		List<Vector4> data = new();
 		foreach (PlanetSite site in sites)
 		{
 			if (!site.found)

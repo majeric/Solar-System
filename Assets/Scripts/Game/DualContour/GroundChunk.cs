@@ -11,12 +11,12 @@ namespace DualContour
 		/// CopyToMesh)
 		public static readonly VertexAttributeDescriptor[] VertexLayout =
 		{
-			new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
-			new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3, 0),
-			new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 1, 0),
+			new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
+			new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3, 0),
+			new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 1, 0),
 			// (a farmed cell's field at the vertex, as FarmPlan.TintAt gives it and CropRows.hlsl draws it: the crop, how far
 			// in from the field's edge, and the place across its rows; nought off any field)
-			new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4, 0),
+			new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4, 0),
 		};
 
 		/// A vertex's bytes and its floats in that layout

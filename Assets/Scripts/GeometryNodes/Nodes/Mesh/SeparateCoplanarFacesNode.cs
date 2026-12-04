@@ -92,7 +92,7 @@ namespace GeometryNodes
 			{
 				Vector3[] normal = new Vector3[faces];
 				float[] at = new float[faces], area = new float[faces];
-				Dictionary<Vector3Int, List<int>> byFacing = new Dictionary<Vector3Int, List<int>>();
+				Dictionary<Vector3Int, List<int>> byFacing = new();
 				for (int f = 0; f < faces; f++)
 				{
 					area[f] = mesh.FaceSize[f] < 3 ? 0 : mesh.FaceArea(f);
@@ -104,7 +104,7 @@ namespace GeometryNodes
 					normal[f] = mesh.FaceNormal(f);
 					at[f] = Vector3.Dot(normal[f], mesh.Positions[mesh.Corner(f, 0)]);
 					Vector3 n = normal[f] * 500;
-					Vector3Int key = new Vector3Int(Mathf.RoundToInt(n.x), Mathf.RoundToInt(n.y), Mathf.RoundToInt(n.z));
+					Vector3Int key = new(Mathf.RoundToInt(n.x), Mathf.RoundToInt(n.y), Mathf.RoundToInt(n.z));
 					if (!byFacing.TryGetValue(key, out List<int> list))
 					{
 						list = new List<int>();
@@ -114,7 +114,7 @@ namespace GeometryNodes
 					list.Add(f);
 				}
 
-				HashSet<int> details = new HashSet<int>();
+				HashSet<int> details = new();
 				foreach (List<int> list in byFacing.Values)
 				{
 					list.Sort((x, y) => at[x].CompareTo(at[y]));
@@ -160,12 +160,12 @@ namespace GeometryNodes
 		/// Each face's solid: faces that share an edge, corner for corner, are one solid
 		private static int[] Solids(MeshData mesh)
 		{
-			Dictionary<Vector3Int, int> byPlace = new Dictionary<Vector3Int, int>();
+			Dictionary<Vector3Int, int> byPlace = new();
 			int[] corner = new int[mesh.PointCount];
 			for (int p = 0; p < mesh.PointCount; p++)
 			{
 				Vector3 at = mesh.Positions[p] / Weld;
-				Vector3Int key = new Vector3Int(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y), Mathf.RoundToInt(at.z));
+				Vector3Int key = new(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y), Mathf.RoundToInt(at.z));
 				if (!byPlace.TryGetValue(key, out int id))
 				{
 					id = byPlace.Count;
@@ -192,7 +192,7 @@ namespace GeometryNodes
 				return f;
 			}
 
-			Dictionary<long, int> byEdge = new Dictionary<long, int>();
+			Dictionary<long, int> byEdge = new();
 			for (int f = 0; f < mesh.FaceCount; f++)
 			{
 				int size = mesh.FaceSize[f];
@@ -237,7 +237,7 @@ namespace GeometryNodes
 			int faces = mesh.FaceCount;
 			Vector3[] normal = new Vector3[faces];
 			float[] at = new float[faces];
-			Dictionary<Vector3Int, List<int>> byFacing = new Dictionary<Vector3Int, List<int>>();
+			Dictionary<Vector3Int, List<int>> byFacing = new();
 			for (int f = 0; f < faces; f++)
 			{
 				if (mesh.FaceSize[f] < 3 || mesh.FaceArea(f) < 1e-6f)
@@ -248,7 +248,7 @@ namespace GeometryNodes
 				normal[f] = mesh.FaceNormal(f);
 				at[f] = Vector3.Dot(normal[f], mesh.Positions[mesh.Corner(f, 0)]);
 				Vector3 n = normal[f] * 500;
-				Vector3Int key = new Vector3Int(Mathf.RoundToInt(n.x), Mathf.RoundToInt(n.y), Mathf.RoundToInt(n.z));
+				Vector3Int key = new(Mathf.RoundToInt(n.x), Mathf.RoundToInt(n.y), Mathf.RoundToInt(n.z));
 				if (!byFacing.TryGetValue(key, out List<int> list))
 				{
 					list = new List<int>();
@@ -258,8 +258,8 @@ namespace GeometryNodes
 				list.Add(f);
 			}
 
-			List<(int, Vector3, float, float)> wanted = new List<(int, Vector3, float, float)>();
-			HashSet<int> asked = new HashSet<int>();
+			List<(int, Vector3, float, float)> wanted = new();
+			HashSet<int> asked = new();
 			foreach (List<int> list in byFacing.Values)
 			{
 				list.Sort((x, y) => at[x].CompareTo(at[y]));

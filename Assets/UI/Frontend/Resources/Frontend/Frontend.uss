@@ -1129,3 +1129,99 @@
     font-size: 13px;
     -unity-text-align: lower-left;
 }
+
+/* ------------------------------------------------------------------ settings: tabs and the Keys page */
+.fe-tabs {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin: 14px 0 0 0;
+    border-bottom-width: 1px;
+    border-color: var(--fe-tint-strong);
+}
+
+.fe-root .fe-tab {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-bottom-width: 2px;
+    border-color: rgba(92, 217, 179, 0);
+    border-radius: 0;
+    margin: 0 6px 0 0;
+    padding: 8px 22px;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--fe-text-faint);
+    transition-property: background-color, border-color, color;
+    transition-duration: 0.15s, 0.15s, 0.15s;
+}
+
+.fe-root .fe-tab:hover,
+.fe-root .fe-tab:focus {
+    background-color: var(--fe-tint);
+    border-color: var(--fe-line-soft);
+    color: var(--fe-text);
+}
+
+.fe-root .fe-tab--active,
+.fe-root .fe-tab--active:hover,
+.fe-root .fe-tab--active:focus {
+    border-color: var(--fe-line);
+    color: var(--fe-text);
+}
+
+/* A key's row: what it does on the left, the key on a cap at the right; the cap is a button that changes it */
+.fe-key-row {
+    justify-content: space-between;
+    min-height: 40px;
+}
+
+.fe-key-row__name {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 22px;
+    color: var(--fe-text-soft);
+}
+
+.fe-root .fe-row:hover .fe-key-row__name,
+.fe-root .fe-row--focused .fe-key-row__name {
+    color: var(--fe-text);
+}
+
+.fe-root .fe-keybind {
+    min-width: 190px;
+    height: 32px;
+    margin: 0;
+    padding: 0 12px;
+    border-width: 1px;
+    border-bottom-width: 3px;
+    border-color: var(--fe-line-soft);
+    border-radius: 4px;
+    background-color: var(--fe-tint);
+    color: var(--fe-text-soft);
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.fe-root .fe-keybind:hover,
+.fe-root .fe-keybind:focus {
+    border-color: var(--fe-line);
+    background-color: var(--fe-tint-strong);
+    color: var(--fe-text);
+}
+
+/* A key the player has changed from the game's own */
+.fe-root .fe-keybind--changed {
+    border-color: var(--fe-line);
+    color: var(--fe-text);
+    -unity-font-style: bold;
+}
+
+.fe-panel__tag--waiting {
+    color: var(--fe-warning);
+}
+
+.fe-keys-reset {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin: 18px 0 6px 0;
+}

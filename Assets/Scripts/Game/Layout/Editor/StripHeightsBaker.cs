@@ -25,7 +25,7 @@ namespace Layout
 				throw new System.IO.InvalidDataException($"no height grid at {HeightGrid}");
 			}
 
-			StripGrid grid = new StripGrid(space, space.Chunks * RingGrid.CellsAlong, RingGrid.CellsAcross);
+			StripGrid grid = new(space, space.Chunks * RingGrid.CellsAlong, RingGrid.CellsAcross);
 			float[] metres = new float[grid.CornerCount];
 			largestStep = 0;
 			for (int chunk = 0; chunk < space.Chunks; chunk++)

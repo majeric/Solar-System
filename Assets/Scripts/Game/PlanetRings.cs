@@ -86,7 +86,7 @@ public class PlanetRings : MonoBehaviour
 	// Flat annulus in the local XZ plane, in planet radii; uv.x runs from the inner (0) to the outer (1) edge
 	private Mesh BuildMesh()
 	{
-		Mesh mesh = new Mesh { name = "Rings" };
+		Mesh mesh = new() { name = "Rings" };
 		Vector3[] verts = new Vector3[(segments + 1) * 2];
 		Vector3[] normals = new Vector3[verts.Length];
 		Vector2[] uvs = new Vector2[verts.Length];
@@ -94,7 +94,7 @@ public class PlanetRings : MonoBehaviour
 		for (int i = 0; i <= segments; i++)
 		{
 			float angle = i / (float)segments * Mathf.PI * 2;
-			Vector3 dir = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+			Vector3 dir = new(Mathf.Cos(angle), 0, Mathf.Sin(angle));
 			verts[i * 2] = dir * radiusMinMax.x;
 			verts[i * 2 + 1] = dir * radiusMinMax.y;
 			normals[i * 2] = normals[i * 2 + 1] = Vector3.up;

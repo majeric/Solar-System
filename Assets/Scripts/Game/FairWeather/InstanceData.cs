@@ -49,7 +49,7 @@ namespace FairWeather
 
 		public void Save(string path)
 		{
-			using BinaryWriter writer = new BinaryWriter(File.Create(path));
+			using BinaryWriter writer = new(File.Create(path));
 			writer.Write(1);   // format version
 			for (int c = 0; c < Space.Chunks; c++)
 			{
@@ -69,12 +69,12 @@ namespace FairWeather
 
 		public static InstanceData Load(GroundSpace space, byte[] bytes)
 		{
-			InstanceData data = new InstanceData(space);
+			InstanceData data = new(space);
 			if (bytes == null || bytes.Length < 4)
 			{
 				return data;
 			}
-			using BinaryReader reader = new BinaryReader(new MemoryStream(bytes));
+			using BinaryReader reader = new(new MemoryStream(bytes));
 			if (reader.ReadInt32() != 1)
 			{
 				return data;

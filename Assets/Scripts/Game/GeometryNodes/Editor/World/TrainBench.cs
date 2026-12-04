@@ -37,13 +37,13 @@ namespace Heliopause.GeometryNodes.Editor
 				l.enabled = false;
 			}
 
-			List<Object> junk = new List<Object>();
-			RenderTexture target = new RenderTexture(1280, 720, 24);
+			List<Object> junk = new();
+			RenderTexture target = new(1280, 720, 24);
 			try
 			{
 				GameObject Make(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					go.transform.position = Far;
 					return go;
@@ -66,12 +66,12 @@ namespace Heliopause.GeometryNodes.Editor
 				Dictionary<string, GeometryGraph> kit = RailGraphs.CreateAll(save: false);
 				GeometryGraph train = TrainGraphs.Create(save: false);
 
-				Mesh ground = new Mesh { name = "Train bench ground" };
+				Mesh ground = new() { name = "Train bench ground" };
 				junk.Add(ground);
 				const float g = 200;
 				ground.vertices = new[] { new Vector3(-g, -0.55f, -g), new Vector3(-g, -0.55f, g), new Vector3(g, -0.55f, g), new Vector3(g, -0.55f, -g) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
-				Color grass = new Color(0.42f, 0.58f, 0.27f);
+				Color grass = new(0.42f, 0.58f, 0.27f);
 				ground.colors = new[] { grass, grass, grass, grass };
 				ground.triangles = new[] { 0, 1, 2, 0, 2, 3 };
 				GameObject plane = Make("Ground");
@@ -111,7 +111,7 @@ namespace Heliopause.GeometryNodes.Editor
 						camera.transform.position = Far + from;
 						camera.transform.rotation = Quaternion.LookRotation(to - from, Vector3.up);
 						camera.Render();
-						Texture2D picture = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+						Texture2D picture = new(target.width, target.height, TextureFormat.RGB24, false);
 						RenderTexture.active = target;
 						picture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
 						RenderTexture.active = null;

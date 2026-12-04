@@ -15,11 +15,11 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		public sealed class Extraction
 		{
-			public readonly TriangleSet Set = new TriangleSet();
+			public readonly TriangleSet Set = new();
 			/// By source: the scene object, or the asset analysed (a mesh or graph)
-			public readonly List<Object> Owners = new List<Object>();
+			public readonly List<Object> Owners = new();
 			/// Meshes that couldn't be read (Read/Write off on import)
-			public readonly List<string> Unreadable = new List<string>();
+			public readonly List<string> Unreadable = new();
 			/// What was analysed, for the window's title line
 			public string Title = "";
 			/// Geometry not in the scene (a mesh asset or a graph), drawn at the world origin
@@ -33,8 +33,8 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// The objects given and everything under them; inactive objects and disabled renderers are skipped
 		public static Extraction FromGameObjects(IEnumerable<GameObject> roots, string title)
 		{
-			Extraction e = new Extraction { Title = title };
-			HashSet<GameObject> seen = new HashSet<GameObject>();
+			Extraction e = new() { Title = title };
+			HashSet<GameObject> seen = new();
 			foreach (GameObject root in roots)
 			{
 				if (root == null)
@@ -61,7 +61,7 @@ namespace Heliopause.MeshAnalysis.Editor
 					}
 
 					// The pose as drawn now, scale baked in, so only position and rotation are left to apply
-					Mesh baked = new Mesh { name = skinned.sharedMesh.name + " (posed)" };
+					Mesh baked = new() { name = skinned.sharedMesh.name + " (posed)" };
 					skinned.BakeMesh(baked, true);
 					Transform t = skinned.transform;
 					Add(e, skinned.gameObject, baked, Matrix4x4.TRS(t.position, t.rotation, Vector3.one), null, MaterialKeys(skinned));
@@ -76,7 +76,7 @@ namespace Heliopause.MeshAnalysis.Editor
 
 		public static Extraction FromMesh(Mesh mesh)
 		{
-			Extraction e = new Extraction { Title = mesh.name, AtOrigin = true };
+			Extraction e = new() { Title = mesh.name, AtOrigin = true };
 			Add(e, mesh, mesh, Matrix4x4.identity);
 			return e;
 		}
@@ -87,10 +87,10 @@ namespace Heliopause.MeshAnalysis.Editor
 		/// level picks the level of detail: 0 the nearest, 1 the middle, 2 the far; what has no levels is in every one
 		public static Extraction FromGraph(GeometryGraph graph, long maxTriangles = long.MaxValue, int level = 0)
 		{
-			Extraction e = new Extraction { Title = graph.name, AtOrigin = true };
+			Extraction e = new() { Title = graph.name, AtOrigin = true };
 			GeometryOutput output = graph.Build(new Dictionary<string, object>());
-			HashSet<Mesh> made = new HashSet<Mesh>();
-			List<(Mesh Mesh, Matrix4x4 Transform, string Name, int Material)> pieces = new List<(Mesh, Matrix4x4, string, int)>();
+			HashSet<Mesh> made = new();
+			List<(Mesh Mesh, Matrix4x4 Transform, string Name, int Material)> pieces = new();
 			try
 			{
 				e.HasLevels = AddParts(pieces, graph.name, output.Meshes, made, level);
@@ -224,7 +224,7 @@ namespace Heliopause.MeshAnalysis.Editor
 
 			Color32[] colours = mesh.colors32;
 			bool coloured = colours.Length == vertices.Length;
-			List<int> indices = new List<int>();
+			List<int> indices = new();
 			for (int sub = 0; sub < mesh.subMeshCount; sub++)
 			{
 				if (mesh.GetTopology(sub) != MeshTopology.Triangles)

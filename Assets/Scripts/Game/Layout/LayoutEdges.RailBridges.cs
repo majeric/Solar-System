@@ -28,7 +28,7 @@ namespace Layout
 		/// ground's, and the corridor's width
 		private sealed class RailBridgeParts
 		{
-			public readonly SortedDictionary<int, (Vector3 rail, Vector3 ground)> points = new SortedDictionary<int, (Vector3, Vector3)>();
+			public readonly SortedDictionary<int, (Vector3 rail, Vector3 ground)> points = new();
 			public CellPiece piece;
 			public float width;
 			public bool own;
@@ -130,7 +130,7 @@ namespace Layout
 				{
 					continue;
 				}
-				List<Vector3> rail = new List<Vector3>(), under = new List<Vector3>();
+				List<Vector3> rail = new(), under = new();
 				foreach ((Vector3 at, Vector3 ground) in parts.points.Values)
 				{
 					rail.Add(at);
@@ -182,8 +182,8 @@ namespace Layout
 		/// A run's stretches of two or more points off the river bridges, for the viaduct's deck where the run carries on past one
 		private static List<Vector3[]> OffBridge(Vector3[] points, bool[] onBridge)
 		{
-			List<Vector3[]> off = new List<Vector3[]>();
-			List<Vector3> stretch = new List<Vector3>();
+			List<Vector3[]> off = new();
+			List<Vector3> stretch = new();
 			for (int i = 0; i <= points.Length; i++)
 			{
 				if (i < points.Length && !onBridge[i])

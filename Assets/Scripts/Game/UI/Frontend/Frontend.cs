@@ -24,8 +24,8 @@ public partial class Frontend : MonoBehaviour
 {
 	public const string MenuScene = "Frontend";
 	public const string MenuScenePath = "Assets/Scenes/Frontend.unity";
-	public const string GameScene = "LargeSolarSystem";
-	public const string GameScenePath = "Assets/Scenes/LargeSolarSystem.unity";
+	public const string GameScene = "DualContourSolarSystem";
+	public const string GameScenePath = "Assets/Scenes/DualContourSolarSystem.unity";
 	/// The multiplayer game, loaded for everyone when the lobby's host launches
 	public const string NetworkScene = "NetworkTest";
 	public const string NetworkScenePath = "Assets/Scenes/NetworkTest.unity";
@@ -78,7 +78,7 @@ public partial class Frontend : MonoBehaviour
 			return;
 		}
 
-		GameObject go = new GameObject("Frontend");
+		GameObject go = new("Frontend");
 		DontDestroyOnLoad(go);
 		go.AddComponent<Frontend>();
 	}
@@ -153,7 +153,7 @@ public partial class Frontend : MonoBehaviour
 				UpdateLoadingScreen(_loadProgress, _status);
 				break;
 			case Page.Playing:
-				if (Input.GetKeyDown(KeyCode.Escape))
+				if (GameInput.Escape.WasPressedThisFrame())
 				{
 					Escape();
 				}
@@ -161,7 +161,7 @@ public partial class Frontend : MonoBehaviour
 				break;
 			default:
 				// Menus: Escape arrives as a UI event while something's focused; this catches it when nothing is
-				if (Input.GetKeyDown(KeyCode.Escape) && !PopupOpen())
+				if (GameInput.Escape.WasPressedThisFrame() && !PopupOpen() && !GameInput.RebindBusy)
 				{
 					Escape();
 				}

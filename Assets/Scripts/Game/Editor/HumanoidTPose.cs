@@ -56,14 +56,14 @@ public static class HumanoidTPose
 	/// mapping and settings of description
 	public static Avatar Build(GameObject model, HumanDescription description, out string report)
 	{
-		StringBuilder log = new StringBuilder();
-		Dictionary<string, Transform> bones = new Dictionary<string, Transform>();
+		StringBuilder log = new();
+		Dictionary<string, Transform> bones = new();
 		foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
 		{
 			bones[t.name] = t;
 		}
 		ShiftFingers(description, bones, log);
-		Dictionary<string, Transform> human = new Dictionary<string, Transform>();
+		Dictionary<string, Transform> human = new();
 		foreach (HumanBone b in description.human)
 		{
 			if (bones.TryGetValue(b.boneName, out Transform t))
@@ -145,7 +145,7 @@ public static class HumanoidTPose
 		hips.position += Vector3.up * -lowest;
 		log.AppendLine($"hips lifted {-lowest:F3} m to put the soles on the floor");
 
-		List<SkeletonBone> skeleton = new List<SkeletonBone>();
+		List<SkeletonBone> skeleton = new();
 		foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
 		{
 			skeleton.Add(new SkeletonBone { name = t == model.transform ? model.name : t.name, position = t.localPosition, rotation = t.localRotation, scale = t.localScale });
@@ -165,7 +165,7 @@ public static class HumanoidTPose
 	private static void ShiftFingers(HumanDescription description, Dictionary<string, Transform> bones, StringBuilder log)
 	{
 		HumanBone[] human = description.human;
-		Dictionary<string, int> slot = new Dictionary<string, int>();
+		Dictionary<string, int> slot = new();
 		for (int i = 0; i < human.Length; i++)
 		{
 			slot[human[i].humanName] = i;
@@ -197,7 +197,7 @@ public static class HumanoidTPose
 	public static float Lowest(GameObject model)
 	{
 		float lowest = float.MaxValue;
-		Mesh baked = new Mesh();
+		Mesh baked = new();
 		foreach (SkinnedMeshRenderer skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
 		{
 			// useScale false keeps the skin's scale in the vertices (Quaternius's skins are at 100)

@@ -71,7 +71,7 @@ public partial class Lobby : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Lobby");
+		GameObject go = new("Lobby");
 		DontDestroyOnLoad(go);
 		go.AddComponent<Lobby>();
 	}
@@ -232,7 +232,7 @@ public partial class Lobby : MonoBehaviour
 	/// Friends playing Heliopause in a lobby right now, to join from the Join screen
 	public List<(string name, CSteamID lobby)> FriendLobbies()
 	{
-		List<(string, CSteamID)> list = new List<(string, CSteamID)>();
+		List<(string, CSteamID)> list = new();
 		if (!SteamSession.Ready)
 		{
 			return list;
@@ -287,7 +287,7 @@ public partial class Lobby : MonoBehaviour
 
 	private void OnEntered(LobbyEnter_t entered)
 	{
-		CSteamID lobby = new CSteamID(entered.m_ulSteamIDLobby);
+		CSteamID lobby = new(entered.m_ulSteamIDLobby);
 		if (IsHost || Now != State.Joining)
 		{
 			return;

@@ -114,8 +114,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			Settings.Write(writer);
@@ -142,8 +142,8 @@ namespace Layout
 
 		public static WorldCells FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world cells file");
@@ -154,7 +154,7 @@ namespace Layout
 				throw new InvalidDataException($"world cells version {version}, expected {Version}: make them again");
 			}
 			CellSettings settings = CellSettings.Read(reader);
-			WorldCells cells = new WorldCells(settings, ReadPoints(reader), ReadPoints(reader), ReadInts(reader), ReadInts(reader), ReadInts(reader));
+			WorldCells cells = new(settings, ReadPoints(reader), ReadPoints(reader), ReadInts(reader), ReadInts(reader), ReadInts(reader));
 			if (reader.ReadBoolean())
 			{
 				float[][] values = new float[4][];
@@ -234,7 +234,7 @@ namespace Layout
 		[Tooltip("The random seed: another number, another patchwork")]
 		public int Seed;
 
-		public static CellSettings Default => new CellSettings { Size = 150, Irregularity = 0.6f, Relaxation = 1, Seed = 1 };
+		public static CellSettings Default => new() { Size = 150, Irregularity = 0.6f, Relaxation = 1, Seed = 1 };
 
 		public void Write(BinaryWriter writer)
 		{
@@ -256,7 +256,7 @@ namespace Layout
 	{
 		private readonly Vector3[] points;
 		private readonly float box;
-		private readonly Dictionary<long, List<int>> boxes = new Dictionary<long, List<int>>();
+		private readonly Dictionary<long, List<int>> boxes = new();
 
 		public SeedIndex(Vector3[] points, float box)
 		{

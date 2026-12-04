@@ -11,14 +11,14 @@ namespace Visualization.MeshGeneration
 		{
 			float radius = .5f;
 
-			List<Vector3> bottomVerts = new List<Vector3>();
-			List<int> bottomTris = new List<int>();
+			List<Vector3> bottomVerts = new();
+			List<int> bottomTris = new();
 
-			List<Vector3> topVerts = new List<Vector3>();
-			List<int> topTris = new List<int>();
+			List<Vector3> topVerts = new();
+			List<int> topTris = new();
 
-			List<Vector3> sideVerts = new List<Vector3>();
-			List<int> sideTris = new List<int>();
+			List<Vector3> sideVerts = new();
+			List<int> sideTris = new();
 
 			// Top/bottom face
 			Vector3 bottomCentre = Vector3.down * .5f;

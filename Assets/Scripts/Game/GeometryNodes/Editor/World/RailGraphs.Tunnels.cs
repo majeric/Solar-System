@@ -110,7 +110,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef TwinPier(GraphBuilder b)
 		{
 			float top = BoreSpring + BoreHalfWidth - Apart;
-			List<Vector3> outline = new List<Vector3> { new(-TwinPierHalf, 0, HillFoot), new(TwinPierHalf, 0, HillFoot) };
+			List<Vector3> outline = new() { new(-TwinPierHalf, 0, HillFoot), new(TwinPierHalf, 0, HillFoot) };
 			outline.AddRange(Arc(TwinDrawn, BoreSpring, BoreHalfWidth, 180, 90, 7).Select(p => new Vector3(p.x, 0, Mathf.Min(p.y, top))));
 			outline.AddRange(Arc(-TwinDrawn, BoreSpring, BoreHalfWidth, 90, 0, 7).Select(p => new Vector3(p.x, 0, Mathf.Min(p.y, top))));
 			GraphBuilder.NodeRef face = b.Node("Curve/Fill Curve").From(Path(b, outline).Setting("Cyclic", true), "Curve", "Curve");
@@ -122,7 +122,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			GraphBuilder.NodeRef Wing(int side)
 			{
-				List<Vector3> outline = new List<Vector3>
+				List<Vector3> outline = new()
 				{
 					new(0, 0, HillFoot), new(side * HillWing, 0, HillFoot), new(side * HillWing, 0, HillTop - HillWing / 2), new(0, 0, HillTop),
 				};
@@ -142,7 +142,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef HillCoping(GraphBuilder b)
 		{
 			float fall = HillTop - HillWing / 2;
-			List<Vector3> top = new List<Vector3>
+			List<Vector3> top = new()
 			{
 				HillWingPoint(-1, HillWing, fall + 0.05f), new(-HillFlat, HillTop + 0.05f, 0), new(HillFlat, HillTop + 0.05f, 0), HillWingPoint(1, HillWing, fall + 0.05f),
 			};
@@ -239,7 +239,7 @@ namespace Heliopause.GeometryNodes.Editor
 			float height = top * 0.62f;
 			GraphBuilder.NodeRef Wing(float side)
 			{
-				Vector3 dir = new Vector3(side * Mathf.Sin(22f * Mathf.Deg2Rad), 0, Mathf.Cos(22f * Mathf.Deg2Rad));
+				Vector3 dir = new(side * Mathf.Sin(22f * Mathf.Deg2Rad), 0, Mathf.Cos(22f * Mathf.Deg2Rad));
 				Vector3 centre = new Vector3(side * PortalHalfWidth, PortalBottom + height / 2, 0) + dir * 4.5f;
 				return Paint(b, Move(b, Box(b, Vector3.one), centre, new Vector3(0.9f, height, 9f), new Vector3(0, side * 22f, 0)), Concrete).Label(side < 0 ? "Left wing" : "Right wing");
 			}
@@ -292,7 +292,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static GraphBuilder.NodeRef TubeFrame(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef line = Line(b);
-			List<Vector2> stringers = new List<Vector2> { Arc(0, TubeCentre, TubeRadius + 0.04f, 90, 90, 0)[0], Arc(0, TubeCentre, TubeRadius + 0.04f, 35, 35, 0)[0], Arc(0, TubeCentre, TubeRadius + 0.04f, 145, 145, 0)[0] };
+			List<Vector2> stringers = new() { Arc(0, TubeCentre, TubeRadius + 0.04f, 90, 90, 0)[0], Arc(0, TubeCentre, TubeRadius + 0.04f, 35, 35, 0)[0], Arc(0, TubeCentre, TubeRadius + 0.04f, 145, 145, 0)[0] };
 			GraphBuilder.NodeRef beams = Sweep(b, line, Join(b, stringers.Select(s => Rect(b, s.x - 0.1f, s.x + 0.1f, s.y - 0.1f, s.y + 0.1f)).ToArray()));
 			GraphBuilder.NodeRef invert = Sweep(b, line, Poly(b, -3.62f, -0.05f, 3.62f, -0.05f, 3.5f, -0.6f, 2.8f, -1.6f, 1.3f, -2.3f, -1.3f, -2.3f, -2.8f, -1.6f, -3.5f, -0.6f)).Label("Invert");
 			return Slot(b, Join(b, Paint(b, beams, Concrete), Paint(b, invert, Floor)), Plain);

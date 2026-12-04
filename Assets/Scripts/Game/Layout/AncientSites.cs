@@ -63,7 +63,7 @@ namespace Layout
 		/// levelled under it; no rays cast for the ground)
 		public static Dictionary<string, object> Inputs(AncientForm form, int seed)
 		{
-			Dictionary<string, object> inputs = new Dictionary<string, object> { ["Seed"] = seed };
+			Dictionary<string, object> inputs = new() { ["Seed"] = seed };
 			switch (form)
 			{
 				case AncientForm.RuinSite:
@@ -133,7 +133,7 @@ namespace Layout
 		/// to its form's flat and blended back to the ground by its reach, cut into the slope on its high side and built up on its low
 		public static List<PadEdit> Pads(CellPack.Reader reader, ISurface surface, string bodyName)
 		{
-			List<PadEdit> pads = new List<PadEdit>();
+			List<PadEdit> pads = new();
 			string path = GameAssets.Data($"Assets/Generated/Layout/{bodyName} Special Places.bytes");
 			if (!System.IO.File.Exists(path))
 			{

@@ -20,7 +20,7 @@ namespace Visualization.MeshGeneration
 			for (int i = 0; i < numIncrements; i++)
 			{
 				float currAngle = angleIncrement * i * Mathf.Deg2Rad;
-				Vector3 pos = new Vector3(Mathf.Sin(currAngle), 0, Mathf.Cos(currAngle));
+				Vector3 pos = new(Mathf.Sin(currAngle), 0, Mathf.Cos(currAngle));
 				verts[i + 1] = pos;
 				norms[i + 1] = Vector3.up;
 

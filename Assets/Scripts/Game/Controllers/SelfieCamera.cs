@@ -23,7 +23,7 @@ public class SelfieCamera : MonoBehaviour
 
 	private void Update()
 	{
-		if (Input.GetKeyDown(KeyCode.F5))
+		if (GameInput.Selfie.WasPressedThisFrame())
 		{
 			On = !On;
 		}

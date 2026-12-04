@@ -25,7 +25,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Dictionary<string, GeometryGraph> town = TownGraphs.CreateAll();
 			GeometryGraph village = VillageGraphs.CreateAll();
 			Dictionary<string, GeometryGraph> kits = LandmarkGraphs.CreateAll();
-			List<(string name, GeometryGraph graph, Vector2 plot, bool kit, bool close)> shots = new List<(string name, GeometryGraph graph, Vector2 plot, bool kit, bool close)>
+			List<(string name, GeometryGraph graph, Vector2 plot, bool kit, bool close)> shots = new()
 			{
 				("Villa", LandscapeGraphs.CityBuildingForTests("Villa"), new Vector2(16, 13), false, false),
 				("Dome", LandscapeGraphs.CityBuildingForTests("Dome"), new Vector2(30, 28), false, false),
@@ -40,7 +40,7 @@ namespace Heliopause.GeometryNodes.Editor
 				("Corner House", town["Corner House"], TownGraphs.Plots["Corner House"], false, true),
 				("Earth House", village, new Vector2(13, 10), false, true),
 			};
-			List<Material> materials = new List<Material>
+			List<Material> materials = new()
 			{
 				null,
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"),
@@ -49,7 +49,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Vector3 up = Quaternion.AngleAxis(Slope, new Vector3(0.5f, 0, -1).normalized) * Vector3.up;
 			float GroundAt(float x, float z) => Far.y - (up.x * (x - Far.x) + up.z * (z - Far.z)) / up.y;
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
@@ -59,7 +59,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject Make(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -71,9 +71,9 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.transform.rotation = Quaternion.Euler(40, 30, 0);
 
 				// The tilted ground: a big quad on the slope, and a box collider under it
-				Mesh ground = new Mesh { name = "Sheet slope" };
+				Mesh ground = new() { name = "Sheet slope" };
 				meshes.Add(ground);
-				Color grass = new Color(0.46f, 0.60f, 0.30f);
+				Color grass = new(0.46f, 0.60f, 0.30f);
 				const float g = 200;
 				Quaternion turn = Quaternion.FromToRotation(Vector3.up, up);
 				ground.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) }.Select(v => turn * v).ToArray();
@@ -95,17 +95,17 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 1000;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				const int across = 4;
 				int rows = (shots.Count + across - 1) / across;
-				Texture2D sheet = new Texture2D(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
+				Texture2D sheet = new(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
 				// Downhill: the way the ground falls, in plan
 				Vector3 downhill = new Vector3(up.x, 0, up.z).normalized;
 				for (int i = 0; i < shots.Count; i++)
 				{
 					(string name, GeometryGraph graph, Vector2 plot, bool kit, bool close) = shots[i];
-					Vector3 site = new Vector3(Far.x, GroundAt(Far.x, Far.z), Far.z);
+					Vector3 site = new(Far.x, GroundAt(Far.x, Far.z), Far.z);
 					Dictionary<string, object> parameters = kit
 						? new Dictionary<string, object> { ["Seed"] = 3, ["Site"] = site, ["Yaw"] = 0f }
 						: new Dictionary<string, object>

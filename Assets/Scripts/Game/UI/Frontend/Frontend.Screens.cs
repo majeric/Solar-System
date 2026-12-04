@@ -16,15 +16,16 @@ public partial class Frontend
 	private const int LoadLogLines = 16;
 	private const int LoadLineLength = 110;
 
-	private static readonly string[] Tips =
+	// Made when a tip is shown, so each names the key as the player has it set
+	private static readonly Func<string>[] Tips =
 	{
-		"In the cockpit, Tab or a click locks onto a charted body; G flies the autopilot there",
-		"Hold an unknown body in the telescope (T) to chart it",
-		"C engages the cruise drive; it brakes by itself on the way in",
-		"F works the ship's controls and its hatch",
-		"The right mouse button fires the grappling hook",
-		"H hides the HUD",
-		"Lost cats are hiding round the solar system. Walk up to one to take it home"
+		() => $"In the cockpit, {GameInput.KeyName(GameInput.Targets)} or a click locks onto a charted body",
+		() => $"Hold an unknown body in the telescope ({GameInput.KeyName(GameInput.Seat2)}) to chart it",
+		() => $"{GameInput.KeyName(GameInput.Interact)} works the ship's controls and its hatch",
+		() => $"{GameInput.KeyName(GameInput.Grapple)} fires the grappling hook",
+		() => $"{GameInput.KeyName(GameInput.HideHud)} hides the HUD",
+		() => "Every key can be changed in Settings, under Keys",
+		() => "Lost cats are hiding round the solar system. Walk up to one to take it home"
 	};
 
 	private UIDocument _document;
@@ -49,8 +50,8 @@ public partial class Frontend
 	private ProgressBar _progress;
 	private Label _loadingStatus;
 	private Label _loadingDebug;
-	private readonly List<string> _loadLog = new List<string>();
-	private readonly StringBuilder _loadLogText = new StringBuilder();
+	private readonly List<string> _loadLog = new();
+	private readonly StringBuilder _loadLogText = new();
 	private string _loadStep;
 	private float _loadStepStart;
 
@@ -76,7 +77,7 @@ public partial class Frontend
 		panelSettings.match = 0.5f;       // keep menus usable in both wide and tall windows
 		panelSettings.sortingOrder = 100; // over the HUD and the game's own canvases
 
-		GameObject go = new GameObject("Frontend UI");
+		GameObject go = new("Frontend UI");
 		go.transform.SetParent(transform, false);
 		go.SetActive(false);
 		_document = go.AddComponent<UIDocument>();
@@ -102,16 +103,23 @@ public partial class Frontend
 
 		// Escape (or a gamepad's cancel) backs out of whatever is open; Escape is also polled in Update for when
 		// nothing has focus, and Escape() takes one press only once
+		// (not while a key is being chosen in the settings: there Escape only calls that off)
 		_root.RegisterCallback<NavigationCancelEvent>(evt =>
 		{
-			Escape();
+			if (!GameInput.RebindBusy)
+			{
+				Escape();
+			}
 			evt.StopPropagation();
 		});
 		_root.RegisterCallback<KeyDownEvent>(evt =>
 		{
 			if (evt.keyCode == KeyCode.Escape)
 			{
-				Escape();
+				if (!GameInput.RebindBusy)
+				{
+					Escape();
+				}
 				evt.StopPropagation();
 			}
 		});
@@ -149,9 +157,9 @@ public partial class Frontend
 			title.AddToClassList("fe-title--spaced");
 			for (int i = 0; i < text.Length; i++)
 			{
-				Label letter = new Label(text[i].ToString()) { pickingMode = PickingMode.Ignore };
+				Label letter = new(text[i].ToString()) { pickingMode = PickingMode.Ignore };
 				letter.AddToClassList("fe-letter");
-				letter.style.transitionDelay = new List<TimeValue> { new TimeValue(i * 65, TimeUnit.Millisecond) };
+				letter.style.transitionDelay = new List<TimeValue> { new(i * 65, TimeUnit.Millisecond) };
 				if (i == text.Length - 1)
 				{
 					letter.AddToClassList("fe-letter--last");
@@ -179,7 +187,7 @@ public partial class Frontend
 		screen.AddToClassList("fe-enter");
 		foreach (VisualElement panel in screen.Query(className: "fe-panel").ToList())
 		{
-			VisualElement scan = new VisualElement { pickingMode = PickingMode.Ignore };
+			VisualElement scan = new() { pickingMode = PickingMode.Ignore };
 			scan.AddToClassList("fe-scan");
 			panel.Add(scan);
 		}
@@ -200,6 +208,7 @@ public partial class Frontend
 
 	private void ClearScreens()
 	{
+		GameInput.CancelRebind();
 		CloseDialog();
 		_screens?.Clear();
 		_base = null;
@@ -258,7 +267,7 @@ public partial class Frontend
 		Label tip = _base.Q<Label>("tip");
 		if (tip != null)
 		{
-			tip.text = Tips[UnityEngine.Random.Range(0, Tips.Length)];
+			tip.text = Tips[UnityEngine.Random.Range(0, Tips.Length)]();
 		}
 	}
 
@@ -365,7 +374,7 @@ public partial class Frontend
 		VisualElement pips = _base.Q("cat-pips");
 		for (int i = 0; pips != null && i < CatRescue.Total; i++)
 		{
-			VisualElement pip = new VisualElement { pickingMode = PickingMode.Ignore };
+			VisualElement pip = new() { pickingMode = PickingMode.Ignore };
 			pip.AddToClassList("fe-pip");
 			pip.EnableInClassList("fe-pip--lit", i < cats);
 			pips.Add(pip);
@@ -495,7 +504,7 @@ public partial class Frontend
 		}
 
 		// Voice chat's microphone: the system's default, or one by name (a saved one that's been unplugged reads as the default)
-		List<string> microphones = new List<string> { "System default" };
+		List<string> microphones = new() { "System default" };
 		microphones.AddRange(Microphone.devices);
 		BindDropdown(s, "microphone", microphones, Mathf.Max(0, microphones.IndexOf(GameSettings.MicrophoneDevice)),
 			i => GameSettings.MicrophoneDevice = i == 0 ? "" : microphones[i]);
@@ -512,6 +521,19 @@ public partial class Frontend
 
 		BindToggle(s, "debug-tools", DebugTools.Enabled, on => DebugTools.Enabled = on);
 
+		foreach (string tab in SettingsTabs)
+		{
+			string shown = tab;
+			s.Q<Button>("tab-" + tab).clicked += () => ShowSettingsTab(shown);
+		}
+		BuildKeyRows();
+		s.Q<Button>("keys-reset").clicked += () =>
+		{
+			GameInput.ResetAll();
+			RefreshKeyRows();
+		};
+		ShowSettingsTab(_settingsTab);
+
 		s.Q<Button>("back").clicked += CloseSettings;
 
 		// A row lights up while its control has focus (USS can't select a parent by its child's focus)
@@ -521,7 +543,123 @@ public partial class Frontend
 			row.RegisterCallback<FocusOutEvent>(_ => row.RemoveFromClassList("fe-row--focused"));
 		});
 
-		FocusSoon(s.Q("volume"));
+		FocusSoon(s.Q("tab-" + _settingsTab));
+	}
+
+	/// The settings' pages, by the names their tabs (tab-audio) and pages (page-audio) have in Settings.uxml
+	private static readonly string[] SettingsTabs = { "audio", "graphics", "controls", "keys" };
+	private const string SettingsTag = "CHANGES APPLY INSTANTLY";
+
+	/// The page last looked at, so the settings open where they were left
+	private string _settingsTab = "audio";
+	private readonly List<(UnityEngine.InputSystem.InputAction action, Button button)> _keyButtons = new();
+
+	private void ShowSettingsTab(string tab)
+	{
+		if (_settings == null)
+		{
+			return;
+		}
+
+		_settingsTab = tab;
+		foreach (string name in SettingsTabs)
+		{
+			_settings.Q("page-" + name).style.display = name == tab ? DisplayStyle.Flex : DisplayStyle.None;
+			_settings.Q("tab-" + name).EnableInClassList("fe-tab--active", name == tab);
+		}
+		_settings.Q<ScrollView>("pages").scrollOffset = Vector2.zero;
+	}
+
+	/// The Keys page: a heading for each group and a row for each action, its key on a button that changes it. The
+	/// debug keys go in their own list, under the debug tools' switch
+	private void BuildKeyRows()
+	{
+		_keyButtons.Clear();
+		VisualElement list = _settings.Q("keys-list");
+		VisualElement debug = _settings.Q("keys-debug");
+		string group = null;
+		foreach (UnityEngine.InputSystem.InputAction action in GameInput.Rebindable)
+		{
+			bool isDebug = GameInput.Group(action) == GameInput.DebugGroup;
+			VisualElement parent = isDebug ? debug : list;
+			if (!isDebug && GameInput.Group(action) != group)
+			{
+				group = GameInput.Group(action);
+				Label heading = new(group) { pickingMode = PickingMode.Ignore };
+				heading.AddToClassList("fe-section");
+				parent.Add(heading);
+			}
+
+			VisualElement row = new();
+			row.AddToClassList("fe-row");
+			row.AddToClassList("fe-key-row");
+			Label name = new(action.name) { pickingMode = PickingMode.Ignore };
+			name.AddToClassList("fe-key-row__name");
+			Button key = new();
+			key.AddToClassList("fe-keybind");
+			UnityEngine.InputSystem.InputAction chosen = action;
+			key.clicked += () => ChangeKey(chosen, key);
+			row.Add(name);
+			row.Add(key);
+			parent.Add(row);
+			_keyButtons.Add((action, key));
+		}
+
+		RefreshKeyRows();
+	}
+
+	/// Every row's key as it is now (changing one can swap another's)
+	private void RefreshKeyRows()
+	{
+		foreach ((UnityEngine.InputSystem.InputAction action, Button button) in _keyButtons)
+		{
+			button.text = GameInput.KeyName(action);
+			button.EnableInClassList("fe-keybind--changed", GameInput.Changed(action));
+		}
+	}
+
+	/// Waits for the action's new key. The screen's controls are switched off meanwhile, so the key pressed (Space,
+	/// Enter, an arrow, a click) goes to the action and doesn't also work the menu; Escape calls it off
+	private void ChangeKey(UnityEngine.InputSystem.InputAction action, Button button)
+	{
+		if (_settings == null || GameInput.Rebinding)
+		{
+			return;
+		}
+
+		VisualElement screen = _settings;
+		Label tag = screen.Q<Label>("settings-tag");
+		tag.text = $"PRESS A KEY FOR: {action.name.ToUpperInvariant()}  (ESC CANCELS)";
+		tag.AddToClassList("fe-panel__tag--waiting");
+		button.text = "...";
+		SetSettingsEnabled(screen, false);
+		GameInput.StartRebind(action, () =>
+		{
+			if (_settings != screen)
+			{
+				return;
+			}
+
+			tag.text = SettingsTag;
+			tag.RemoveFromClassList("fe-panel__tag--waiting");
+			RefreshKeyRows();
+			// A moment later, once the key that was pressed has been and gone
+			screen.schedule.Execute(() =>
+			{
+				if (_settings == screen)
+				{
+					SetSettingsEnabled(screen, true);
+					button.Focus();
+				}
+			}).StartingIn(200);
+		});
+	}
+
+	private static void SetSettingsEnabled(VisualElement screen, bool on)
+	{
+		screen.Q("tabs").SetEnabled(on);
+		screen.Q("pages").SetEnabled(on);
+		screen.Q("back").SetEnabled(on);
 	}
 
 	private void CloseSettings()
@@ -531,6 +669,8 @@ public partial class Frontend
 			return;
 		}
 
+		GameInput.CancelRebind();
+		GameInput.Save();
 		GameSettings.Save(_inputs);
 		_settings.RemoveFromHierarchy();
 		_settings = null;
@@ -716,9 +856,7 @@ public partial class Frontend
 			return;
 		}
 
-		if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.LeftArrow) ||
-		    Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Return) ||
-		    Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S))
+		if (GameInput.MenuKey.WasPressedThisFrame() && !GameInput.RebindBusy)
 		{
 			VisualElement container = _dialog ?? TopScreen;
 			VisualElement target = _dialog != null ? _dialog.Q("cancel") : FirstFocusable(container);

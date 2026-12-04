@@ -35,7 +35,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Makes (or remakes, keeping their asset ids) every form; save false builds them in memory only. By name
 		public static Dictionary<string, GeometryGraph> CreateAll(bool save = true)
 		{
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			foreach (FarmForm form in FarmForms.All)
 			{
 				all[form.Name] = Make(form, save);
@@ -264,7 +264,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Directory.CreateDirectory(dir);
 			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
-			List<string> said = new List<string>();
+			List<string> said = new();
 			foreach (FarmForm form in FarmForms.All)
 			{
 				said.Add(Tile(dir, graphs[form.Name], form, 0.5f, 0.5f, "as-built"));
@@ -298,9 +298,9 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			string file = Path.Combine(dir, name + ".png");
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			GameObject root = new GameObject("Bench");
+			GameObject root = new("Bench");
 			SceneManager.MoveGameObjectToScene(root, scene);
-			GameObject sun = new GameObject("Sun");
+			GameObject sun = new("Sun");
 			SceneManager.MoveGameObjectToScene(sun, scene);
 			Light light = sun.AddComponent<Light>();
 			light.type = LightType.Directional;
@@ -309,11 +309,11 @@ namespace Heliopause.GeometryNodes.Editor
 			light.shadows = LightShadows.Soft;
 			sun.transform.rotation = Sun;
 			Ground(root, width + 30, depth + 30);
-			GameObject building = new GameObject(name);
+			GameObject building = new(name);
 			building.transform.SetParent(root.transform, false);
 			make(building.transform);
 			int triangles = 0;
-			Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+			Bounds bounds = new(Vector3.zero, Vector3.zero);
 			bool first = true;
 			foreach (MeshFilter mf in building.GetComponentsInChildren<MeshFilter>())
 			{
@@ -340,9 +340,9 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				float reach = Mathf.Max(width, depth, bounds.max.y * 1.6f);
 				float distance = reach * 1.45f + 5;
-				Vector3 look = new Vector3(0, Mathf.Max(1.2f, bounds.max.y * 0.42f), 0);
+				Vector3 look = new(0, Mathf.Max(1.2f, bounds.max.y * 0.42f), 0);
 				Vector3 eye = look + Quaternion.Euler(0, -32, 0) * new Vector3(0, distance * 0.3f, distance);
-				GameObject go = new GameObject("Render Camera");
+				GameObject go = new("Render Camera");
 				SceneManager.MoveGameObjectToScene(go, scene);
 				Camera cam = go.AddComponent<Camera>();
 				cam.transform.position = eye + GeometryNodesExamples.RenderOffset;
@@ -351,11 +351,11 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.clearFlags = CameraClearFlags.SolidColor;
 				cam.backgroundColor = new Color(0.55f, 0.70f, 0.85f);
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(640, 480, 24);
+				RenderTexture rt = new(640, 480, 24);
 				cam.targetTexture = rt;
 				cam.Render();
 				RenderTexture.active = rt;
-				Texture2D tex = new Texture2D(640, 480, TextureFormat.RGB24, false);
+				Texture2D tex = new(640, 480, TextureFormat.RGB24, false);
 				tex.ReadPixels(new Rect(0, 0, 640, 480), 0, 0);
 				tex.Apply();
 				RenderTexture.active = null;
@@ -375,14 +375,14 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A flat plot of grass under the building
 		private static void Ground(GameObject root, float x, float z)
 		{
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int a = mesh.AddPoint(new Vector3(-x / 2, -0.02f, -z / 2));
 			int b = mesh.AddPoint(new Vector3(x / 2, -0.02f, -z / 2));
 			int c = mesh.AddPoint(new Vector3(x / 2, -0.02f, z / 2));
 			int d = mesh.AddPoint(new Vector3(-x / 2, -0.02f, z / 2));
 			mesh.AddFace(d, c, b, a);
 			mesh.FaceAttrs.Set("color", new[] { Grass });
-			GameObject go = new GameObject("Ground");
+			GameObject go = new("Ground");
 			go.transform.SetParent(root.transform, false);
 			GeometryOutput.From(new GraphResult { Geometry = new Geometry { Mesh = mesh } }).Build(go.transform, null, colliders: false);
 		}

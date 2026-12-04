@@ -797,14 +797,14 @@ namespace GeometryNodes
 		/// world is built). Nothing keeps them past the mesh being filled
 		private sealed class MeshLists
 		{
-			public readonly List<Vector3> verts = new List<Vector3>();
-			public readonly List<Vector3> normals = new List<Vector3>();
-			public readonly List<Color> colours = new List<Color>();
-			public readonly List<Vector2> uvs = new List<Vector2>();
-			public readonly List<int> tris = new List<int>();
+			public readonly List<Vector3> verts = new();
+			public readonly List<Vector3> normals = new();
+			public readonly List<Color> colours = new();
+			public readonly List<Vector2> uvs = new();
+			public readonly List<int> tris = new();
 
 			/// The extra channels' lists as kept, and as this material uses them (null where the mesh has no such attribute)
-			public readonly List<Vector4>[] extraKept = { null, new List<Vector4>(), new List<Vector4>(), new List<Vector4>() };
+			public readonly List<Vector4>[] extraKept = { null, new(), new(), new() };
 			public readonly List<Vector4>[] extra = new List<Vector4>[ExtraUvChannels + 1];
 		}
 

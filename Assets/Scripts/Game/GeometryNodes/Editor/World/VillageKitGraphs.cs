@@ -73,7 +73,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				return null;
 			}
-			Bounds bounds = new Bounds(mesh.Positions[0], Vector3.zero);
+			Bounds bounds = new(mesh.Positions[0], Vector3.zero);
 			foreach (Vector3 point in mesh.Positions)
 			{
 				bounds.Encapsulate(point);
@@ -86,7 +86,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + VillageKit.Folder);
 			CityGraphs.EnsureFolder("Assets/GeometryNodes/" + VillageKit.Folder + "/Levels");
-			List<string> made = new List<string>();
+			List<string> made = new();
 			for (int i = 0; i < VillageKit.Names.Count; i++)
 			{
 				if (AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve(VillageKit.Path(i))))
@@ -170,17 +170,17 @@ namespace Heliopause.GeometryNodes.Editor
 				GeometryOutput.DefaultMaterial, AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"),
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Earth.mat"),
 			};
-			Dictionary<string, (float Warmth, float Wetness)> climates = new Dictionary<string, (float, float)>
+			Dictionary<string, (float Warmth, float Wetness)> climates = new()
 			{
 				{ "Dryfield", (0.8f, 0.2f) }, { "Saltmere", (0.6f, 0.7f) }, { "Thwaite", (0.9f, 0.9f) }, { "Carrowmoor", (0.4f, 0.5f) }, { "Appleforth", (0.5f, 0.5f) },
 				{ "Wintermarch", (0.15f, 0.4f) },
 			};
-			List<string> said = new List<string>();
+			List<string> said = new();
 			foreach (string province in new[] { "Dryfield", "Saltmere", "Thwaite", "Carrowmoor", "Appleforth", "Wintermarch" })
 			{
 				foreach ((float width, float depth, int seed) in new[] { (14f, 12f, 1), (18f, 16f, 2), (16f, 20f, 3) })
 				{
-					List<TownPiece> pieces = new List<TownPiece>();
+					List<TownPiece> pieces = new();
 					VillageComposer.Compose(province, width, depth, seed, climates[province].Warmth, climates[province].Wetness, pieces);
 					string line = FarmFormGraphs.Tile(dir, $"{province}-Earth-House-{width:0}x{depth:0}-s{seed}", width, depth, root => Place(root, pieces, meshes, slots));
 					said.Add($"{line}, {pieces.Count} pieces of {pieces.Select(p => p.Part).Distinct().Count()} parts");
@@ -202,7 +202,7 @@ namespace Heliopause.GeometryNodes.Editor
 				foreach (GeometryOutput.MeshPart part in meshes[piece.Part])
 				{
 					Mesh mesh = part.Mesh;
-					GameObject go = new GameObject(VillageKit.Names[piece.Part]);
+					GameObject go = new(VillageKit.Names[piece.Part]);
 					go.transform.SetParent(root, false);
 					go.transform.localPosition = piece.At;
 					go.transform.localRotation = Quaternion.Euler(0, piece.Turn, 0);

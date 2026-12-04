@@ -211,7 +211,7 @@ public class CatRescue : MonoBehaviour
 			Transform t = body.transform;
 			CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 			float sea = generator && generator.body && generator.body.shading && generator.body.shading.hasOcean ? generator.GetOceanRadius() : 0;
-			System.Random rng = new System.Random(spot.id.GetHashCode());
+			System.Random rng = new(spot.id.GetHashCode());
 			for (int attempt = 0; ; attempt++)
 			{
 				float lat = spot.lat + (attempt == 0 ? 0 : (float)(rng.NextDouble() * 2 - 1) * 25);
@@ -367,7 +367,7 @@ public class CatRescue : MonoBehaviour
 	/// astronaut in front of the nearest hidden cat, facing it, moving with the ground there; again, the next nearest
 	private void DebugVisitNearestCat()
 	{
-		if (!DebugTools.Enabled || !Input.GetKeyDown(KeyCode.C) || !(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+		if (!DebugTools.Enabled || !GameInput.Cruise.WasPressedThisFrame() || !GameInput.Shift.IsPressed())
 		{
 			return;
 		}
@@ -461,7 +461,7 @@ public class CatRescue : MonoBehaviour
 			GameUI.CancelInteractionDisplay();
 		}
 		_prompting = aimed.cat;
-		if (!aimed.cat || !Input.GetMouseButtonDown(0))
+		if (!aimed.cat || !GameInput.Click.WasPressedThisFrame())
 		{
 			return;
 		}

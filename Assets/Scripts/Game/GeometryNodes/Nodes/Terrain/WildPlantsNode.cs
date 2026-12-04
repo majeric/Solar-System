@@ -28,7 +28,7 @@ namespace Heliopause.GeometryNodes
 		{
 			Geometry points = ctx.GeometryRead("Points");
 			PointCloud cloud = points?.Points;
-			InstanceData placed = new InstanceData();
+			InstanceData placed = new();
 			IPlanetGround planet = PlanetSurface.Find?.Invoke(ctx.Evaluator.LocalToWorld.MultiplyPoint3x4(Vector3.zero));
 			if (cloud == null || cloud.Count == 0 || planet == null)
 			{
@@ -48,9 +48,9 @@ namespace Heliopause.GeometryNodes
 			float[] slope = cloud.Attrs.Get("slope")?.Floats();
 			float[] age = cloud.Attrs.Get("age")?.Floats();
 			Vector3[] up = cloud.Attrs.Get("up")?.Vectors();
-			Dictionary<int, IReadOnlyList<PlanetPlant>> byBand = new Dictionary<int, IReadOnlyList<PlanetPlant>>();
-			Dictionary<PlanetPlant, int> refs = new Dictionary<PlanetPlant, int>();
-			List<PlanetPlant> suits = new List<PlanetPlant>();
+			Dictionary<int, IReadOnlyList<PlanetPlant>> byBand = new();
+			Dictionary<PlanetPlant, int> refs = new();
+			List<PlanetPlant> suits = new();
 			for (int k = 0; k < cloud.Count; k++)
 			{
 				if (k % 256 == 0)

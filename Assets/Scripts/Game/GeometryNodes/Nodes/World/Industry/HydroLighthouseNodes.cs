@@ -26,7 +26,7 @@ namespace Heliopause.GeometryNodes
 		{
 			width = Mathf.Clamp(width, 20, 60);
 			depth = Mathf.Clamp(depth, 18, 40);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			float x0 = -width / 2, x1 = width / 2;
 			const float cw = 3.2f, bank = 0.8f, bankHeight = 1.6f, high = 1.3f, low = 0.62f;
 
@@ -44,10 +44,10 @@ namespace Heliopause.GeometryNodes
 			p.Solid(new Vector3(-0.5f, 0, -cw), new Vector3(0.5f, high, cw), IndustryPiece.Concrete);
 			// The apron is a wedge starting a hair inside the weir (so it shares no edge with it), down into the bed
 			float crestX = 0.49f, crestY = high + (high - (low - 0.05f)) / 1.4f * 0.01f;
-			Vector3 crestA = new Vector3(crestX, crestY, cw), crestB = new Vector3(crestX, crestY, -cw);
-			Vector3 footA = new Vector3(1.9f, low - 0.05f, cw), footB = new Vector3(1.9f, low - 0.05f, -cw);
+			Vector3 crestA = new(crestX, crestY, cw), crestB = new(crestX, crestY, -cw);
+			Vector3 footA = new(1.9f, low - 0.05f, cw), footB = new(1.9f, low - 0.05f, -cw);
 			p.Sheet(new[] { crestA, footA, footB, crestB }, new Vector3(0.45f, 1, 0), 0.5f, IndustryPiece.Concrete);
-			Vector3 lift = new Vector3(0.03f, 0.04f, 0);
+			Vector3 lift = new(0.03f, 0.04f, 0);
 			p.Sheet(new[] { crestA + lift, footA + lift, footB + lift, crestB + lift }, new Vector3(0.45f, 1, 0), 0.03f, IndustryPiece.Water);
 			p.Box(new Vector3(1.55f, low - 0.05f, -cw), new Vector3(2.1f, low + 0.18f, cw), IndustryPiece.White);
 
@@ -86,7 +86,7 @@ namespace Heliopause.GeometryNodes
 			float hx1 = hx0 + 7.5f, hz1 = -cw - bank - 0.2f, hz0 = hz1 - 5f;
 			p.Solid(new Vector3(hx0, 0, hz0), new Vector3(hx1, 3.8f, hz1), IndustryPiece.White);
 			p.PlantedRoof(new Vector3(hx0 - 0.2f, 3.8f, hz0 - 0.2f), new Vector3(hx1 + 0.2f, 3.8f, hz1 + 0.2f), 2, 400);
-			Vector3 corner = new Vector3(hx0 + 1.2f, 4.45f, hz1 - 1f);
+			Vector3 corner = new(hx0 + 1.2f, 4.45f, hz1 - 1f);
 			p.SolarArray(corner, new Vector3(hx1 - hx0 - 2.4f, 0, 0), new Vector3(0, 0.55f, -2.2f), 4, 2, new Vector3(0, 1.2f, 0.55f).normalized);
 			foreach (float x in new[] { corner.x + 0.2f, hx1 - 1.4f })
 			{
@@ -127,7 +127,7 @@ namespace Heliopause.GeometryNodes
 		public static Geometry Build(float height, int seed)
 		{
 			height = Mathf.Clamp(height, 14, 50);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			float rb = Mathf.Clamp(height * 0.12f, 2.4f, 5), rt = rb * 0.62f;
 			float Radius(float y) => Mathf.Lerp(rb, rt, y / height);
 

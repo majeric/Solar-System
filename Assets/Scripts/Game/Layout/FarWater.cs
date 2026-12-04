@@ -84,8 +84,8 @@ namespace Layout
 		private sealed class Lists
 		{
 			public float[] cells;
-			public readonly List<Vector3> directions = new List<Vector3>();
-			public readonly List<float> packed = new List<float>();
+			public readonly List<Vector3> directions = new();
+			public readonly List<float> packed = new();
 			public byte[] mask;
 			public int maskFace;
 			public byte[] tint;
@@ -126,11 +126,11 @@ namespace Layout
 		private Texture2D maskTexture;
 		private Texture2D tintTexture;
 		private Material painted;
-		private readonly List<(int id, Color colour)> waterColours = new List<(int, Color)>();
+		private readonly List<(int id, Color colour)> waterColours = new();
 
 		/// The other materials that draw each body's ground and are to paint its water too (Also): the fine ground's own copy,
 		/// which the border ring's pieces draw with. Kept by body, since a copy may be made before this is
-		private static readonly Dictionary<CelestialBody, List<Material>> Others = new Dictionary<CelestialBody, List<Material>>();
+		private static readonly Dictionary<CelestialBody, List<Material>> Others = new();
 		private bool othersChanged;
 
 		/// The number a border piece's vertices carry in the crops' channel (uv2.z) for the ground to paint a cell's water on
@@ -196,7 +196,7 @@ namespace Layout
 				Stop("No float textures here: the far ground's water is left unpainted");
 				return;
 			}
-			List<LineEdit> rivers = new List<LineEdit>();
+			List<LineEdit> rivers = new();
 			try
 			{
 				foreach (LineEdit line in WorldGroundEdits.FromBytes(System.IO.File.ReadAllBytes(editsPath)).Lines)
@@ -372,7 +372,7 @@ namespace Layout
 			Shader waterShader = Shader.Find("HumbleAbode/World Water");
 			if (waterShader)
 			{
-				Material made = new Material(waterShader);
+				Material made = new(waterShader);
 				foreach ((string water, string ground) in Colours)
 				{
 					if (made.HasProperty(water))
@@ -400,11 +400,11 @@ namespace Layout
 			cells.Surface = asked.surface;
 			int rows = (cells.Count + CellsWidth - 1) / CellsWidth;
 			int face = asked.maskFace;
-			Lists lists = new Lists
+			Lists lists = new()
 			{
 				cells = new float[CellsWidth * Mathf.Max(1, rows) * 4], mask = new byte[face * 6 * face], maskFace = face, tint = new byte[TintFace * 6 * TintFace * 4],
 			};
-			Tints tints = new Tints();
+			Tints tints = new();
 			Rivers(asked, cells, lists, tints);
 			Lakes(asked, cells, lists, tints);
 			tints.Write(lists.tint);
@@ -415,8 +415,8 @@ namespace Layout
 		private static void Rivers(Asked asked, WorldCells cells, Lists lists, Tints tints)
 		{
 			List<Run>[] runs = new List<Run>[cells.Count];
-			Dictionary<LineEdit, Vector2[]> carried = new Dictionary<LineEdit, Vector2[]>();
-			Dictionary<LineEdit, Vector3[]> directions = new Dictionary<LineEdit, Vector3[]>();
+			Dictionary<LineEdit, Vector2[]> carried = new();
+			Dictionary<LineEdit, Vector3[]> directions = new();
 			foreach (LineEdit line in asked.rivers)
 			{
 				int n = line.points.Length;
@@ -436,7 +436,7 @@ namespace Layout
 				directions[line] = turned;
 
 				// The cells each segment's water reaches, then each cell's runs of segments one after another
-				SortedDictionary<int, List<int>> segmentsOf = new SortedDictionary<int, List<int>>();
+				SortedDictionary<int, List<int>> segmentsOf = new();
 				for (int s = 0; s < n - 1; s++)
 				{
 					float reach = Mathf.Max(waterHalf[s], waterHalf[s + 1]) + LabelReach;
@@ -461,7 +461,7 @@ namespace Layout
 						{
 							end++;
 						}
-						Run run = new Run { line = line, waterHalf = waterHalf, first = segments[begin], last = segments[end] + 1 };
+						Run run = new() { line = line, waterHalf = waterHalf, first = segments[begin], last = segments[end] + 1 };
 						for (int i = run.first; i <= run.last; i++)
 						{
 							run.widest = Mathf.Max(run.widest, waterHalf[i]);
@@ -472,7 +472,7 @@ namespace Layout
 				}
 			}
 
-			List<int> kept = new List<int>();
+			List<int> kept = new();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				if (runs[c] == null)
@@ -537,7 +537,7 @@ namespace Layout
 		{
 			kept.Clear();
 			Vector3[] points = run.line.points;
-			Stack<(int, int)> spans = new Stack<(int, int)>();
+			Stack<(int, int)> spans = new();
 			spans.Push((run.first, run.last));
 			kept.Add(run.first);
 			kept.Add(run.last);
@@ -598,8 +598,8 @@ namespace Layout
 			int face = lists.maskFace;
 			byte[] hits = new byte[lists.mask.Length];
 			// Each cell's lake so far, and how many of that lake's wet triangles lie in it
-			Dictionary<int, (int lake, int wet)> best = new Dictionary<int, (int, int)>();
-			Dictionary<long, int> wetIn = new Dictionary<long, int>();
+			Dictionary<int, (int lake, int wet)> best = new();
+			Dictionary<long, int> wetIn = new();
 			Vector3[] corners = new Vector3[3];
 			float[] ground = new float[3];
 			for (int l = 0; l < lakes.Lakes.Length; l++)

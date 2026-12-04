@@ -17,7 +17,7 @@ namespace FairWeather.Generation
 			{
 				List<Networks.Route> streets = _net.routes.Where(r => r.kind == Networks.Kind.MainStreet && !r.name.EndsWith(" Avenue")).ToList();
 				List<Networks.Route> crosses = _net.routes.Where(r => r.kind == Networks.Kind.Street && r.name.Contains(" Cross ")).ToList();
-				HashSet<int> needles = new HashSet<int>();
+				HashSet<int> needles = new();
 				foreach (Networks.Route street in streets)
 				{
 					int side = street.points[0].y > 0 ? 1 : -1;
@@ -72,9 +72,9 @@ namespace FairWeather.Generation
 						}
 					}
 
-					Vector2 frontA = new Vector2(_ways.skywalkInner + _ways.skywalkWander + _ways.skywalkWidth / 2 + 2,
+					Vector2 frontA = new(_ways.skywalkInner + _ways.skywalkWander + _ways.skywalkWidth / 2 + 2,
 						_ways.skywalkOuter - _ways.skywalkWander - _ways.skywalkWidth / 2 - 2);
-					Vector2 backA = new Vector2(_ways.mainStreetA + _ways.cityStreetWidth / 2 + 3, Space.HalfWidth - 3);
+					Vector2 backA = new(_ways.mainStreetA + _ways.cityStreetWidth / 2 + 3, Space.HalfWidth - 3);
 					for (int k = 1; k < cuts.Count; k++)
 					{
 						float b0 = cuts[k - 1] + (k == 1 ? 3 : _ways.crossStreetWidth / 2 + 3);

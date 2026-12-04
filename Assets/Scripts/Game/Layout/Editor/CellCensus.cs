@@ -23,15 +23,15 @@ namespace Layout
 		private static string body;
 		private static int at;
 		private static bool every;
-		private static readonly System.Diagnostics.Stopwatch Timer = new System.Diagnostics.Stopwatch();
-		private static readonly SortedDictionary<string, Tally> ByUse = new SortedDictionary<string, Tally>();
-		private static readonly List<string> Empty = new List<string>();
-		private static readonly List<string> Lines = new List<string>();
+		private static readonly System.Diagnostics.Stopwatch Timer = new();
+		private static readonly SortedDictionary<string, Tally> ByUse = new();
+		private static readonly List<string> Empty = new();
+		private static readonly List<string> Lines = new();
 
 		private class Tally
 		{
 			public int cells, empty, plots, built, paths, parcels;
-			public readonly SortedDictionary<string, int> features = new SortedDictionary<string, int>();
+			public readonly SortedDictionary<string, int> features = new();
 		}
 
 		[MenuItem("Heliopause/World/Cell Census")]
@@ -125,7 +125,7 @@ namespace Layout
 			{
 				ByUse[use] = tally = new Tally();
 			}
-			Dictionary<string, int> kinds = new Dictionary<string, int>();
+			Dictionary<string, int> kinds = new();
 			foreach (CellFeature feature in plan.features)
 			{
 				string kind = feature.kind.ToString();
@@ -165,7 +165,7 @@ namespace Layout
 			int count = reader.Count;
 			reader.Dispose();
 			reader = null;
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			text.AppendLine($"{body}: {Empty.Count} cells empty or bare of {count} ({ended}, {Timer.Elapsed.TotalSeconds:0.0} s; nothing saved)");
 			foreach (KeyValuePair<string, Tally> use in ByUse)
 			{

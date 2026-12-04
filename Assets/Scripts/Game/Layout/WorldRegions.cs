@@ -35,7 +35,7 @@ namespace Layout
 		[Tooltip("The random seed for where the first seat goes")]
 		public int Seed;
 
-		public static RegionSettings Default => new RegionSettings
+		public static RegionSettings Default => new()
 		{
 			Count = 6, RidgeCost = 4, RiverCost = 300, SeaCost = 6, Balance = 0.5f, CoastalWaters = 2, SeatShare = 0.04f, IceFrom = 0.5f, Seed = 1,
 		};
@@ -114,7 +114,7 @@ namespace Layout
 			float share = totalLand / Mathf.Max(1, seats.Length);
 			float[] held = new float[seats.Length];
 
-			SortedSet<(float cost, int cell)> open = new SortedSet<(float, int)>();
+			SortedSet<(float cost, int cell)> open = new();
 			for (int r = 0; r < seats.Length; r++)
 			{
 				cost[seats[r]] = 0;
@@ -166,7 +166,7 @@ namespace Layout
 
 			// The sea: each cell within the coastal reach goes to whoever holds the nearest coast, the rest to nobody
 			int[] fromLand = new int[count];
-			Queue<int> queue = new Queue<int>();
+			Queue<int> queue = new();
 			for (int c = 0; c < count; c++)
 			{
 				fromLand[c] = IsLand(shore, c) ? 0 : int.MaxValue;
@@ -233,7 +233,7 @@ namespace Layout
 		{
 			int count = cells.Count;
 			int[] mass = new int[count];
-			List<float> massArea = new List<float>();
+			List<float> massArea = new();
 			float total = 0;
 			for (int c = 0; c < count; c++)
 			{
@@ -247,7 +247,7 @@ namespace Layout
 				}
 				int id = massArea.Count;
 				float area = 0;
-				Queue<int> queue = new Queue<int>();
+				Queue<int> queue = new();
 				queue.Enqueue(c);
 				mass[c] = id;
 				while (queue.Count > 0)
@@ -268,7 +268,7 @@ namespace Layout
 				total += area;
 			}
 
-			List<int> candidates = new List<int>();
+			List<int> candidates = new();
 			for (int c = 0; c < count; c++)
 			{
 				if (mass[c] >= 0 && !icy[c] && massArea[mass[c]] >= total * settings.SeatShare)
@@ -284,7 +284,7 @@ namespace Layout
 			int wanted = Mathf.Min(settings.Count, candidates.Count);
 			int[] seats = new int[wanted];
 			float[] nearest = new float[candidates.Count];
-			System.Random random = new System.Random(settings.Seed);
+			System.Random random = new(settings.Seed);
 			seats[0] = candidates[random.Next(candidates.Count)];
 			for (int i = 0; i < candidates.Count; i++)
 			{
@@ -311,8 +311,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -332,8 +332,8 @@ namespace Layout
 
 		public static WorldRegions FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world regions file");

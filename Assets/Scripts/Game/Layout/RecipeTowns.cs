@@ -123,7 +123,7 @@ namespace Layout
 		private static void Downtown(CellPlan plan, DowntownRecipe recipe, int province, float warmth, float wetness)
 		{
 			ClaimRules rules = FarmPlanner.RulesFor(plan.surface);
-			List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			List<(Vector2 at, float radius)> taken = new();
 			Vector2 low = plan.corners[0], high = plan.corners[0];
 			foreach (Vector2 corner in plan.corners)
 			{
@@ -139,7 +139,7 @@ namespace Layout
 				{
 					for (float y = low.y; y <= high.y; y += recipe.step)
 					{
-						Vector2 at = new Vector2(x, y);
+						Vector2 at = new(x, y);
 						if (!TownPlanner.Room(plan, rules, at, radius) || taken.Exists(t => (t.at - at).magnitude < t.radius + radius + recipe.apart))
 						{
 							continue;

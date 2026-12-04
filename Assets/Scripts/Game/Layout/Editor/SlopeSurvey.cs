@@ -40,7 +40,7 @@ namespace Layout
 			}
 
 			// The points: each cell's seed, its corners and the points halfway out to them
-			List<Vector3> points = new List<Vector3>();
+			List<Vector3> points = new();
 			int[] first = new int[cells.Count + 1];
 			for (int c = 0; c < cells.Count; c++)
 			{
@@ -75,7 +75,7 @@ namespace Layout
 				}
 			}
 
-			Result result = new Result { Low = float.PositiveInfinity, High = float.NegativeInfinity };
+			Result result = new() { Low = float.PositiveInfinity, High = float.NegativeInfinity };
 			foreach (float h in heights)
 			{
 				result.Low = Mathf.Min(result.Low, (h - 1) * radius);

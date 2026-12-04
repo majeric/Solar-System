@@ -32,7 +32,7 @@ namespace Layout
 		private int[] index;
 
 		/// Each lattice point inside the cell, in the cell's frame
-		public readonly List<Vector2> Points = new List<Vector2>();
+		public readonly List<Vector2> Points = new();
 
 		/// Each point's height above the planet's centre (m), once read
 		public float[] Metres;
@@ -45,7 +45,7 @@ namespace Layout
 				low = Vector2.Min(low, corner);
 				high = Vector2.Max(high, corner);
 			}
-			WoodGround ground = new WoodGround { origin = low };
+			WoodGround ground = new() { origin = low };
 			ground.width = Mathf.CeilToInt((high.x - low.x) / Step) + 1;
 			ground.height = Mathf.CeilToInt((high.y - low.y) / Step) + 1;
 			ground.index = new int[ground.width * ground.height];
@@ -184,7 +184,7 @@ namespace Layout
 		public static List<WoodPlant> Plan(CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, float seaRadius, int wooded, int neighbours, float half = 1,
 			List<List<Vector2>> paths = null)
 		{
-			List<WoodPlant> plants = new List<WoodPlant>();
+			List<WoodPlant> plants = new();
 			if (ground.Points.Count == 0)
 			{
 				return plants;
@@ -213,7 +213,7 @@ namespace Layout
 			}
 
 			// The stands: laid along the contour on the best of a few spots
-			List<Stand> stands = new List<Stand>();
+			List<Stand> stands = new();
 			float standArea = share * Area(plan.corners) / recipe.stands * 4 / Mathf.PI;
 			for (int s = 0; s < recipe.stands; s++)
 			{
@@ -233,8 +233,8 @@ namespace Layout
 			}
 
 			// Kerr's seeding over the lattice points in a stand, clear of its ride and any glade
-			List<Vector2> lattice = new List<Vector2>();
-			List<float> depths = new List<float>();
+			List<Vector2> lattice = new();
+			List<float> depths = new();
 			foreach (Vector2 p in ground.Points)
 			{
 				float depth = Depth(stands, p, recipe, plan.cell, out bool onRide);
@@ -303,9 +303,9 @@ namespace Layout
 		/// in pieces where it can't be walked
 		private static void WoodlandPath(List<List<Vector2>> paths, Stand stand, int index, Func<Vector2, bool> walkable)
 		{
-			Vector2 across = new Vector2(-stand.along.y, stand.along.x);
+			Vector2 across = new(-stand.along.y, stand.along.x);
 			float reach = stand.length / 2 + PathPast;
-			List<Vector2> piece = new List<Vector2>();
+			List<Vector2> piece = new();
 			for (float u = -reach; u <= reach + 0.01f; u += PathStep)
 			{
 				Vector2 p = stand.centre + stand.along * u + across * (3 * Mathf.Sin(u * 0.04f + index));
@@ -337,7 +337,7 @@ namespace Layout
 			return Mathf.Abs(sum) / 2;
 		}
 
-		private static Vector2 Angle(float degrees) => new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
+		private static Vector2 Angle(float degrees) => new(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
 
 		private static Vector2 Rotate(Vector2 v, float degrees)
 		{
@@ -421,7 +421,7 @@ namespace Layout
 			{
 				Vector2 centre = ground.Points[(int)(Hash(plan.cell, 20 + number, t) * ground.Points.Count) % ground.Points.Count];
 				Vector2 along = Rotate(contour, (Hash(plan.cell, 40 + number, t) - 0.5f) * 30);
-				Vector2 across = new Vector2(-along.y, along.x);
+				Vector2 across = new(-along.y, along.x);
 				float score = 0;
 				for (int u = -3; u <= 3; u++)
 				{
@@ -511,7 +511,7 @@ namespace Layout
 		private static void Thin(List<WoodPlant> plants, CellPlan plan, ClaimRules rules, List<Vector2> lattice, List<float> depths, int[] rounds, List<Stand> stands, WoodRecipe recipe)
 		{
 			int cell = plan.cell;
-			List<int> order = new List<int>();
+			List<int> order = new();
 			for (int i = 0; i < lattice.Count; i++)
 			{
 				if (rounds[i] >= 0)
@@ -520,7 +520,7 @@ namespace Layout
 				}
 			}
 			order.Sort((a, b) => rounds[a] != rounds[b] ? rounds[a].CompareTo(rounds[b]) : a.CompareTo(b));
-			List<Vector2> kept = new List<Vector2>();
+			List<Vector2> kept = new();
 			float gap = recipe.spacing * recipe.spacing;
 			foreach (int i in order)
 			{
@@ -577,7 +577,7 @@ namespace Layout
 			for (int s = 0; s < stands.Count; s++)
 			{
 				Stand stand = stands[s];
-				Vector2 across = new Vector2(-stand.along.y, stand.along.x);
+				Vector2 across = new(-stand.along.y, stand.along.x);
 				int count = Mathf.CeilToInt(Mathf.PI * (stand.length + stand.depth) / 2 / recipe.edgeSpacing);
 				for (int k = 0; k < count; k++)
 				{
@@ -652,8 +652,8 @@ namespace Layout
 					}
 					break;
 				case WoodHero.Avenue:
-					WoodSpecies[] tall = { new WoodSpecies(1, 13, 16, "WildTree_ItalianCypress_1", "WildTree_ItalianCypress_2") };
-					Vector2 across = new Vector2(-contour.y, contour.x);
+					WoodSpecies[] tall = { new(1, 13, 16, "WildTree_ItalianCypress_1", "WildTree_ItalianCypress_2") };
+					Vector2 across = new(-contour.y, contour.x);
 					for (int k = -5; k <= 5; k++)
 					{
 						foreach (int side in new[] { -1, 1 })

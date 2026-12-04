@@ -27,7 +27,7 @@ public static class WorkshopCatalog
 
 	public static List<PlanetWorkshop.SystemEntry> Scan()
 	{
-		List<PlanetWorkshop.SystemEntry> systems = new List<PlanetWorkshop.SystemEntry>();
+		List<PlanetWorkshop.SystemEntry> systems = new();
 		string bodyGuid = ScriptGuid<CelestialBody>();
 		string placeholderGuid = ScriptGuid<BodyPlaceholder>();
 		string ringsGuid = ScriptGuid<PlanetRings>();
@@ -41,15 +41,15 @@ public static class WorkshopCatalog
 				continue;
 			}
 
-			PlanetWorkshop.SystemEntry system = new PlanetWorkshop.SystemEntry { name = name, scenePath = path };
+			PlanetWorkshop.SystemEntry system = new() { name = name, scenePath = path };
 			Dictionary<string, Doc> docs = Parse(File.ReadAllText(path));
 			system.detail = SpawnerDetail(docs);
 
 			// Transform relationships: game object -> transform, transform -> parent transform / game object
-			Dictionary<string, string> transformOf = new Dictionary<string, string>();
-			Dictionary<string, string> parentOf = new Dictionary<string, string>();
-			Dictionary<string, string> objectOf = new Dictionary<string, string>();
-			Dictionary<string, Vector3> positionOf = new Dictionary<string, Vector3>();
+			Dictionary<string, string> transformOf = new();
+			Dictionary<string, string> parentOf = new();
+			Dictionary<string, string> objectOf = new();
+			Dictionary<string, Vector3> positionOf = new();
 			foreach (KeyValuePair<string, Doc> pair in docs)
 			{
 				if (pair.Value.type == "4")
@@ -62,9 +62,9 @@ public static class WorkshopCatalog
 				}
 			}
 
-			Dictionary<string, (string text, Vector3 position)> bodies = new Dictionary<string, (string text, Vector3 position)>();
-			Dictionary<string, string> rings = new Dictionary<string, string>();
-			List<string> placeholders = new List<string>();
+			Dictionary<string, (string text, Vector3 position)> bodies = new();
+			Dictionary<string, string> rings = new();
+			List<string> placeholders = new();
 			foreach (Doc doc in docs.Values)
 			{
 				if (doc.type != "114")
@@ -97,7 +97,7 @@ public static class WorkshopCatalog
 				}
 			}
 
-			List<(PlanetWorkshop.BodyEntry entry, Vector3 position)> found = new List<(PlanetWorkshop.BodyEntry entry, Vector3 position)>();
+			List<(PlanetWorkshop.BodyEntry entry, Vector3 position)> found = new();
 			foreach (string placeholder in placeholders)
 			{
 				CelestialBodySettings settings = LoadRef<CelestialBodySettings>(placeholder, "bodySettings");
@@ -113,7 +113,7 @@ public static class WorkshopCatalog
 					continue;
 				}
 
-				PlanetWorkshop.BodyEntry entry = new PlanetWorkshop.BodyEntry
+				PlanetWorkshop.BodyEntry entry = new()
 				{
 					name = Field(bodyInfo.text, "bodyName"),
 					settings = settings,
@@ -169,7 +169,7 @@ public static class WorkshopCatalog
 			return;
 		}
 
-		PlanetWorkshop.SystemEntry workshop = new PlanetWorkshop.SystemEntry { name = WorkshopSystemName, scenePath = "" };
+		PlanetWorkshop.SystemEntry workshop = new() { name = WorkshopSystemName, scenePath = "" };
 		foreach (string guid in AssetDatabase.FindAssets("t:CelestialBodySettings", new[] { WorkshopFolder }))
 		{
 			CelestialBodySettings settings = AssetDatabase.LoadAssetAtPath<CelestialBodySettings>(AssetDatabase.GUIDToAssetPath(guid));
@@ -213,7 +213,7 @@ public static class WorkshopCatalog
 	/// Names of the other bodies (in any system) that share this body's settings, shape, or shading assets
 	public static List<string> SharedWith(List<PlanetWorkshop.SystemEntry> systems, PlanetWorkshop.BodyEntry entry)
 	{
-		List<string> result = new List<string>();
+		List<string> result = new();
 		foreach (PlanetWorkshop.SystemEntry system in systems)
 		{
 			foreach (PlanetWorkshop.BodyEntry other in system.bodies)
@@ -233,7 +233,7 @@ public static class WorkshopCatalog
 		return result;
 	}
 
-	private static readonly Dictionary<string, (System.DateTime written, SolarSystemSpawner.Detail detail)> details = new Dictionary<string, (System.DateTime, SolarSystemSpawner.Detail)>();
+	private static readonly Dictionary<string, (System.DateTime written, SolarSystemSpawner.Detail detail)> details = new();
 
 	[InitializeOnLoadMethod]
 	private static void OfferDetail()
@@ -262,7 +262,7 @@ public static class WorkshopCatalog
 	/// leaves out takes the spawner's own default, as it does when the scene loads
 	private static SolarSystemSpawner.Detail SpawnerDetail(Dictionary<string, Doc> docs)
 	{
-		SolarSystemSpawner.Detail detail = new SolarSystemSpawner.Detail();
+		SolarSystemSpawner.Detail detail = new();
 		string spawnerGuid = ScriptGuid<SolarSystemSpawner>();
 		foreach (Doc doc in docs.Values)
 		{
@@ -283,7 +283,7 @@ public static class WorkshopCatalog
 			Match list = Regex.Match(text, @"^\s*colliderIsNearMesh:[ \t]*(\[\])?[ \t]*\r?\n((?:[ \t]*- [^\r\n]*\r?\n?)*)", RegexOptions.Multiline);
 			if (list.Success)
 			{
-				List<string> names = new List<string>();
+				List<string> names = new();
 				foreach (Match item in Regex.Matches(list.Groups[2].Value, @"^[ \t]*- ([^\r\n]*)", RegexOptions.Multiline))
 				{
 					names.Add(item.Groups[1].Value.Trim());
@@ -302,7 +302,7 @@ public static class WorkshopCatalog
 
 	private static Dictionary<string, Doc> Parse(string text)
 	{
-		Dictionary<string, Doc> docs = new Dictionary<string, Doc>();
+		Dictionary<string, Doc> docs = new();
 		MatchCollection matches = Regex.Matches(text, @"^--- !u!(\d+) &(-?\d+)[^\n]*\n", RegexOptions.Multiline);
 		for (int i = 0; i < matches.Count; i++)
 		{

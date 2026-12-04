@@ -140,7 +140,7 @@ public class EarthShading : CelestialBodyShading
 
 	private void SetRandomColours()
 	{
-		PRNG random = new PRNG(seed);
+		PRNG random = new(seed);
 		//randomizedCols.shoreCol = ColourHelper.Random (random, 0.3f, 0.7f, 0.4f, 0.8f);
 		randomizedCols.flatColLowA = ColourHelper.Random(random, 0.45f, 0.6f, 0.7f, 0.8f);
 		randomizedCols.flatColHighA = ColourHelper.TweakHSV(randomizedCols.flatColLowA, random.SignedValue() * 0.2f, random.SignedValue() * 0.15f, random.Range(-0.25f, -0.2f));
@@ -160,7 +160,7 @@ public class EarthShading : CelestialBodyShading
 
 	protected override void SetShadingDataComputeProperties()
 	{
-		PRNG random = new PRNG(seed);
+		PRNG random = new(seed);
 		detailNoise.SetComputeValues(shadingDataCompute, random, "_detail");
 		detailWarpNoise.SetComputeValues(shadingDataCompute, random, "_detailWarp");
 		largeNoise.SetComputeValues(shadingDataCompute, random, "_large");

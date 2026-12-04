@@ -106,7 +106,7 @@ public static class CatCoat
 					continue;
 				}
 
-				Material dappled = new Material(_shader) { name = "Cat Coat (" + coat.name + ")" };
+				Material dappled = new(_shader) { name = "Cat Coat (" + coat.name + ")" };
 				dappled.SetColor(ColourAId, coat.a);
 				dappled.SetColor(ColourBId, coat.b);
 				dappled.SetColor(ColourCId, coat.c);

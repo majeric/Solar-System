@@ -28,7 +28,8 @@ public struct CrewPose : IBroadcast
 /// suit's humanoid avatar), painted in their lobby colour. Poses are relative to the ship, so this
 /// holds before the ship or the solar system are shared. Lives on the Lobby's object while a game is running.
 public class CrewSync : MonoBehaviour
-{
+{
+
 	// Animator parameters: hashed with Animator.StringToHash (a Shader.PropertyToID id, which the code cleanup
 	// (6c9c16b) put here, is another number: the animators silently ignored it)
 	private static readonly int GroundedId = Animator.StringToHash("Grounded");
@@ -184,7 +185,7 @@ public class CrewSync : MonoBehaviour
 		{
 			return;
 		}
-		List<int> gone = new List<int>();
+		List<int> gone = new();
 		foreach (KeyValuePair<int, Crewmate> kv in _crew)
 		{
 			Crewmate mate = kv.Value;

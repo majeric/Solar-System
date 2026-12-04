@@ -19,7 +19,7 @@ public static class TileViews
 	public static string Shots(int index, string folder, string label)
 	{
 		string[] spot = Line(index);
-		Vector3 Read(int first) => new Vector3(float.Parse(spot[first]), float.Parse(spot[first + 1]), float.Parse(spot[first + 2]));
+		Vector3 Read(int first) => new(float.Parse(spot[first]), float.Parse(spot[first + 1]), float.Parse(spot[first + 2]));
 		float size = float.Parse(spot[8]);
 		Vector3 at = Read(2), forward = Read(5), up = at.normalized;
 		CelestialBody body = System.Array.Find(GameWorld.CurrentOrScene.Bodies, b => b.bodyName == "Humble Abode");
@@ -32,7 +32,7 @@ public static class TileViews
 			return Physics.Raycast(from, down, out RaycastHit hit, 1500, ~0, QueryTriggerInteraction.Ignore) ? 900 + body.radius - hit.distance : body.radius;
 		}
 		float middle = Ground(at);
-		List<string> paths = new List<string>();
+		List<string> paths = new();
 		void Shot(Vector3 offset, float height, string view, float fov = 60)
 		{
 			Vector3 local = at + offset;
@@ -54,9 +54,9 @@ public static class TileViews
 	/// Writes the spots from the cell plans: the first few tiles of each kind, named as the shots are
 	public static string WriteSpots(int each = 1)
 	{
-		List<string> lines = new List<string>();
+		List<string> lines = new();
 		int[] seen = new int[TileKit.All.Length];
-		using Layout.CellPack.Reader reader = new Layout.CellPack.Reader(Layout.CellPackBaker.PathFor("Humble Abode"));
+		using Layout.CellPack.Reader reader = new(Layout.CellPackBaker.PathFor("Humble Abode"));
 		for (int c = 0; c < reader.Count; c++)
 		{
 			foreach (Layout.CellTile tile in reader.Read(c).tiles)
@@ -109,8 +109,8 @@ public static class TileViews
 		}
 		PlayerController player = Object.FindFirstObjectByType<PlayerController>();
 		Rigidbody rigidbody = player.Rigidbody;
-		System.Text.StringBuilder log = new System.Text.StringBuilder();
-		HashSet<string> stoodOn = new HashSet<string>();
+		System.Text.StringBuilder log = new();
+		HashSet<string> stoodOn = new();
 		float start = Time.time, lastMoved = Time.time, lastNote = 0, highest = float.MinValue, lowest = float.MaxValue, walked = 0;
 		Vector3 lastPlace = PlanetPose.ToLocal(body, rigidbody.position);
 		int stuck = 0;
@@ -178,7 +178,7 @@ public static class TileViews
 
 	private static CelestialBody Planet() => System.Array.Find(GameWorld.CurrentOrScene.Bodies, b => b.bodyName == "Humble Abode");
 
-	private static Vector3 Number(string[] spot, int first) => new Vector3(float.Parse(spot[first]), float.Parse(spot[first + 1]), float.Parse(spot[first + 2]));
+	private static Vector3 Number(string[] spot, int first) => new(float.Parse(spot[first]), float.Parse(spot[first + 1]), float.Parse(spot[first + 2]));
 
 	/// The astronaut standing on the ground over a point in the planet's frame, facing along forward
 	private static bool Put(CelestialBody body, Vector3 local, Vector3 up, Vector3 forward)

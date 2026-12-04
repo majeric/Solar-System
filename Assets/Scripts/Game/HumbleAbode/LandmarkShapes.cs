@@ -146,7 +146,7 @@ namespace HumbleAbode
 			{
 				float a = turn + 2 * Mathf.PI * k / n;
 				float r = size * (0.55f + 0.15f * (float)rng.NextDouble());
-				Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+				Vector3 d = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 				ring[k] = at + d * r + Vector3.up * size * 0.25f;
 				upper[k] = at + Quaternion.AngleAxis(180f / n, Vector3.up) * d * (r * 0.6f) + Vector3.up * size * 0.6f;
 			}
@@ -192,7 +192,7 @@ namespace HumbleAbode
 			for (int k = 0; k < from.Vertices.Count; k++)
 			{
 				Vector3 d = from.Vertices[k] - origin;
-				Vector3 p = new Vector3(-handed * Vector3.Dot(d, rx), Vector3.Dot(d, rz), Vector3.Dot(d, ry));
+				Vector3 p = new(-handed * Vector3.Dot(d, rx), Vector3.Dot(d, rz), Vector3.Dot(d, ry));
 				into.Vertices.Add(offset + turn * p);
 				into.Colours.Add(from.Colours[k]);
 				Vector2 uv = from.Uvs[k];

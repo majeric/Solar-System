@@ -59,7 +59,7 @@ namespace GeometryNodes
 		public static GraphBuilder.NodeRef Simplified(GraphBuilder b, GraphBuilder.NodeRef shape, string port, float cell, Bounds fit)
 		{
 			Vector3 size = fit.size;
-			Vector3 step = new Vector3(Step(size.x, cell), Step(size.y, cell), Step(size.z, cell));
+			Vector3 step = new(Step(size.x, cell), Step(size.y, cell), Step(size.z, cell));
 			var from = b.Node("Utility/Vector Math").Setting("Operation", "Add").From(b.Node("Input/Position"), "Position", "A").Set("B", step * 0.5f - fit.min);
 			var snapped = b.Node("Utility/Vector Math").Setting("Operation", "Snap").From(from, "Vector", "A").Set("B", step);
 			var back = b.Node("Utility/Vector Math").Setting("Operation", "Add").From(snapped, "Vector", "A").Set("B", fit.min);

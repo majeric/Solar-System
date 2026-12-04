@@ -48,7 +48,7 @@ namespace Heliopause.GeometryNodes
 			float width = Mathf.Max(7, ctx.Float("Width"));
 			float depth = Mathf.Max(6.5f, ctx.Float("Depth"));
 			int storeys = Mathf.Clamp(ctx.Int("Storeys"), 1, 2);
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			Build(w, width, depth, storeys, ctx.Int("Seed"));
 			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Eave", EaveFor(storeys));
@@ -123,7 +123,7 @@ namespace Heliopause.GeometryNodes
 			VaultSolar.Panels(w, new Vector3(0, eave, zc), Vector3.forward, Vector3.right, half, rise, 2, -width / 2 + 0.5f, width / 2 - 0.5f, Mathf.Max(1, Mathf.RoundToInt(width / 3.2f)));
 
 			// A steel flue up from the vault's crown, on the porch's far side
-			Vector3 flue = new Vector3(-side * Mathf.Min(hx * 0.45f, 3.5f), eave + rise, zc);
+			Vector3 flue = new(-side * Mathf.Min(hx * 0.45f, 3.5f), eave + rise, zc);
 			FormKit.Cylinder(w, flue, 0.14f, 0.7f, 8, Steel);
 			FormKit.Cylinder(w, flue + Vector3.up * 0.7f, 0.22f, 0.12f, 8, Steel);
 		}

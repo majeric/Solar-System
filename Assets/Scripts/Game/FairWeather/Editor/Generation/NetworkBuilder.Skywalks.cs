@@ -30,7 +30,7 @@ namespace FairWeather.Generation
 					float inner = side * _set.skywalkInner;
 					float outer = side * _set.skywalkOuter;
 					float phase = (float)_rng.NextDouble() * 10;
-					List<Vector2> corners = new List<Vector2>();
+					List<Vector2> corners = new();
 					for (float s = a0; s <= a1; s += 20)
 					{
 						corners.Add(new Vector2(s, inner + side * _set.skywalkWander * Mathf.Sin(s / 45 + phase)));
@@ -65,7 +65,7 @@ namespace FairWeather.Generation
 					{
 						Vector3 p0 = loop.points[k - 1];
 						Vector3 p1 = loop.points[k];
-						Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 step = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 						travelled += step.magnitude;
 						if (travelled < next)
 						{
@@ -73,7 +73,7 @@ namespace FairWeather.Generation
 						}
 						next += Range(new Vector2(110, 160));
 						Vector2 dir = step.normalized;
-						Vector2 outward = new Vector2(-dir.y, dir.x);
+						Vector2 outward = new(-dir.y, dir.x);
 						Vector2 foot = new Vector2(p1.x, p1.y) + outward * 3 + dir * height * 1.6f;
 						if (Wet(foot.x, foot.y))
 						{

@@ -74,7 +74,7 @@ namespace Heliopause.GeometryNodes.Editor
 			_foundation = Save("Ruin Foundation", RuinFoundation);
 			_tower = Save("Tower Stump", TowerStump);
 			_colonnade = Save("Colonnade", Colonnade);
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Weather Mast"] = Save("Weather Mast", WeatherMast),
 				["Seed Station"] = Save("Seed Station", SeedStation),
@@ -113,8 +113,8 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef mast = b.Node("Geometry/Box Collider").From(Join(b, plinth, lattice), "Geometry", "Geometry").Set("Name", "Weather Mast");
 
 			// Guys from two heights to three anchors, half sunk
-			List<(Vector3, Vector3)> guys = new List<(Vector3, Vector3)>();
-			List<GraphBuilder.NodeRef> anchors = new List<GraphBuilder.NodeRef>();
+			List<(Vector3, Vector3)> guys = new();
+			List<GraphBuilder.NodeRef> anchors = new();
 			for (int i = 0; i < 3; i++)
 			{
 				float a = (150 + 120 * i) * Mathf.Deg2Rad;
@@ -131,8 +131,8 @@ namespace Heliopause.GeometryNodes.Editor
 			// The tip: a pole, a crossarm, the anemometer's cups (turned by the seed) and the vane (pointing where the wind is)
 			GraphBuilder.NodeRef pole = Prim(b, Cone(b, 6, 0.06f, 0.07f, 2), new Vector3(0, top + 1, 0), LatticeMastNode.Lattice);
 			GraphBuilder.NodeRef arm = Box(b, new Vector3(1.8f, 0.05f, 0.05f), new Vector3(0, top + 1.3f, 0), LatticeMastNode.Lattice);
-			List<GraphBuilder.NodeRef> cups = new List<GraphBuilder.NodeRef> { Prim(b, Cyl(b, 5, 0.025f, 0.35f), new Vector3(0, 0.175f, 0), Slate) };
-			List<(Vector3, Vector3)> arms = new List<(Vector3, Vector3)>();
+			List<GraphBuilder.NodeRef> cups = new() { Prim(b, Cyl(b, 5, 0.025f, 0.35f), new Vector3(0, 0.175f, 0), Slate) };
+			List<(Vector3, Vector3)> arms = new();
 			for (int k = 0; k < 3; k++)
 			{
 				Vector3 d = Quaternion.Euler(0, 120 * k, 0) * Vector3.right;
@@ -151,7 +151,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef vane = b.Node("Geometry/Transform").Set("Translation", new Vector3(-0.9f, top + 1.55f, 0))
 				.From(Vec(b, 0f, Rnd(b, 2, 0, 360), 0f), "Vector", "Rotation").From(vaneParts, "Geometry", "Geometry").Label("Wind vane");
 
-			Vector3 beaconAt = new Vector3(0, top + 2.12f, 0);
+			Vector3 beaconAt = new(0, top + 2.12f, 0);
 			GraphBuilder.NodeRef beacon = b.Node("Geometry/Point Light").Set("Position", beaconAt + Vector3.up * 0.15f).Set("Color", BeaconLight).Set("Range", 9f).Set("Intensity", 1.6f)
 				.From(Box(b, new Vector3(0.24f, 0.2f, 0.24f), beaconAt, BeaconGlass), "Geometry", "Geometry").Label("Aviation beacon");
 			GraphBuilder.NodeRef tip = Join(b, pole, arm, anemometer, vane, beacon).Label("Tip");
@@ -164,7 +164,7 @@ namespace Heliopause.GeometryNodes.Editor
 				.Label("Panel to the south");
 
 			// On the ground: a louvred screen on legs, and a rain gauge
-			List<GraphBuilder.NodeRef> screen = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> screen = new();
 			foreach (float x in new[] { -0.3f, 0.3f })
 			{
 				foreach (float z in new[] { -0.25f, 0.25f })
@@ -185,7 +185,7 @@ namespace Heliopause.GeometryNodes.Editor
 				TopColoured(b, Cyl(b, 8, 0.11f, 0.35f), new Vector3(6.5f, 1.075f, 1.2f), White, Dark)).Label("Rain gauge");
 
 			// Footings down to the ground under the plinth, each anchor, the screen and the gauge
-			List<GraphBuilder.NodeRef> footings = new List<GraphBuilder.NodeRef> { Footing(b, Vector3.zero, 2.4f), Footing(b, new Vector3(4.5f, 0, 3.5f), 0.8f), Footing(b, new Vector3(6.5f, 0, 1.2f), 0.3f) };
+			List<GraphBuilder.NodeRef> footings = new() { Footing(b, Vector3.zero, 2.4f), Footing(b, new Vector3(4.5f, 0, 3.5f), 0.8f), Footing(b, new Vector3(6.5f, 0, 1.2f), 0.3f) };
 			for (int i = 0; i < 3; i++)
 			{
 				float a = (150 + 120 * i) * Mathf.Deg2Rad;
@@ -225,7 +225,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef ring = Prim(b, Cyl(b, 28, r + 0.5f, 0.8f), new Vector3(0, drum + 0.4f, 0), White).Label("Band");
 
 			// The dome: a quarter ellipse turned in twenty facets, its rise 0.62-0.8 of its radius
-			List<Vector3> profile = new List<Vector3>();
+			List<Vector3> profile = new();
 			for (int k = 0; k <= 6; k++)
 			{
 				float t = k / 6f * Mathf.PI / 2;
@@ -233,7 +233,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			// Closed under the band's top, so the shell is a solid
-			List<Vector3> closed = new List<Vector3>(profile) { new Vector3(0, -0.01f, 0) };
+			List<Vector3> closed = new(profile) { new Vector3(0, -0.01f, 0) };
 
 			GraphBuilder.NodeRef rise = Rnd(b, 1, r * 0.62f, r * 0.8f);
 			GraphBuilder.NodeRef domeScale = Vec(b, 1f, rise, 1f);
@@ -265,7 +265,7 @@ namespace Heliopause.GeometryNodes.Editor
 					.From(M(b, "Add", "Height", 0.6f), "Value", "Depth"), "Mesh", "Geometry"), "Geometry", "Geometry").Label("Drum");
 			GraphBuilder.NodeRef bandAt = Vec(b, 0f, M(b, "Multiply", "Height", 0.5f), 0f);
 			GraphBuilder.NodeRef band = Prim(b, Cyl(b, 14, r + 0.05f, 0.4f), bandAt, WarmWhite).Label("Band");
-			List<Vector3> profile = new List<Vector3>();
+			List<Vector3> profile = new();
 			for (int k = 0; k <= 3; k++)
 			{
 				float t = k / 3f * Mathf.PI / 2;
@@ -287,7 +287,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void SeedRacks(GraphBuilder b)
 		{
 			b.Parameter("Seed", ValueKind.Int, 0);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> parts = new()
 			{
 				Box(b, new Vector3(6.4f, 0.8f, 4.4f), new Vector3(0, -0.3f, 0), Concrete).Label("Pad"),
 				TopBlock(b, new Vector3(6.6f, 0.3f, 4.6f), new Vector3(0, 3.0f, 0), White, Garden, Plants).Label("Planted canopy"),
@@ -344,10 +344,10 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			b.Parameter("Seed", ValueKind.Int, 0);
 			Placement(b);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			for (int k = -1; k <= 1; k++)
 			{
-				Vector3 at = new Vector3(k * 18, 0, 0);
+				Vector3 at = new(k * 18, 0, 0);
 				GraphBuilder.NodeRef tilt = Vec(b, M(b, "Multiply", Rnd(b, 1 + k * 3 + 3, 32, 40), -1f), Rnd(b, 2 + k * 3 + 3, -6, 6), 0f);
 				GraphBuilder.NodeRef head = b.Node("Geometry/Transform").Set("Translation", at + new Vector3(0, 0.2f + FlowerMast + 0.95f, 0)).From(tilt, "Vector", "Rotation")
 					.From(b.Node("Group/Node Group").Set("Graph", _head), "Geometry", "Geometry").Label("Head, open to the south");
@@ -400,9 +400,9 @@ namespace Heliopause.GeometryNodes.Editor
 		/// taken back, so that it turns about its root
 		private static GraphBuilder.NodeRef FlowerPetal(GraphBuilder b, float hinge)
 		{
-			List<Vector4> back = new List<Vector4>();
-			List<Vector4> face = new List<Vector4>();
-			List<Vector3> spine = new List<Vector3>();
+			List<Vector4> back = new();
+			List<Vector4> face = new();
+			List<Vector3> spine = new();
 			foreach (float t in new[] { 0, 0.15f, 0.3f, 0.5f, 0.7f, 0.8f, 0.9f, 1 })
 			{
 				float r = Mathf.Lerp(FlowerInner, FlowerRadius, t);
@@ -429,7 +429,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef truss = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, FlowerCup(ringR) - 0.016f, 0))
 				.From(Sweep(b, b.Node("Curve/Curve Circle").Set("Resolution", 48).Set("Radius", ringR), 0.03f, 4, White), "Geometry", "Geometry").Label("Ring truss");
 			float mid = Mathf.Lerp(FlowerInner, FlowerRadius, 0.55f);
-			List<(Vector3, Vector3)> stays = new List<(Vector3, Vector3)>();
+			List<(Vector3, Vector3)> stays = new();
 			for (int p = 0; p < FlowerPetals; p += 3)
 			{
 				float a = p * 2 * Mathf.PI / FlowerPetals;
@@ -479,7 +479,7 @@ namespace Heliopause.GeometryNodes.Editor
 				.From(b.Node("Mesh/Set Color").Set("Color", PadWhite).From(Join(b, Rings(3, 5.2f, 7.35f, 9.5f, 11), Rings(12, 13.5f, PadRadius)), "Geometry", "Geometry"), "Geometry", "Geometry")
 				.Label("White slabs, some greening");
 			GraphBuilder.NodeRef fading = b.Node("Input/Random Value").Setting("Type", "Bool").Set("Probability", 0.3f).From(SeedPlus(b, 2), "Value", "Seed");
-			List<GraphBuilder.NodeRef> dashes = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> dashes = new();
 			foreach (int a in new[] { 0, 90, 180, 270 })
 			{
 				Vector3 d = Quaternion.Euler(0, a, 0) * Vector3.forward;
@@ -544,8 +544,8 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			GraphBuilder.NodeRef PieceSeed(int s) => M(b, "Add", M(b, "Multiply", "Seed", 13f), s);
-			List<GraphBuilder.NodeRef> pieces = new List<GraphBuilder.NodeRef>();
-			List<GraphBuilder.NodeRef> rubble = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> pieces = new();
+			List<GraphBuilder.NodeRef> rubble = new();
 
 			// Foundations: three always, a fourth and fifth on chances; each turned a quarter turn or more so the doors vary
 			(float, float, float)[] foundations = new[] { (-22f, 18f, 1f), (2f, 24f, 1f), (-24f, -8f, 1f), (22f, 20f, 0.6f), (4f, -26f, 0.5f) };
@@ -981,7 +981,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
@@ -1020,7 +1020,7 @@ namespace Heliopause.GeometryNodes.Editor
 				("Ruin Site", 2, new Vector3(-12, 7, -20), new Vector3(-2, 1.5f, 8)),
 			};
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
@@ -1030,7 +1030,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject Make(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -1041,9 +1041,9 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(40, 30, 0);
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
-				Color grass = new Color(0.46f, 0.60f, 0.30f);
+				Color grass = new(0.46f, 0.60f, 0.30f);
 				const float g = 200;
 				ground.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
@@ -1064,14 +1064,14 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 45;
 				cam.farClipPlane = 800;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				int rows = (shots.Length + 1) / 2;
-				Texture2D sheet = new Texture2D(tileWidth * 2, tileHeight * rows, TextureFormat.RGB24, false);
+				Texture2D sheet = new(tileWidth * 2, tileHeight * rows, TextureFormat.RGB24, false);
 				for (int i = 0; i < shots.Length; i++)
 				{
 					(string name, int seed, Vector3 eye, Vector3 look) = shots[i];
-					Dictionary<string, object> parameters = new Dictionary<string, object> { ["Seed"] = seed };
+					Dictionary<string, object> parameters = new() { ["Seed"] = seed };
 					if (name == "Ruin Site")
 					{
 						parameters["Site"] = Far;

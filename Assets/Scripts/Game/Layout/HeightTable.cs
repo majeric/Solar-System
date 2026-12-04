@@ -23,8 +23,8 @@ namespace Layout
 		private const string BakedRoot = "Assets/Ada3D/Baked/", Extension = ".asset";
 
 		private static Dictionary<string, float> tops;
-		private static readonly ConcurrentDictionary<string, float> Asked = new ConcurrentDictionary<string, float>();
-		private static readonly object Loading = new object();
+		private static readonly ConcurrentDictionary<string, float> Asked = new();
+		private static readonly object Loading = new();
 
 		[System.Serializable]
 		private class Model
@@ -36,15 +36,15 @@ namespace Layout
 		[System.Serializable]
 		private class File
 		{
-			public List<Model> models = new List<Model>();
+			public List<Model> models = new();
 		}
 
 		/// The table as the file's text: one model a line, sorted, so the bake and the script write the same file
 		public static string Text(IEnumerable<KeyValuePair<string, float>> models)
 		{
-			List<KeyValuePair<string, float>> sorted = new List<KeyValuePair<string, float>>(models);
+			List<KeyValuePair<string, float>> sorted = new(models);
 			sorted.Sort((a, b) => string.CompareOrdinal(a.Key, b.Key));
-			System.Text.StringBuilder text = new System.Text.StringBuilder("{\"models\":[\n");
+			System.Text.StringBuilder text = new("{\"models\":[\n");
 			for (int i = 0; i < sorted.Count; i++)
 			{
 				string path = sorted[i].Key.Replace("\\", "\\\\").Replace("\"", "\\\"");
@@ -72,7 +72,7 @@ namespace Layout
 					return;
 				}
 
-				Dictionary<string, float> read = new Dictionary<string, float>();
+				Dictionary<string, float> read = new();
 				try
 				{
 					string path = GameAssets.Data(Path);

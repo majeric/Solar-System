@@ -8,7 +8,7 @@ public class ChanceTest : MonoBehaviour
 
 	private void Update()
 	{
-		if (Input.GetKeyDown(KeyCode.Space))
+		if (GameInput.Space.WasPressedThisFrame())
 		{
 			chance = new Chance(new System.Random());
 			total++;

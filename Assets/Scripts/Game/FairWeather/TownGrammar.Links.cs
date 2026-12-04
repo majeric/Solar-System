@@ -27,7 +27,7 @@ namespace FairWeather
 			{
 				end = from + dir * hit;
 				Vector3 local = end - _origin;
-				Vector2 at = new Vector2(Vector3.Dot(local, _x), Vector3.Dot(local, _y));
+				Vector2 at = new(Vector3.Dot(local, _x), Vector3.Dot(local, _y));
 				Vector2 outward = -new Vector2(Vector3.Dot(dir, _x), Vector3.Dot(dir, _y)).normalized;
 				Door(at - outward * 0.1f, outward, z, 1.8f, 2.4f);
 
@@ -55,7 +55,7 @@ namespace FairWeather
 			Vector3 ring = Space.FromLocal(end);
 			// From the skywalk's edge, not its middle, so the link's railings don't run across the skywalk
 			Vector3 start = Space.FromLocal(from + dir * 2.05f);
-			List<Vector3> points = new List<Vector3>
+			List<Vector3> points = new()
 			{
 				new(start.x, start.y, b.linkHeight),
 				new(start.x + Space.Delta(start.x, ring.x), ring.y, b.linkHeight),

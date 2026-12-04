@@ -25,7 +25,7 @@ namespace Layout
 			StripPlaces places = StripPlaces.Plan(cells, shore, space, StripPlaces.StopsOf(space, networks), settings.regions, settings.settlements, settings.landUse);
 
 			WorldRivers rivers = NoRivers(cells, shore, space, settings.rivers);
-			WorldRoutes routes = new WorldRoutes(settings.routes, new Route[0], new int[0], new float[0]);
+			WorldRoutes routes = new(settings.routes, new Route[0], new int[0], new float[0]);
 			File.WriteAllBytes(WorldRiversBaker.PathFor(bodyName), rivers.ToBytes());
 			File.WriteAllBytes(WorldRoutesBaker.PathFor(bodyName), routes.ToBytes());
 			File.WriteAllBytes(WorldCorridorsBaker.PathFor(bodyName), new WorldCorridors(settings.corridors, new Corridor[0], new Node[0]).ToBytes());
@@ -79,7 +79,7 @@ namespace Layout
 		/// relics' spots, as the planet's claims have them (WorldClaims.Gather)
 		private static WorldClaims RingClaims(WorldCells cells, WorldClaims spine, StripPlaces places, WorldLanes lanes, WorldSpecialPlaces special, ClaimSettings settings)
 		{
-			List<LineClaim> lines = new List<LineClaim>(spine.Lines);
+			List<LineClaim> lines = new(spine.Lines);
 			foreach (CellEdge edge in lanes.Edges)
 			{
 				if (edge.kind != EdgeKind.None)
@@ -102,7 +102,7 @@ namespace Layout
 					usable[c] = 0;
 				}
 			}
-			List<SpotClaim> spots = new List<SpotClaim>(spine.Spots);
+			List<SpotClaim> spots = new(spine.Spots);
 			foreach (SpecialPlace place in special.Places)
 			{
 				if (!WorldSpecialPlaces.IsHero(place.kind))

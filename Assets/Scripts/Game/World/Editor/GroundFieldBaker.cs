@@ -49,7 +49,7 @@ namespace World
 			float[] radii = LandUseBaker.ReadHeights(shape, directions, radius);
 			long gpu = watch.ElapsedMilliseconds;
 
-			ClimateSettings climate = new ClimateSettings
+			ClimateSettings climate = new()
 			{
 				planetRadius = radius,
 				iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91,
@@ -78,9 +78,9 @@ namespace World
 				? site.direction.normalized
 				: Vector3.forward;
 
-			using (MemoryStream stream = new MemoryStream())
+			using (MemoryStream stream = new())
 			{
-				using (BinaryWriter w = new BinaryWriter(stream, Encoding.UTF8))
+				using (BinaryWriter w = new(stream, Encoding.UTF8))
 				{
 					w.Write(GroundField.Magic);
 					w.Write(Width);

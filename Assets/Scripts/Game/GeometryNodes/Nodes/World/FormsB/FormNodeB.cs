@@ -66,8 +66,8 @@ namespace Heliopause.GeometryNodes
 
 		public sealed override void Run(NodeContext ctx)
 		{
-			FormSpec spec = new FormSpec(Mathf.Max(3f, ctx.Float("Width")), Mathf.Max(3f, ctx.Float("Depth")), Mathf.Clamp(ctx.Int("Storeys"), 1, 6), ctx.Int("Seed"));
-			FormParts parts = new FormParts();
+			FormSpec spec = new(Mathf.Max(3f, ctx.Float("Width")), Mathf.Max(3f, ctx.Float("Depth")), Mathf.Clamp(ctx.Int("Storeys"), 1, 6), ctx.Int("Seed"));
+			FormParts parts = new();
 			float height;
 			// The form's boxes are kept while it is built and drawn together after, so none fights another (FormKitB.DrawBoxes)
 			FormKitB.KeepBoxes();

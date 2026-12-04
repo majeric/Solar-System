@@ -4,12 +4,22 @@
         <ui:VisualElement class="fe-panel fe-panel--wide fe-panel--scrollable" picking-mode="Ignore">
             <ui:VisualElement class="fe-panel__header" picking-mode="Ignore">
                 <ui:Label text="SETTINGS" class="fe-panel__title" picking-mode="Ignore" />
-                <ui:Label text="CHANGES APPLY INSTANTLY" class="fe-panel__tag" picking-mode="Ignore" />
+                <ui:Label name="settings-tag" text="CHANGES APPLY INSTANTLY" class="fe-panel__tag" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <ui:ScrollView class="fe-content-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+            <!-- One page shown at a time (Frontend.ShowSettingsTab); a tab is named tab-x and its page page-x -->
+            <ui:VisualElement name="tabs" class="fe-tabs">
+                <ui:Button name="tab-audio" text="Audio" class="fe-tab" />
+                <ui:Button name="tab-graphics" text="Graphics" class="fe-tab" />
+                <ui:Button name="tab-controls" text="Controls" class="fe-tab" />
+                <ui:Button name="tab-keys" text="Keys" class="fe-tab" />
+            </ui:VisualElement>
+
+            <ui:ScrollView name="pages" class="fe-content-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+
+            <ui:VisualElement name="page-audio" picking-mode="Ignore">
             <ui:Label text="Sound" class="fe-section" picking-mode="Ignore" />
-            <!-- Sound: two sliders to a row, so the six fit without the panel outgrowing the screen -->
+            <!-- Sound: two sliders to a row -->
             <ui:VisualElement class="fe-row-pair" picking-mode="Ignore">
                 <ui:VisualElement class="fe-row fe-row--half">
                     <ui:Slider name="volume" label="Master" low-value="0" high-value="100" class="fe-field" />
@@ -40,21 +50,14 @@
                     <ui:Label name="voice-volume-value" class="fe-readout" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:Label text="Voice chat" class="fe-section" picking-mode="Ignore" />
             <ui:VisualElement class="fe-row">
                 <ui:DropdownField name="microphone" label="Microphone" class="fe-field" />
             </ui:VisualElement>
             <ui:Label text="Voice chat plays through Windows' default output device: change speakers or headphones there." class="fe-hint fe-panel__note" picking-mode="Ignore" />
-
-            <ui:Label text="Controls" class="fe-section" picking-mode="Ignore" />
-            <ui:VisualElement class="fe-row">
-                <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="10" high-value="400" class="fe-field" />
-                <ui:Label name="sensitivity-value" class="fe-readout" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement class="fe-row">
-                <ui:Slider name="smoothing" label="Mouse smoothing" low-value="0" high-value="100" class="fe-field" />
-                <ui:Label name="smoothing-value" class="fe-readout" picking-mode="Ignore" />
             </ui:VisualElement>
 
+            <ui:VisualElement name="page-graphics" picking-mode="Ignore">
             <ui:Label text="Display" class="fe-section" picking-mode="Ignore" />
             <ui:VisualElement class="fe-row">
                 <ui:Toggle name="fullscreen" label="Fullscreen" class="fe-field" />
@@ -65,12 +68,35 @@
             <ui:VisualElement class="fe-row">
                 <ui:DropdownField name="quality" label="Graphics quality" class="fe-field" />
             </ui:VisualElement>
+            </ui:VisualElement>
 
-            <ui:Label text="Development" class="fe-section" picking-mode="Ignore" />
+            <ui:VisualElement name="page-controls" picking-mode="Ignore">
+            <ui:Label text="Mouse" class="fe-section" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-row">
+                <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="10" high-value="400" class="fe-field" />
+                <ui:Label name="sensitivity-value" class="fe-readout" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-row">
+                <ui:Slider name="smoothing" label="Mouse smoothing" low-value="0" high-value="100" class="fe-field" />
+                <ui:Label name="smoothing-value" class="fe-readout" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label text="Every key can be changed under Keys." class="fe-hint fe-panel__note" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="page-keys" picking-mode="Ignore">
+            <ui:Label text="Choose a key, then press the one you want. If that key was in use, the two swap. On foot and Ship may share keys." class="fe-hint fe-panel__note" picking-mode="Ignore" />
+            <!-- A heading and a row for each action, made by Frontend.BuildKeyRows from GameInput.Rebindable -->
+            <ui:VisualElement name="keys-list" picking-mode="Ignore" />
+            <ui:Label text="Debug" class="fe-section" picking-mode="Ignore" />
             <ui:VisualElement class="fe-row">
                 <ui:Toggle name="debug-tools" label="Debug tools" class="fe-field" />
             </ui:VisualElement>
-            <ui:Label text="Number keys 1-9 put the ship in orbit round each planet (Shift + number stands you on it), Enter jumps to the locked body, Tab shows the gravity readout, O freezes the astronaut (editor)." class="fe-hint fe-panel__note" picking-mode="Ignore" />
+            <ui:Label text="These keys work only while the debug tools are on." class="fe-hint fe-panel__note" picking-mode="Ignore" />
+            <ui:VisualElement name="keys-debug" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-keys-reset" picking-mode="Ignore">
+                <ui:Button name="keys-reset" text="Reset all keys" class="fe-button fe-button--compact" />
+            </ui:VisualElement>
+            </ui:VisualElement>
 
             </ui:ScrollView>
             <ui:VisualElement class="fe-panel__footer" picking-mode="Ignore">

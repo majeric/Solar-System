@@ -64,7 +64,7 @@ public class FarColliders : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Far Colliders");
+		GameObject go = new("Far Colliders");
 		DontDestroyOnLoad(go);
 		go.AddComponent<FarColliders>();
 	}
@@ -155,7 +155,7 @@ public class FarColliders : MonoBehaviour
 	{
 		_movers.Clear();
 		Rigidbody[] all = FindObjectsByType<Rigidbody>(FindObjectsSortMode.None);
-		HashSet<Rigidbody> known = new HashSet<Rigidbody>();
+		HashSet<Rigidbody> known = new();
 		for (int i = _bodies.Count - 1; i >= 0; i--)
 		{
 			if (!_bodies[i].Body)

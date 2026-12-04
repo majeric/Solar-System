@@ -151,7 +151,7 @@ public class TectonicShape : CelestialBodyShape
 	{
 		SetShapeData();
 		int kernel = heightMapCompute.FindKernel("CSPlates");
-		ComputeBuffer info = new ComputeBuffer(vertexBuffer.count, sizeof(float) * 4);
+		ComputeBuffer info = new(vertexBuffer.count, sizeof(float) * 4);
 		heightMapCompute.SetInt(NumVerticesId, vertexBuffer.count);
 		heightMapCompute.SetBuffer(kernel, VerticesId, vertexBuffer);
 		heightMapCompute.SetBuffer(kernel, PlateInfoId, info);
@@ -164,7 +164,7 @@ public class TectonicShape : CelestialBodyShape
 
 	protected override void SetShapeData()
 	{
-		PRNG prng = new PRNG(seed);
+		PRNG prng = new(seed);
 		warpNoise.SetComputeValues(heightMapCompute, prng, "_warp", warpNoise.scale, warpNoise.elevation, warpNoise.persistence * coastRoughness);
 		detailNoise.SetComputeValues(heightMapCompute, prng, "_detail");
 		ridgeNoise.SetComputeValues(heightMapCompute, prng, "_mountains");
@@ -229,7 +229,7 @@ public class TectonicShape : CelestialBodyShape
 		heightMapCompute.SetFloat(RimSteepnessId, rimShape > 0 ? craterRim / rimShape : 0);
 
 		CraterSettings.Crater[] worn = (CraterSettings.Crater[])craters.cachedCraters.Clone();
-		PRNG prng = new PRNG(seed + 2);
+		PRNG prng = new(seed + 2);
 		for (int i = 0; i < worn.Length; i++)
 		{
 			float age = prng.Value() < freshCraters ? 0.1f * craterErosion : craterErosion * prng.Range(0.6f, 1f);
@@ -275,8 +275,8 @@ public class TectonicShape : CelestialBodyShape
 		while (true)
 		{
 			// Plates that would bring the land nearer its target, preferring (by the clumping) ones next to land
-			List<int> candidates = new List<int>();
-			List<int> neighbours = new List<int>();
+			List<int> candidates = new();
+			List<int> neighbours = new();
 			for (int i = 0; i < count; i++)
 			{
 				if (continental[i] || Mathf.Abs(land + areas[i] - landFraction) >= Mathf.Abs(land - landFraction))
@@ -311,7 +311,7 @@ public class TectonicShape : CelestialBodyShape
 		PlateMotions = new Vector4[count];
 		for (int i = 0; i < count; i++)
 		{
-			Vector3 pole = new Vector3(prng.SignedValue(), prng.SignedValue(), prng.SignedValue());
+			Vector3 pole = new(prng.SignedValue(), prng.SignedValue(), prng.SignedValue());
 			if (pole.sqrMagnitude < 1e-4f)
 			{
 				pole = Vector3.up;

@@ -25,7 +25,7 @@ namespace Layout
 		[Tooltip("The shortest river kept (m), from its spring to where it joins another, a lake or the sea; shorter branches are left out")]
 		[Range(0, 5000)] public float ShortestRiver;
 
-		public static RiverSettings Default => new RiverSettings { RiverFrom = 15, LakeDepth = 3, SourceWidth = 3, ShortestRiver = 1000 };
+		public static RiverSettings Default => new() { RiverFrom = 15, LakeDepth = 3, SourceWidth = 3, ShortestRiver = 1000 };
 
 		public void Write(BinaryWriter writer)
 		{
@@ -155,7 +155,7 @@ namespace Layout
 			const float rise = 0.001f;
 
 			// Priority-flood: the sea and the shore first, then always the lowest cell not yet reached
-			SortedSet<(float level, int cell)> open = new SortedSet<(float, int)>();
+			SortedSet<(float level, int cell)> open = new();
 			for (int c = 0; c < count; c++)
 			{
 				downstream[c] = -1;
@@ -166,7 +166,7 @@ namespace Layout
 					open.Add((level[c], c));
 				}
 			}
-			List<int> order = new List<int>(count);
+			List<int> order = new(count);
 			while (open.Count > 0)
 			{
 				(float here, int c) = open.Min;
@@ -188,7 +188,7 @@ namespace Layout
 
 			// Lakes: hollows filled deeper than the lake depth, joined where they touch, at their highest water level
 			int[] lake = new int[count];
-			List<float> surfaces = new List<float>();
+			List<float> surfaces = new();
 			for (int c = 0; c < count; c++)
 			{
 				lake[c] = -1;
@@ -201,7 +201,7 @@ namespace Layout
 				}
 				int id = surfaces.Count;
 				float surface = level[c];
-				Queue<int> queue = new Queue<int>();
+				Queue<int> queue = new();
 				queue.Enqueue(c);
 				lake[c] = id;
 				while (queue.Count > 0)
@@ -240,8 +240,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			Settings.Write(writer);
@@ -264,8 +264,8 @@ namespace Layout
 
 		public static WorldRivers FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world rivers file");

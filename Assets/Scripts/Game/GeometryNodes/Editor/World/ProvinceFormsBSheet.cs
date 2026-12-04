@@ -31,7 +31,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Directory.CreateDirectory(dir);
 			Dictionary<string, GeometryGraph> graphs = ProvinceFormsB.CreateAll(save: false);
-			List<string> said = new List<string>();
+			List<string> said = new();
 			foreach (ProvinceFormsB.FormDef def in ProvinceFormsB.Forms)
 			{
 				if (only.Length > 0 && def.Name.IndexOf(only, StringComparison.OrdinalIgnoreCase) < 0 && def.Province.IndexOf(only, StringComparison.OrdinalIgnoreCase) < 0)
@@ -58,9 +58,9 @@ namespace Heliopause.GeometryNodes.Editor
 			string file = Path.Combine(dir, $"{def.Province}-{def.Name.Replace(' ', '-')}-{SizeNames[size]}-{width:0.#}x{depth:0.#}-s{seed}.png");
 			GeometryOutput output = graph.Build(ProvinceFormsB.Parameters(def, width, depth, storeys, seed));
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			GameObject root = new GameObject("Bench");
+			GameObject root = new("Bench");
 			SceneManager.MoveGameObjectToScene(root, scene);
-			GameObject sun = new GameObject("Sun");
+			GameObject sun = new("Sun");
 			SceneManager.MoveGameObjectToScene(sun, scene);
 			Light light = sun.AddComponent<Light>();
 			light.type = LightType.Directional;
@@ -81,11 +81,11 @@ namespace Heliopause.GeometryNodes.Editor
 				Ground(root, Vector3.zero, width, depth, Paving, -0.01f);
 			}
 
-			GameObject building = new GameObject($"{def.Name} ({width:0.#} x {depth:0.#}, {storeys} storeys, seed {seed})");
+			GameObject building = new($"{def.Name} ({width:0.#} x {depth:0.#}, {storeys} storeys, seed {seed})");
 			building.transform.SetParent(root.transform, false);
 			output.Build(building.transform, null, colliders: false);
 			int triangles = 0;
-			Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+			Bounds bounds = new(Vector3.zero, Vector3.zero);
 			bool first = true;
 			foreach (MeshFilter mf in building.GetComponentsInChildren<MeshFilter>())
 			{
@@ -112,9 +112,9 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				float reach = Mathf.Max(width, depth, bounds.max.y * 1.5f);
 				float dist = reach * 1.4f + 8;
-				Vector3 look = new Vector3(0, Mathf.Max(1.5f, bounds.max.y * 0.4f), 0);
+				Vector3 look = new(0, Mathf.Max(1.5f, bounds.max.y * 0.4f), 0);
 				Vector3 eye = look + Quaternion.Euler(0, -32, 0) * new Vector3(0, dist * 0.34f, dist);
-				GameObject go = new GameObject("Render Camera");
+				GameObject go = new("Render Camera");
 				SceneManager.MoveGameObjectToScene(go, scene);
 				Camera cam = go.AddComponent<Camera>();
 				cam.transform.position = eye + GeometryNodesExamples.RenderOffset;
@@ -123,11 +123,11 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.clearFlags = CameraClearFlags.SolidColor;
 				cam.backgroundColor = new Color(0.55f, 0.70f, 0.85f);
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(800, 600, 24);
+				RenderTexture rt = new(800, 600, 24);
 				cam.targetTexture = rt;
 				cam.Render();
 				RenderTexture.active = rt;
-				Texture2D tex = new Texture2D(800, 600, TextureFormat.RGB24, false);
+				Texture2D tex = new(800, 600, TextureFormat.RGB24, false);
 				tex.ReadPixels(new Rect(0, 0, 800, 600), 0, 0);
 				tex.Apply();
 				RenderTexture.active = null;
@@ -147,7 +147,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A flat painted slab of ground centred at a point
 		private static void Ground(GameObject root, Vector3 at, float x, float z, Color colour, float y)
 		{
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int a = mesh.AddPoint(new Vector3(-x / 2, y, -z / 2));
 			int b = mesh.AddPoint(new Vector3(x / 2, y, -z / 2));
 			int c = mesh.AddPoint(new Vector3(x / 2, y, z / 2));
@@ -155,7 +155,7 @@ namespace Heliopause.GeometryNodes.Editor
 			mesh.AddFace(d, c, b, a);
 			mesh.FaceAttrs.Set("color", new[] { colour });
 			GeometryOutput output = GeometryOutput.From(new GraphResult { Geometry = new Geometry { Mesh = mesh } });
-			GameObject go = new GameObject("Ground");
+			GameObject go = new("Ground");
 			go.transform.SetParent(root.transform, false);
 			go.transform.localPosition = at;
 			output.Build(go.transform, null, colliders: false);

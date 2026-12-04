@@ -50,7 +50,7 @@ public class AudioEmitter : MonoBehaviour
 	private void Awake()
 	{
 		// On a child of its own, so an object can carry several, each with its own filter
-		GameObject go = new GameObject("Sound");
+		GameObject go = new("Sound");
 		go.transform.SetParent(transform, false);
 		_source = go.AddComponent<AudioSource>();
 		_source.playOnAwake = false;

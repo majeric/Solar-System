@@ -57,8 +57,8 @@ namespace Heliopause.GeometryNodes
 				throw new System.ArgumentException($"Showcase rows {depth} m deep don't fit the plot");
 			}
 
-			List<(GraphBuilder.NodeRef node, string port)> parts = new List<(GraphBuilder.NodeRef node, string port)>();
-			List<(GraphBuilder.NodeRef node, string port)> plots = new List<(GraphBuilder.NodeRef node, string port)>();
+			List<(GraphBuilder.NodeRef node, string port)> parts = new();
+			List<(GraphBuilder.NodeRef node, string port)> plots = new();
 			float z = -depth / 2;
 			for (int r = 0; r < rows.Length; r++)
 			{
@@ -80,7 +80,7 @@ namespace Heliopause.GeometryNodes
 				float x = -width / 2;
 				foreach (ShowcasePlot p in row)
 				{
-					Vector3 centre = new Vector3(x + p.Size.x / 2, 0, z + ShowcasePathStrip + p.Size.y / 2);
+					Vector3 centre = new(x + p.Size.x / 2, 0, z + ShowcasePathStrip + p.Size.y / 2);
 					x += p.Size.x + 1;
 					GraphBuilder.NodeRef grid = b.Node("Mesh/Grid").Set("Size X", p.Size.x).Set("Size Y", p.Size.y).Set("Vertices X", 2).Set("Vertices Y", 2);
 					GraphBuilder.NodeRef placed = b.Node("Geometry/Transform").Set("Translation", centre).From(grid, "Mesh", "Geometry");
@@ -105,10 +105,10 @@ namespace Heliopause.GeometryNodes
 		/// Joins any number of outputs, eight to a Join Geometry (a ninth input would connect nothing)
 		public static GraphBuilder.NodeRef JoinAll(GraphBuilder b, IList<(GraphBuilder.NodeRef node, string port)> parts)
 		{
-			List<(GraphBuilder.NodeRef node, string port)> level = new List<(GraphBuilder.NodeRef node, string port)>(parts);
+			List<(GraphBuilder.NodeRef node, string port)> level = new(parts);
 			do
 			{
-				List<(GraphBuilder.NodeRef node, string port)> next = new List<(GraphBuilder.NodeRef node, string port)>();
+				List<(GraphBuilder.NodeRef node, string port)> next = new();
 				for (int i = 0; i < level.Count; i += 8)
 				{
 					GraphBuilder.NodeRef join = b.Node("Geometry/Join Geometry");

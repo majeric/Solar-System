@@ -155,7 +155,7 @@ public static class WorkshopBakeOverlay
 	/// The maps the bake wrote for a body, by layer name ("Claims" for "Humble Abode Claims Map.png")
 	public static List<string> Layers(string body)
 	{
-		List<string> layers = new List<string> { None };
+		List<string> layers = new() { None };
 		if (Directory.Exists(Folder))
 		{
 			foreach (string path in Directory.GetFiles(Folder, $"{body} * Map.png"))
@@ -357,7 +357,7 @@ public static class WorkshopBakeOverlay
 		}
 		try
 		{
-			using Layout.CellPack.Reader reader = new Layout.CellPack.Reader(path, Layout.LayoutSurfaces.For(body));
+			using Layout.CellPack.Reader reader = new(path, Layout.LayoutSurfaces.For(body));
 			hovered = cell < reader.Count ? reader.Read(cell) : null;
 		}
 		catch (System.Exception)

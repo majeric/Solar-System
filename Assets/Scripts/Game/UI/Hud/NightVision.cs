@@ -472,7 +472,7 @@ public class NightVision
 			return;
 		}
 		forward.Normalize();
-		Color colour = new Color(line.r, line.g, line.b, line.a * 0.5f);
+		Color colour = new(line.r, line.g, line.b, line.a * 0.5f);
 		Vector3 previous = Vector3.zero;
 		for (int n = 0; n <= 8; n++)
 		{

@@ -36,7 +36,7 @@ namespace Layout
 		public static bool Enabled = true;
 
 		/// The dressing is built a step at a time by the loader, in its Rivers lane; a step named for the profiler
-		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutRivers.Step");
+		private static readonly ProfilerMarker StepMarker = new("LayoutRivers.Step");
 
 		/// The water stands this far above the channel's bed (m; the channel is cut 2 m below the banks), at points this
 		/// far apart along it (m)
@@ -102,7 +102,7 @@ namespace Layout
 
 		/// Every lake triangle by its corners (LayoutCellGround.CornersKey), with its lake: where a river's water gives way
 		/// to a lake's
-		private readonly Dictionary<long, int> lakeTriangles = new Dictionary<long, int>();
+		private readonly Dictionary<long, int> lakeTriangles = new();
 
 		/// Off for now: cutting the water of rivers flowing into a confluence out of the river below's (ShapeWater) left
 		/// gaps and steps at the first one tried (2026-10-27); until it is right, rivers meeting overlap as before
@@ -110,7 +110,7 @@ namespace Layout
 
 		/// A river's water eases to a lake's surface over this much of its length before it meets it (m)
 		private const float MeetLake = 25;
-		private readonly Dictionary<int, List<(int lake, int triangle)>> lakeParts = new Dictionary<int, List<(int, int)>>();
+		private readonly Dictionary<int, List<(int lake, int triangle)>> lakeParts = new();
 		private CellPack.Reader workerReader;
 
 		/// What each claim keeps off its ground (ClaimRules): no reed or tussock on a lane, crossing, bridge or town path
@@ -119,10 +119,10 @@ namespace Layout
 		private Material bedMaterial;
 		/// Each cell's holder ("Cell 12") with its water, beds and dressing under it: made in the fine ground's round, then
 		/// shown, put away and taken down by the ground with the cell's own
-		private readonly Dictionary<int, GameObject> built = new Dictionary<int, GameObject>();
+		private readonly Dictionary<int, GameObject> built = new();
 
 		/// What stands by each cell's rivers and lakes, by height
-		private readonly Dictionary<int, Dressing> dressings = new Dictionary<int, Dressing>();
+		private readonly Dictionary<int, Dressing> dressings = new();
 
 		/// The body's loader: it judges each cell's least height and steps the dressing's building in its Rivers lane
 		private CellLoader loader;
@@ -151,7 +151,7 @@ namespace Layout
 		private string lastStep = "";
 		private string slowestStep = "";
 
-		private static readonly List<LayoutRivers> live = new List<LayoutRivers>();
+		private static readonly List<LayoutRivers> live = new();
 
 		/// The rivers on a body, or null where there are none
 		public static LayoutRivers For(CelestialBody body) => live.Find(rivers => rivers.body == body);
@@ -429,7 +429,7 @@ namespace Layout
 				{
 					lakeTriangles[LayoutCellGround.CornersKey(lake.pointCorners[lake.triangles[t]], lake.pointCorners[lake.triangles[t + 1]], lake.pointCorners[lake.triangles[t + 2]])] = l;
 					Vector3 va = near[lake.pointCorners[lake.triangles[t]]], vb = near[lake.pointCorners[lake.triangles[t + 1]]], vc = near[lake.pointCorners[lake.triangles[t + 2]]];
-					Vector3 sum = new Vector3(va.x + vb.x + vc.x, va.y + vb.y + vc.y, va.z + vb.z + vc.z);
+					Vector3 sum = new(va.x + vb.x + vc.x, va.y + vb.y + vc.y, va.z + vb.z + vc.z);
 					int c = cells.CellAt(sum.normalized * seedRadius);
 					if (!lakeParts.TryGetValue(c, out List<(int, int)> parts))
 					{
@@ -445,7 +445,7 @@ namespace Layout
 		public GameObject WaterOf(int cell) => built.TryGetValue(cell, out GameObject holder) ? holder : null;
 
 		/// The holders dissolving out with their ground: since when on the ground's clock, and their renderers
-		private readonly List<(GameObject holder, float began, Renderer[] parts)> leaving = new List<(GameObject, float, Renderer[])>();
+		private readonly List<(GameObject holder, float began, Renderer[] parts)> leaving = new();
 		private MaterialPropertyBlock leavingBlock;
 		private static readonly int AppearId = Shader.PropertyToID("_Appear");
 
@@ -591,8 +591,8 @@ namespace Layout
 
 			/// Its tallest thing's height (m), at most TallFrom: what stands taller is drawn no further
 			public float height;
-			public readonly List<int> things = new List<int>();
-			public readonly List<GameObject> objects = new List<GameObject>();
+			public readonly List<int> things = new();
+			public readonly List<GameObject> objects = new();
 		}
 
 		/// How far a thing of the dressing this tall is drawn, and so from how far it is worth building (m): its own range
@@ -685,36 +685,36 @@ namespace Layout
 				return true;
 			}
 
-			public readonly List<List<Station>> runs = new List<List<Station>>();
-			public readonly List<Thing> things = new List<Thing>();
+			public readonly List<List<Station>> runs = new();
+			public readonly List<Thing> things = new();
 
 			/// The riverbeds' points on the base surface, BedAcross to a station, and each run's first point and stations
-			public readonly List<Vector3> bed = new List<Vector3>();
-			public readonly List<(int from, int stations)> beds = new List<(int, int)>();
+			public readonly List<Vector3> bed = new();
+			public readonly List<(int from, int stations)> beds = new();
 
 			/// Each run's bed's name and the seed of its colours (by the cell it comes from, so it looks the same whoever
 			/// lays it)
-			public readonly List<(string name, int seed)> bedLooks = new List<(string, int)>();
+			public readonly List<(string name, int seed)> bedLooks = new();
 
 			/// This cell's lake triangles, each with where its bed's points start in lakeBed (each triangle cut LakeCuts
 			/// times a side)
-			public readonly List<(int lake, int triangle, int from)> lakeParts = new List<(int, int, int)>();
-			public readonly List<Vector3> lakeBed = new List<Vector3>();
+			public readonly List<(int lake, int triangle, int from)> lakeParts = new();
+			public readonly List<Vector3> lakeBed = new();
 
 			/// Each of those lakes' surfaces (m), by number
-			public readonly Dictionary<int, float> surfaces = new Dictionary<int, float>();
+			public readonly Dictionary<int, float> surfaces = new();
 
 			/// Each run's water cut where it enters a lake (directions, and its level, place across and along in the
 			/// attribute), or null where nothing was cut and the run's own ribbon stands
-			public readonly List<LayoutCellGround.GroundSurface.Laid> waters = new List<LayoutCellGround.GroundSurface.Laid>();
+			public readonly List<LayoutCellGround.GroundSurface.Laid> waters = new();
 
 			/// Each run's confluence (or null), and where its stations' probes of the ground start in probes (Fit)
-			public readonly List<Confluence> confluences = new List<Confluence>();
-			public readonly List<int> probeFrom = new List<int>();
-			public readonly List<Vector3> probes = new List<Vector3>();
+			public readonly List<Confluence> confluences = new();
+			public readonly List<int> probeFrom = new();
+			public readonly List<Vector3> probes = new();
 
 			/// How much of the bed is left at each of its points: 1, thinning to nothing at a river's mouth
-			public readonly List<float> bedLeft = new List<float>();
+			public readonly List<float> bedLeft = new();
 		}
 
 		/// A lake's bed follows the ground closer than the height grid's triangles (18 m) do: each is cut this many times
@@ -742,15 +742,15 @@ namespace Layout
 		/// texture. Browns and greys"), mixed point by point and dappled by the shader
 		private static readonly Color[] BedColours =
 		{
-			new Color(0.42f, 0.34f, 0.25f), new Color(0.35f, 0.28f, 0.21f), new Color(0.50f, 0.42f, 0.32f),
-			new Color(0.47f, 0.47f, 0.45f), new Color(0.38f, 0.39f, 0.38f), new Color(0.56f, 0.55f, 0.52f),
+			new(0.42f, 0.34f, 0.25f), new(0.35f, 0.28f, 0.21f), new(0.50f, 0.42f, 0.32f),
+			new(0.47f, 0.47f, 0.45f), new(0.38f, 0.39f, 0.38f), new(0.56f, 0.55f, 0.52f),
 		};
 
 		private static Prepared Prepare(CellPack.Reader source, int cell, WorldLakes lakes, List<(int lake, int triangle)> lakeParts, LayoutCellGround ground,
 			Dictionary<long, int> lakeTriangles, ClaimRules rules)
 		{
 			CellPlan plan = source.Read(cell);
-			Prepared prepared = new Prepared { plan = plan };
+			Prepared prepared = new() { plan = plan };
 			if (lakes != null && lakeParts != null)
 			{
 				foreach ((int l, int t) in lakeParts)
@@ -770,7 +770,7 @@ namespace Layout
 					}
 				}
 			}
-			System.Random random = new System.Random(cell * 7919 + 17);
+			System.Random random = new(cell * 7919 + 17);
 			// (where the stream passes under a railway's bank its bed is the Bank Face's own: laid on the ground, it ran up over the
 			// bank's turf from toe to toe; LayoutEdges.BankFaceSites)
 			List<LayoutEdges.BankFaceSite> bankFaces = LayoutEdges.BankFaceSites(plan, false);
@@ -906,7 +906,7 @@ namespace Layout
 				bend[i] = (turn[Mathf.Max(0, i - 1)] + turn[i] * 2 + turn[Mathf.Min(n - 1, i + 1)]) / 4;
 			}
 
-			List<List<Station>> runs = new List<List<Station>>();
+			List<List<Station>> runs = new();
 			List<Station> run = null;
 			float along = 0;
 			for (int i = 0; i < n - 1; i++)
@@ -969,7 +969,7 @@ namespace Layout
 		{
 			public Vector3 at;
 			public float level;
-			public readonly List<Vector3[]> taken = new List<Vector3[]>();
+			public readonly List<Vector3[]> taken = new();
 		}
 
 		/// The confluence a run flows into, if its piece ends at one in the plan and the run reaches that end
@@ -987,7 +987,7 @@ namespace Layout
 				{
 					return null;
 				}
-				Confluence confluence = new Confluence { at = at, level = float.NaN };
+				Confluence confluence = new() { at = at, level = float.NaN };
 				float width = piece.widths[piece.widths.Length - 1];
 				int me = plan.pieces.IndexOf(piece);
 				for (int k = 0; k < plan.pieces.Count; k++)
@@ -1065,8 +1065,8 @@ namespace Layout
 				return null;
 			}
 			// The ribbon as triangles, three points across; each point's level, place across (0 to 1) and along (m / 4)
-			List<Vector3> triangles = new List<Vector3>();
-			List<Vector4> attributes = new List<Vector4>();
+			List<Vector3> triangles = new();
+			List<Vector4> attributes = new();
 			void Point(int i, int j)
 			{
 				Station s = run[i];
@@ -1093,7 +1093,7 @@ namespace Layout
 			{
 				return ground.ClipByNearTriangles(triangles, attributes, t => !lakeTriangles.ContainsKey(ground.TriangleKey(t)));
 			}
-			LayoutCellGround.GroundSurface.Laid laid = new LayoutCellGround.GroundSurface.Laid();
+			LayoutCellGround.GroundSurface.Laid laid = new();
 			for (int i = 0; i < triangles.Count; i++)
 			{
 				laid.vertices.Add(triangles[i].normalized);
@@ -1254,7 +1254,7 @@ namespace Layout
 		/// it needs the fine ground
 		public static List<WaterSection[]> Sections(CellPlan plan, System.Func<Vector3[], float[]> edited, WorldLakes lakes = null)
 		{
-			List<WaterSection[]> found = new List<WaterSection[]>();
+			List<WaterSection[]> found = new();
 			foreach (CellPiece piece in plan.pieces)
 			{
 				if (piece.kind != ClaimKind.River || piece.points.Length < 2 || piece.editHeight == null)
@@ -1265,7 +1265,7 @@ namespace Layout
 				{
 					if (edited != null)
 					{
-						List<Vector3> probes = new List<Vector3>();
+						List<Vector3> probes = new();
 						AddProbes(run, probes);
 						Fit(run, edited(probes.ToArray()), 0, lakes);
 					}
@@ -1308,7 +1308,7 @@ namespace Layout
 			(double x, double y) Minus((double x, double y) a, (double x, double y) b) => (a.x - b.x, a.y - b.y);
 
 			// The quads, counter-clockwise
-			List<(double x, double y)[]> quads = new List<(double x, double y)[]>();
+			List<(double x, double y)[]> quads = new();
 			foreach (Vector3[] quad in confluence.taken)
 			{
 				(double x, double y)[] q = { Project(quad[0]), Project(quad[1]), Project(quad[2]), Project(quad[3]) };
@@ -1319,8 +1319,8 @@ namespace Layout
 				quads.Add(q);
 			}
 			float radius = triangles.Count > 0 ? triangles[0].magnitude : 1;
-			List<Vector3> outTriangles = new List<Vector3>();
-			List<Vector4> outAttributes = new List<Vector4>();
+			List<Vector3> outTriangles = new();
+			List<Vector4> outAttributes = new();
 			for (int t = 0; t + 2 < triangles.Count; t += 3)
 			{
 				(double x, double y) a = Project(triangles[t]), b = Project(triangles[t + 1]), c = Project(triangles[t + 2]);
@@ -1335,10 +1335,10 @@ namespace Layout
 				{
 					continue;
 				}
-				List<List<(double x, double y)>> pieces = new List<List<(double x, double y)>> { new List<(double x, double y)> { a, b, c } };
+				List<List<(double x, double y)>> pieces = new() { new List<(double x, double y)> { a, b, c } };
 				foreach ((double x, double y)[] q in quads)
 				{
-					List<List<(double x, double y)>> next = new List<List<(double x, double y)>>();
+					List<List<(double x, double y)>> next = new();
 					foreach (List<(double x, double y)> piece in pieces)
 					{
 						List<(double x, double y)> remaining = piece;
@@ -1376,7 +1376,7 @@ namespace Layout
 			// The part of a convex polygon on the left of the line from a to b
 			List<(double x, double y)> Half(List<(double x, double y)> input, (double x, double y) a, (double x, double y) b)
 			{
-				List<(double x, double y)> output = new List<(double x, double y)>();
+				List<(double x, double y)> output = new();
 				(double x, double y) edge = Minus(b, a);
 				for (int k = 0; k < input.Count; k++)
 				{
@@ -1479,9 +1479,9 @@ namespace Layout
 		/// (a spot can grow only where no claim covering it keeps bank plants off: ClaimRules)
 		private static void Bank(List<Station> run, float side, System.Random random, List<Thing> things, int seed, CellPlan plan, ClaimRules rules)
 		{
-			List<Vector3> spots = new List<Vector3>();
-			List<bool> canGrow = new List<bool>();
-			List<float> fromWater = new List<float>();
+			List<Vector3> spots = new();
+			List<bool> canGrow = new();
+			List<float> fromWater = new();
 			float length = run[run.Count - 1].along - run[0].along;
 			for (int i = 0; i < run.Count; i++)
 			{
@@ -1567,7 +1567,7 @@ namespace Layout
 			List<(int lake, int triangle)> parts, LayoutCellGround meet, Dictionary<long, int> lakeTriangles, ClaimRules rules)
 		{
 			Prepared own = Prepare(source, cell, lakes, parts, meet, lakeTriangles, rules);
-			List<CellPlan> plans = new List<CellPlan> { own.plan };
+			List<CellPlan> plans = new() { own.plan };
 			foreach (int n in around)
 			{
 				Prepared other = Prepare(source, n, lakes, null, null, lakeTriangles, rules);
@@ -1594,7 +1594,7 @@ namespace Layout
 		/// when it is built), each with what it is to the rules: for the layout's tests
 		public static List<(Vector3 at, Occupant what)> RiverThings(CellPack.Reader source, int cell, int[] around, ClaimRules rules)
 		{
-			List<(Vector3, Occupant)> found = new List<(Vector3, Occupant)>();
+			List<(Vector3, Occupant)> found = new();
 			foreach (Thing thing in PrepareWithNeighbours(source, cell, around, around, null, null, null, null, rules).things)
 			{
 				found.Add((thing.at, OccupantOf(thing.kind)));
@@ -1624,7 +1624,7 @@ namespace Layout
 			{
 				neighbours[k] = cells.Neighbour(cell, k);
 			}
-			List<Dressed> found = new List<Dressed>();
+			List<Dressed> found = new();
 			foreach (Thing thing in PrepareWithNeighbours(source, cell, new int[0], neighbours, null, null, null, null, rules).things)
 			{
 				found.Add(AsDressed(thing));
@@ -1641,8 +1641,8 @@ namespace Layout
 			{
 				return;
 			}
-			Dictionary<Vector3Int, List<Vector3>> laid = new Dictionary<Vector3Int, List<Vector3>>();
-			List<(Vector3 hub, float reach)> patches = new List<(Vector3, float)>();
+			Dictionary<Vector3Int, List<Vector3>> laid = new();
+			List<(Vector3 hub, float reach)> patches = new();
 			foreach (CellPlan plan in plans)
 			{
 				// (each cell's ways kept once worked out, LaneWays: preparing a cell's edges whole for them, seven cells a water,
@@ -1786,7 +1786,7 @@ namespace Layout
 				yield break;
 			}
 			System.Diagnostics.Stopwatch main = System.Diagnostics.Stopwatch.StartNew();
-			GameObject holder = new GameObject($"Cell {cell}") { layer = gameObject.layer };
+			GameObject holder = new($"Cell {cell}") { layer = gameObject.layer };
 			holder.SetActive(false);
 			holder.transform.SetParent(transform, false);
 			built[cell] = holder;
@@ -1888,7 +1888,7 @@ namespace Layout
 			}
 			// The grass and stones round the lakes' shores (their ground known now, so placed here), and the beds'
 			// triangles: pure arithmetic, on a worker
-			List<(Thing thing, Vector3 at)> shore = new List<(Thing, Vector3)>();
+			List<(Thing thing, Vector3 at)> shore = new();
 			List<(string label, List<Vector3> triangles, List<Vector4> attributes)> beds = null;
 			Task working = Task.Run(() =>
 			{
@@ -1920,7 +1920,7 @@ namespace Layout
 			main.Stop();
 			Task<(List<(string, LayoutCellGround.GroundSurface.Laid)> laid, Vector3[] feet)> laying = Task.Run(() =>
 			{
-				List<(string, LayoutCellGround.GroundSurface.Laid)> laid = new List<(string, LayoutCellGround.GroundSurface.Laid)>();
+				List<(string, LayoutCellGround.GroundSurface.Laid)> laid = new();
 				foreach ((string label, List<Vector3> triangles, List<Vector4> attributes) in beds)
 				{
 					LayoutCellGround.GroundSurface.Laid one = surface.ConformTriangles(triangles, attributes, LaidLift);
@@ -1964,7 +1964,7 @@ namespace Layout
 			// The dressing kept for its own building (DressDownTo): things off this cell's fine ground are left out, the
 			// rest stand on it
 			main.Start();
-			List<(Thing thing, Vector3 at)> stood = new List<(Thing, Vector3)>();
+			List<(Thing thing, Vector3 at)> stood = new();
 			for (int i = 0; i < standing.Length; i++)
 			{
 				if (laying.Result.feet[i] != Vector3.zero)
@@ -2002,7 +2002,7 @@ namespace Layout
 			if (dressed.entries == null)
 			{
 				// The templates this cell needs, made once each: a thing's height is its template's, so the entries follow
-				HashSet<(int, int)> needed = new HashSet<(int, int)>();
+				HashSet<(int, int)> needed = new();
 				foreach ((Thing thing, Vector3 _) in dressed.things)
 				{
 					needed.Add((thing.kind, thing.variant));
@@ -2047,7 +2047,7 @@ namespace Layout
 			{
 				Entry entry = dressed.entries[dressed.built];
 				lastStep = $"cell {cell}, placing {entry.things.Count} {entry.name} things";
-				Dictionary<(Material, bool), List<CombineInstance>> byMaterial = new Dictionary<(Material, bool), List<CombineInstance>>();
+				Dictionary<(Material, bool), List<CombineInstance>> byMaterial = new();
 				for (int n = 0; n < entry.things.Count; n++)
 				{
 					if (n % 64 == 63 && !FrameBudget.Has(FrameBudget.Builder.Rivers))
@@ -2076,9 +2076,9 @@ namespace Layout
 				{
 					string label = made.Key.shadows ? "River Rocks" : "River Grass and Gravel";
 					lastStep = $"cell {cell}, combining {made.Value.Count} for {label}, {entry.name}";
-					Mesh combined = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+					Mesh combined = new() { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 					combined.CombineMeshes(made.Value.ToArray(), true, true);
-					GameObject go = new GameObject($"{label}, {entry.name} ({made.Key.material.name})") { layer = ReachLayers.Detail };
+					GameObject go = new($"{label}, {entry.name} ({made.Key.material.name})") { layer = ReachLayers.Detail };
 					go.transform.SetParent(dressed.holder.transform, false);
 					go.AddComponent<MeshFilter>().sharedMesh = combined;
 					MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -2150,7 +2150,7 @@ namespace Layout
 				bands[band].things.Add(i);
 				bands[band].height = Mathf.Max(bands[band].height, Mathf.Min(height, TallFrom));
 			}
-			List<Entry> entries = new List<Entry>();
+			List<Entry> entries = new();
 			foreach (Entry entry in bands)
 			{
 				if (entry != null)
@@ -2187,12 +2187,12 @@ namespace Layout
 		/// inactive holder and read back
 		private List<(Mesh, Material, Matrix4x4)> Template(GeometryOutput output)
 		{
-			List<(Mesh, Material, Matrix4x4)> parts = new List<(Mesh, Material, Matrix4x4)>();
+			List<(Mesh, Material, Matrix4x4)> parts = new();
 			if (output == null)
 			{
 				return parts;
 			}
-			GameObject template = new GameObject("River Template");
+			GameObject template = new("River Template");
 			template.SetActive(false);
 			template.transform.SetParent(transform, false);
 			output.Build(template.transform, null, colliders: false, layer: gameObject.layer);
@@ -2230,7 +2230,7 @@ namespace Layout
 			{
 				return;
 			}
-			Dictionary<int, List<int>> byLake = new Dictionary<int, List<int>>();
+			Dictionary<int, List<int>> byLake = new();
 			foreach ((int l, int t, int _) in prepared.lakeParts)
 			{
 				if (!byLake.TryGetValue(l, out List<int> list))
@@ -2245,10 +2245,10 @@ namespace Layout
 				float level = 1 + lake.surface / radius;
 				// One character for the whole lake, whichever cell builds which part of it
 				Vector2 carried = WaterCharacter.At(lake.points[0], lake.surface);
-				List<Vector3> vertices = new List<Vector3>();
-				List<Vector3> normals = new List<Vector3>();
-				List<Color> colours = new List<Color>();
-				List<int> triangles = new List<int>();
+				List<Vector3> vertices = new();
+				List<Vector3> normals = new();
+				List<Color> colours = new();
+				List<int> triangles = new();
 				foreach (int t in entry.Value)
 				{
 					for (int k = 0; k < 3; k++)
@@ -2266,14 +2266,14 @@ namespace Layout
 				}
 				FaceUp(vertices, triangles);
 				string label = lake.depth >= 3 ? "Lake Water" : "Pond Water";
-				Mesh mesh = new Mesh { name = label };
+				Mesh mesh = new() { name = label };
 				mesh.SetVertices(vertices);
 				mesh.SetNormals(normals);
 				mesh.SetColors(colours);
 				mesh.SetUVs(0, new Vector2[vertices.Count]);
 				mesh.SetTriangles(triangles, 0);
 				mesh.RecalculateBounds();
-				GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
+				GameObject go = new(label) { layer = holder.gameObject.layer };
 				go.transform.SetParent(holder, false);
 				go.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -2302,10 +2302,10 @@ namespace Layout
 		private static List<(string label, List<Vector3> triangles, List<Vector4> attributes)> BedInputs(Prepared prepared, Vector3[] directions, float[] heights,
 			int thingCount, int lakeFrom, float radius, int cell)
 		{
-			List<(string, List<Vector3>, List<Vector4>)> beds = new List<(string, List<Vector3>, List<Vector4>)>();
+			List<(string, List<Vector3>, List<Vector4>)> beds = new();
 			for (int b = 0; b < prepared.beds.Count; b++)
 			{
-				System.Random random = new System.Random(prepared.bedLooks[b].seed);
+				System.Random random = new(prepared.bedLooks[b].seed);
 				(int from, int stations) = prepared.beds[b];
 				int first = thingCount + from;
 				// (the corners in a lent array, the triangles in lent lists, given back once they are laid: BuildWater)
@@ -2342,7 +2342,7 @@ namespace Layout
 			}
 			if (prepared.lakeParts.Count > 0)
 			{
-				System.Random random = new System.Random(cell * 37 + 5);
+				System.Random random = new(cell * 37 + 5);
 				List<Vector3> triangles = Lent<Vector3>.List();
 				List<Vector4> attributes = Lent<Vector4>.List();
 				int perTriangle = (LakeCuts + 1) * (LakeCuts + 2) / 2;
@@ -2422,14 +2422,14 @@ namespace Layout
 				colours[i] = new Color(a.x, a.y, a.z, 1);
 				cover[i] = new Vector2(a.w, 0);
 			}
-			Mesh mesh = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			Mesh mesh = new() { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.vertices = vertices;
 			mesh.normals = normals;
 			mesh.colors = colours;
 			mesh.uv2 = cover;
 			mesh.SetTriangles(laid.triangles, 0);
 			mesh.RecalculateBounds();
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
+			GameObject go = new(label) { layer = holder.gameObject.layer };
 			go.transform.SetParent(holder, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -2443,9 +2443,9 @@ namespace Layout
 		private void Shores(Prepared prepared, Vector3[] directions, float[] heights, int lakeFrom, float radius, float scale, int cell,
 			List<(Thing thing, Vector3 at)> shore)
 		{
-			List<Vector3> spots = new List<Vector3>();
-			List<float> above = new List<float>();
-			HashSet<Vector3Int> taken = new HashSet<Vector3Int>();
+			List<Vector3> spots = new();
+			List<float> above = new();
+			HashSet<Vector3Int> taken = new();
 			int perTriangle = (LakeCuts + 1) * (LakeCuts + 2) / 2;
 			foreach ((int l, int _, int from) in prepared.lakeParts)
 			{
@@ -2475,12 +2475,12 @@ namespace Layout
 		/// little gravel at the water's edge. One routine for every world that dresses a shore
 		private static List<(Thing thing, Vector3 at)> ShoreThings(List<Vector3> spots, List<float> above, float scale, int cell, System.Func<Vector3, Occupant, bool> allows)
 		{
-			List<(Thing thing, Vector3 at)> shore = new List<(Thing thing, Vector3 at)>();
+			List<(Thing thing, Vector3 at)> shore = new();
 			if (spots.Count == 0)
 			{
 				return shore;
 			}
-			System.Random random = new System.Random(cell * 41 + 9);
+			System.Random random = new(cell * 41 + 9);
 			// The ground's own points lie in rows: each moved up to a step by chance first, so the clumps don't show them
 			for (int i = 0; i < spots.Count; i++)
 			{
@@ -2521,7 +2521,7 @@ namespace Layout
 		/// in the body's metres with how far it lies over the lake's surface, seeded as this builder seeds its own
 		public static List<Dressed> ShoreDressing(List<Vector3> spots, List<float> above, int cell, System.Func<Vector3, Occupant, bool> allows)
 		{
-			List<Dressed> found = new List<Dressed>();
+			List<Dressed> found = new();
 			foreach ((Thing thing, Vector3 at) in ShoreThings(spots, above, 1, cell, allows))
 			{
 				Thing placed = thing;
@@ -2531,7 +2531,7 @@ namespace Layout
 			return found;
 		}
 
-		private static Dressed AsDressed(Thing thing) => new Dressed
+		private static Dressed AsDressed(Thing thing) => new()
 		{
 			graph = $"Wild/{Kinds[thing.kind]}", key = BakeKey(thing.kind, thing.variant), seed = thing.variant + 1, at = thing.at, turn = thing.turn, scale = thing.scale,
 			shadows = (thing.kind == Rock || thing.kind == MossyRock) && thing.scale >= ShadowFrom,
@@ -2561,13 +2561,13 @@ namespace Layout
 				float middle = (1 - Mathf.Abs(a.y * 2 - 1)) * (1 - a.w);
 				colours[i] = new Color(Mathf.Lerp(0.3f, 0.9f, middle), carried.x, carried.y, Mathf.Lerp(0.6f, 0.92f, middle) * (1 - a.w));
 			}
-			List<int> triangles = new List<int>(cut.triangles);
-			List<Vector3> list = new List<Vector3>(vertices);
+			List<int> triangles = new(cut.triangles);
+			List<Vector3> list = new(vertices);
 			FaceUp(list, triangles);
-			Mesh mesh = new Mesh { name = label, vertices = vertices, normals = normals, uv = uvs, colors = colours };
+			Mesh mesh = new() { name = label, vertices = vertices, normals = normals, uv = uvs, colors = colours };
 			mesh.SetTriangles(triangles, 0);
 			mesh.RecalculateBounds();
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
+			GameObject go = new(label) { layer = holder.gameObject.layer };
 			go.transform.SetParent(holder, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -2621,12 +2621,12 @@ namespace Layout
 			}
 			// Facing up from the planet, each triangle for itself: a tight bend can fold the first one over, and everything
 			// flipped by that one faced the ground and went unseen (Majeric, 2026-11-01: a whole cell's water missing)
-			List<int> faced = new List<int>(triangles);
+			List<int> faced = new(triangles);
 			FaceUp(new List<Vector3>(vertices), faced);
-			Mesh mesh = new Mesh { name = label, vertices = vertices, normals = normals, uv = uvs, colors = colours };
+			Mesh mesh = new() { name = label, vertices = vertices, normals = normals, uv = uvs, colors = colours };
 			mesh.SetTriangles(faced, 0);
 			mesh.RecalculateBounds();
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
+			GameObject go = new(label) { layer = holder.gameObject.layer };
 			go.transform.SetParent(holder, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer renderer = go.AddComponent<MeshRenderer>();

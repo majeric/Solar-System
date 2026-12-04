@@ -44,7 +44,7 @@ namespace Heliopause.GeometryNodes
 
 			// The tower at the back corner, battered, with its own parapet
 			float tx = hx - tower / 2, tz = -hz + tower / 2;
-			List<Vector3[]> rings = new List<Vector3[]>
+			List<Vector3[]> rings = new()
 			{
 				Ring(V(tx, 0, tz), tower * 0.74f, tower * 0.74f, 1, 4), Ring(V(tx, 2.4f, tz), tower * 0.7f, tower * 0.7f, 1, 4), Ring(V(tx, towerTop, tz), tower * 0.66f, tower * 0.66f, 1, 4),
 			};
@@ -234,7 +234,7 @@ namespace Heliopause.GeometryNodes
 		{
 			const float Wide = 0.6f, High = 0.7f, Middle = 1.5f;
 			float a = angle * Mathf.Deg2Rad;
-			Vector3 outward = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)), along = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a));
+			Vector3 outward = new(Mathf.Cos(a), 0, Mathf.Sin(a)), along = new(-Mathf.Sin(a), 0, Mathf.Cos(a));
 			float face = Mathf.Lerp(radius, radius * 0.96f, (Middle - High / 2 - 0.07f) / Drum) * Mathf.Cos(Mathf.PI / Sides);
 			Plate(w, centre + outward * (face + 0.02f), outward, along, Middle, Wide / 2 + 0.07f, High / 2 + 0.07f, LightWood);
 			Plate(w, centre + outward * (face + 0.04f), outward, along, Middle, Wide / 2, High / 2, Glass);
@@ -298,7 +298,7 @@ namespace Heliopause.GeometryNodes
 			{
 				float a0 = Mathf.PI * k / n, a1 = Mathf.PI * (k + 1) / n;
 				Vector3 p = V(x + Mathf.Cos(a0) * half, spring + Mathf.Sin(a0) * rise, 0), q = V(x + Mathf.Cos(a1) * half, spring + Mathf.Sin(a1) * rise, 0);
-				Vector3 normal = new Vector3((p.x + q.x) / 2 - x, ((p.y + q.y) / 2 - spring) * half / rise, 0);
+				Vector3 normal = new((p.x + q.x) / 2 - x, ((p.y + q.y) / 2 - spring) * half / rise, 0);
 				// (the crown, the middle half of the curve, planted; the haunches sand)
 				Color shade = k >= n / 4 && k < n - n / 4 ? Green : Tone(FormKit.Sand, 0.96f + 0.08f * Hash(seed, k));
 				FormMesh.Poly(w, new[] { p + Vector3.forward * front, p + Vector3.forward * back, q + Vector3.forward * back, q + Vector3.forward * front }, normal, shade);
@@ -306,7 +306,7 @@ namespace Heliopause.GeometryNodes
 
 			foreach (float end in new[] { back, front })
 			{
-				List<Vector3> face = new List<Vector3>();
+				List<Vector3> face = new();
 				for (int k = 0; k <= n; k++)
 				{
 					float a = Mathf.PI * k / n;

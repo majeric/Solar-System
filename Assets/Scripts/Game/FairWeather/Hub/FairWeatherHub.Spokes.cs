@@ -66,7 +66,7 @@ namespace FairWeather
 			for (int k = 0; k < SpokeCount; k++)
 			{
 				float a = SpokeAngle(k);
-				Spoke spoke = new Spoke { Angle = a, D = Dir(a), Tn = Tangent(a) };
+				Spoke spoke = new() { Angle = a, D = Dir(a), Tn = Tangent(a) };
 				spoke.Floor = GroundRadius(spoke);
 				_spokes.Add(spoke);
 			}
@@ -116,7 +116,7 @@ namespace FairWeather
 		/// inside faces too (seen from a car), from the hub's lobby to the terminal; and thin walls to stop a ship
 		private void Shaft(int k, Spoke spoke)
 		{
-			Part p = new Part(this, $"Spoke {k + 1}", _root);
+			Part p = new(this, $"Spoke {k + 1}", _root);
 			Vector3 d = spoke.D;
 			Vector3 t = spoke.Tn;
 			Vector3 y0 = Vector3.up * CasingY0;
@@ -190,7 +190,7 @@ namespace FairWeather
 		/// wall to a white doorway and a step onto the ring's floor
 		private void Terminal(int k, Spoke spoke)
 		{
-			Part p = new Part(this, $"Terminal {k + 1}", _root);
+			Part p = new(this, $"Terminal {k + 1}", _root);
 			Vector3 d = spoke.D;
 			Vector3 t = spoke.Tn;
 			Vector3 up = -d;
@@ -322,8 +322,8 @@ namespace FairWeather
 			for (int sub = 0; sub < mesh.subMeshCount; sub++)
 			{
 				int[] triangles = mesh.GetTriangles(sub);
-				List<int> kept = new List<int>();
-				List<int> removed = new List<int>();
+				List<int> kept = new();
+				List<int> removed = new();
 				for (int i = 0; i < triangles.Length; i += 3)
 				{
 					bool inPlane = true;
@@ -339,7 +339,7 @@ namespace FairWeather
 				}
 
 				// The face's corners: nearest and furthest from the axis at each end along the ring
-				List<Vector3> corners = new List<Vector3>();
+				List<Vector3> corners = new();
 				foreach (int index in removed)
 				{
 					if (!corners.Exists(c => (c - vertices[index]).sqrMagnitude < 1e-4f))
@@ -363,11 +363,11 @@ namespace FairWeather
 				Vector3 h1 = Hole(PassageHalfU, top);
 				Vector3 h2 = Hole(PassageHalfU, bottom);
 				Vector3 h3 = Hole(-PassageHalfU, bottom);
-				List<Vector3> v = new List<Vector3>(vertices);
-				List<Vector3> nrm = new List<Vector3>(normals);
-				List<Vector2> uv = new List<Vector2>(uvs);
-				List<Color> col = new List<Color>(colours);
-				List<Vector4> tan = new List<Vector4>(tangents);
+				List<Vector3> v = new(vertices);
+				List<Vector3> nrm = new(normals);
+				List<Vector2> uv = new(uvs);
+				List<Color> col = new(colours);
+				List<Vector4> tan = new(tangents);
 				int template = removed[0];
 				void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 e)
 				{
@@ -432,7 +432,7 @@ namespace FairWeather
 				Vector3 up = -spoke.D;
 				Quaternion turn = Quaternion.LookRotation(Vector3.up, up);
 				float length = bottom - topStop;
-				ElevatorProfile profile = new ElevatorProfile(length, s => w2 * (bottom - s), CarAcceleration, CarCruise, CarComfort);
+				ElevatorProfile profile = new(length, s => w2 * (bottom - s), CarAcceleration, CarCruise, CarComfort);
 				ElevatorCar car = ElevatorCarKit.Build($"Fair Weather Lift {k + 1}", gameObject.layer, _m.CarLook);
 				car.NameStops("the ring", "the hub");
 				int start = k % 2;

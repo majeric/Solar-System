@@ -14,7 +14,7 @@ namespace HumbleAbode
 		public float seconds = 1.5f;
 
 		private static readonly int AppearId = Shader.PropertyToID("_Appear");
-		private static readonly ProfilerMarker UpdateMarker = new ProfilerMarker("Appear.Update");
+		private static readonly ProfilerMarker UpdateMarker = new("Appear.Update");
 		private Renderer[] _renderers;
 		private bool[] _hadBlock;
 		private MaterialPropertyBlock _block;

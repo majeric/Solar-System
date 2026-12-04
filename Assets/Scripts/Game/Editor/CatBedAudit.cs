@@ -80,7 +80,7 @@ public static class CatBedAudit
 	{
 		GameObject shipPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShipPath);
 		GameObject catPrefab = Resources.Load<GameObject>("Cat");
-		PreviewRenderUtility rig = new PreviewRenderUtility();
+		PreviewRenderUtility rig = new();
 		try
 		{
 			GameObject ship = (GameObject)PrefabUtility.InstantiatePrefab(shipPrefab);
@@ -100,9 +100,9 @@ public static class CatBedAudit
 			// Which way the meshes' triangles face: a point 6 cm under the first shelf's top must read as inside
 			Tri[] probeTris = Near(tris, beds[0].position, 0.8f);
 			bool flip = !Inside(probeTris, beds[0].position, up, false) && Inside(probeTris, beds[0].position, up, true);
-			StringBuilder report = new StringBuilder();
+			StringBuilder report = new();
 
-			List<GameObject> cats = new List<GameObject>();
+			List<GameObject> cats = new();
 			foreach (Transform bed in beds)
 			{
 				GameObject cat = (GameObject)PrefabUtility.InstantiatePrefab(catPrefab, bed);
@@ -168,7 +168,7 @@ public static class CatBedAudit
 				}
 
 				int touching = 0;
-				StringBuilder overlaps = new StringBuilder();
+				StringBuilder overlaps = new();
 				for (int i = 0; i < cats.Count; i++)
 				{
 					for (int j = i + 1; j < cats.Count; j++)
@@ -190,7 +190,7 @@ public static class CatBedAudit
 
 				int[,] pixels = IdPixels(rig, cats, views);
 				int hidden = 0, hanging = 0, notStanding = 0, standingPixels = 0;
-				StringBuilder lines = new StringBuilder();
+				StringBuilder lines = new();
 				for (int i = 0; i < cats.Count; i++)
 				{
 					int best = 0, bestView = 0, standing = 0;
@@ -286,10 +286,10 @@ public static class CatBedAudit
 	/// The cat's skinned meshes as the animation has them now, in world space
 	private static Vector3[] CatVertices(GameObject cat)
 	{
-		List<Vector3> all = new List<Vector3>();
+		List<Vector3> all = new();
 		foreach (SkinnedMeshRenderer r in cat.GetComponentsInChildren<SkinnedMeshRenderer>())
 		{
-			Mesh baked = new Mesh();
+			Mesh baked = new();
 			r.BakeMesh(baked, true);
 			Matrix4x4 toWorld = Matrix4x4.TRS(r.transform.position, r.transform.rotation, Vector3.one);
 			all.AddRange(baked.vertices.Select(v => toWorld.MultiplyPoint3x4(v)));
@@ -301,7 +301,7 @@ public static class CatBedAudit
 
 	private static List<Tri> ShipTriangles(GameObject ship)
 	{
-		List<Tri> tris = new List<Tri>();
+		List<Tri> tris = new();
 		foreach (MeshRenderer r in ship.GetComponentsInChildren<MeshRenderer>())
 		{
 			MeshFilter f = r.GetComponent<MeshFilter>();
@@ -380,7 +380,7 @@ public static class CatBedAudit
 	/// Where a player's eyes are: each seat, the door, and a walk down the aisle at standing height
 	private static List<(string name, Vector3 eye)> Viewpoints(GameObject ship)
 	{
-		List<(string, Vector3)> views = new List<(string, Vector3)>();
+		List<(string, Vector3)> views = new();
 		Transform[] all = ship.GetComponentsInChildren<Transform>(true);
 		Collider[] colliders = ship.GetComponentsInChildren<Collider>();
 		foreach (Transform t in all.Where(t => t.name.StartsWith("Seat_") && t.name.EndsWith("_Point")))
@@ -424,10 +424,10 @@ public static class CatBedAudit
 	private static int[,] IdPixels(PreviewRenderUtility rig, List<GameObject> cats, List<(string name, Vector3 eye)> views)
 	{
 		Shader flat = Shader.Find("Unlit/Color");
-		Dictionary<Renderer, Material[]> originals = new Dictionary<Renderer, Material[]>();
+		Dictionary<Renderer, Material[]> originals = new();
 		for (int i = 0; i < cats.Count; i++)
 		{
-			Material id = new Material(flat) { color = IdColour(i) };
+			Material id = new(flat) { color = IdColour(i) };
 			foreach (Renderer r in cats[i].GetComponentsInChildren<Renderer>())
 			{
 				originals[r] = r.sharedMaterials;
@@ -498,7 +498,7 @@ public static class CatBedAudit
 		RenderTexture copy = RenderTexture.GetTemporary(width, height, 24);
 		Graphics.Blit(result, copy);
 		RenderTexture.active = copy;
-		Texture2D image = new Texture2D(width, height, TextureFormat.RGB24, false);
+		Texture2D image = new(width, height, TextureFormat.RGB24, false);
 		image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 		image.Apply();
 		RenderTexture.active = previous;
@@ -516,7 +516,7 @@ public static class CatBedAudit
 		lamp.type = LightType.Point;
 		lamp.range = 12;
 		lamp.intensity = 1.5f;
-		List<Texture2D> shots = new List<Texture2D>();
+		List<Texture2D> shots = new();
 		foreach ((string name, Vector3 eye) in views.Where(v => v.name != "Aisle 1" && v.name != "Aisle 5"))
 		{
 			foreach (float side in new[] { -1f, 1f })
@@ -531,7 +531,7 @@ public static class CatBedAudit
 		}
 
 		int columns = 4, rows = Mathf.CeilToInt(shots.Count / (float)columns);
-		Texture2D sheet = new Texture2D(SheetWidth * columns, SheetHeight * rows, TextureFormat.RGB24, false);
+		Texture2D sheet = new(SheetWidth * columns, SheetHeight * rows, TextureFormat.RGB24, false);
 		for (int k = 0; k < shots.Count; k++)
 		{
 			sheet.SetPixels((k % columns) * SheetWidth, (rows - 1 - k / columns) * SheetHeight, SheetWidth, SheetHeight, shots[k].GetPixels());

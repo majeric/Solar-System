@@ -105,7 +105,7 @@ namespace Heliopause.GeometryNodes
 			{
 				s.style = Style.Girder;
 			}
-			RuinWriter w = new RuinWriter(s.colliders);
+			RuinWriter w = new(s.colliders);
 			switch (s.part)
 			{
 				case Part.GirderSpan:
@@ -135,7 +135,7 @@ namespace Heliopause.GeometryNodes
 				return null;
 			}
 			float half = s.span / 2, clear = s.span - 2 * AbutmentLength;
-			List<float> at = new List<float> { -half, -clear / 2 };
+			List<float> at = new() { -half, -clear / 2 };
 			if (s.style == Style.StoneArch)
 			{
 				at.AddRange(Piers(s, LongestArch));
@@ -151,7 +151,7 @@ namespace Heliopause.GeometryNodes
 		private static List<float> Piers(Spec s, float longest)
 		{
 			float low = -(s.span - 2 * AbutmentLength) / 2, high = -low;
-			List<float> at = new List<float>();
+			List<float> at = new();
 			if (s.channelTo <= s.channelFrom)
 			{
 				Even(at, low, high, longest);
@@ -285,14 +285,14 @@ namespace Heliopause.GeometryNodes
 		{
 			w.Material = Plain;
 			float wide = Outer(s) + 0.5f, bottom = -s.bed - 0.5f;
-			Vector3 min = new Vector3(-wide, bottom, Mathf.Min(z, z + dir * AbutmentLength)), max = new Vector3(wide, top - 0.3f, Mathf.Max(z, z + dir * AbutmentLength));
+			Vector3 min = new(-wide, bottom, Mathf.Min(z, z + dir * AbutmentLength)), max = new(wide, top - 0.3f, Mathf.Max(z, z + dir * AbutmentLength));
 			w.Block(min, max, s.stone, RuinWriter.Shade(s.stone, 1.08f));
 			w.Collide("Abutment", min, max);
 			foreach (float side in new[] { 1f, -1f })
 			{
 				// (back along the bank from the abutment's face, splayed out, as wing walls hold the bank behind it; their tops just under
 				// the way's, so they show only where the bank falls away beside it)
-				Vector3 from = new Vector3(side * wide, 0, z), to = from + new Vector3(side * 1.0f, 0, -dir * 2.2f);
+				Vector3 from = new(side * wide, 0, z), to = from + new Vector3(side * 1.0f, 0, -dir * 2.2f);
 				Vector3 alongWall = (to - from).normalized, right = Vector3.Cross(Vector3.up, alongWall);
 				float height = top - bottom - 0.45f;
 				w.Box((from + to) / 2 + Vector3.up * (bottom + height / 2), right, Vector3.up, new Vector3(0.25f, height / 2, (to - from).magnitude / 2), RuinWriter.Shade(s.stone, 0.9f), s.stone);
@@ -316,7 +316,7 @@ namespace Heliopause.GeometryNodes
 				{
 					float z = piers[k - 1];
 					w.Material = Plain;
-					Vector3 min = new Vector3(-outer - 0.2f, -s.bed - 0.4f, z - PierThickness / 2), max = new Vector3(outer + 0.2f, spring + 0.2f, z + PierThickness / 2);
+					Vector3 min = new(-outer - 0.2f, -s.bed - 0.4f, z - PierThickness / 2), max = new(outer + 0.2f, spring + 0.2f, z + PierThickness / 2);
 					w.Block(min, max, s.stone, s.stone);
 					w.Collide("Pier", min, max);
 					foreach (float side in new[] { 1f, -1f })
@@ -344,20 +344,20 @@ namespace Heliopause.GeometryNodes
 				// (each stone a joint's 2 mm short of the next, as RuinWriter's pull-in alone left neighbours sharing an edge where the arch turns)
 				float joint = 0.001f / r;
 				float a0 = -theta + 2 * theta * i / n + (i > 0 ? joint : 0), a1 = -theta + 2 * theta * (i + 1) / n - (i < n - 1 ? joint : 0);
-				Vector2 in0 = new Vector2(centre + r * Mathf.Sin(a0), yc + r * Mathf.Cos(a0)), in1 = new Vector2(centre + r * Mathf.Sin(a1), yc + r * Mathf.Cos(a1));
-				Vector2 out0 = new Vector2(centre + (r + ring) * Mathf.Sin(a0), yc + (r + ring) * Mathf.Cos(a0)), out1 = new Vector2(centre + (r + ring) * Mathf.Sin(a1), yc + (r + ring) * Mathf.Cos(a1));
+				Vector2 in0 = new(centre + r * Mathf.Sin(a0), yc + r * Mathf.Cos(a0)), in1 = new(centre + r * Mathf.Sin(a1), yc + r * Mathf.Cos(a1));
+				Vector2 out0 = new(centre + (r + ring) * Mathf.Sin(a0), yc + (r + ring) * Mathf.Cos(a0)), out1 = new(centre + (r + ring) * Mathf.Sin(a1), yc + (r + ring) * Mathf.Cos(a1));
 				w.Material = Plain;
 				Color shade = RuinWriter.Shade(s.stone, 0.82f);
 				// Each voussoir a closed stone across the way, its underside in the arch's shade, and the spandrel over it a closed block up to the
 				// slab's underside (not into its side face: Majeric's review found them fighting there). They were faces only, open at the back
 				// (Majeric, 2026-11-20: "None of them should have open models")
-				Vector3 At(float x, Vector2 p) => new Vector3(x, p.y, p.x);
+				Vector3 At(float x, Vector2 p) => new(x, p.y, p.x);
 				w.Prism(new[] { At(-outer, in0), At(-outer, in1), At(-outer, out1), At(-outer, out0) }, new[] { At(outer, in0), At(outer, in1), At(outer, out1), At(outer, out0) },
 					s.stone, s.stone, -1, s.stone, new[] { shade, s.stone, s.stone, s.stone });
 				float top0 = Mathf.Max(out0.y, DeckY(s, out0.x) - ArchSlab), top1 = Mathf.Max(out1.y, DeckY(s, out1.x) - ArchSlab);
 				if (top0 > out0.y + 0.02f || top1 > out1.y + 0.02f)
 				{
-					Vector2 t0 = new Vector2(out0.x, Mathf.Max(top0, out0.y + 0.02f)), t1 = new Vector2(out1.x, Mathf.Max(top1, out1.y + 0.02f));
+					Vector2 t0 = new(out0.x, Mathf.Max(top0, out0.y + 0.02f)), t1 = new(out1.x, Mathf.Max(top1, out1.y + 0.02f));
 					Color wall = RuinWriter.Shade(s.stone, 0.95f);
 					Vector2 b0 = out0 + Vector2.up * 0.002f, b1 = out1 + Vector2.up * 0.002f;
 					w.Prism(new[] { At(-outer, b0), At(-outer, b1), At(-outer, t1), At(-outer, t0) }, new[] { At(outer, b0), At(outer, b1), At(outer, t1), At(outer, t0) }, wall, wall);
@@ -413,8 +413,8 @@ namespace Heliopause.GeometryNodes
 				{
 					float z0 = Mathf.Lerp(-half, half, i / (float)n), z1 = Mathf.Lerp(-half, half, (i + 1) / (float)n);
 					float y0 = DeckY(s, z0), y1 = DeckY(s, z1), top = planted ? 0.95f : 0.6f;
-					Vector3 along = new Vector3(0, y1 - y0, z1 - z0);
-					Vector3 a = new Vector3(x, (y0 + y1) / 2 + top / 2, (z0 + z1) / 2);
+					Vector3 along = new(0, y1 - y0, z1 - z0);
+					Vector3 a = new(x, (y0 + y1) / 2 + top / 2, (z0 + z1) / 2);
 					Vector3 up = Vector3.Cross(along.normalized, Vector3.right) * -1;
 					if (Vector3.Dot(up, Vector3.up) < 0)
 					{
@@ -467,7 +467,7 @@ namespace Heliopause.GeometryNodes
 				// A planter along the edge, then the glass rail outside it
 				float x0 = side * (Outer(s) - 0.05f), x1 = side * (Outer(s) + 0.45f);
 				w.Material = Plain;
-				Vector3 min = new Vector3(Mathf.Min(x0, x1), DeckY(s, 0), -half + 0.4f), max = new Vector3(Mathf.Max(x0, x1), DeckY(s, 0) + 0.55f, half - 0.4f);
+				Vector3 min = new(Mathf.Min(x0, x1), DeckY(s, 0), -half + 0.4f), max = new(Mathf.Max(x0, x1), DeckY(s, 0) + 0.55f, half - 0.4f);
 				w.Block(min, max, s.stone, Bed, Planting);
 				w.Collide("Planter", min, max);
 				for (float z = -half + 1; z < half - 1; z += 1.6f)
@@ -492,7 +492,7 @@ namespace Heliopause.GeometryNodes
 			const float Radius = 0.45f;
 			foreach (float side in new[] { 1f, -1f })
 			{
-				Vector3 foot = new Vector3(side * apart, bottom, z);
+				Vector3 foot = new(side * apart, bottom, z);
 				// (a closed drum, its top a hair under the cap: it was its sides only)
 				Vector3[] low = new Vector3[Sides], high = new Vector3[Sides];
 				for (int i = 0; i < Sides; i++)
@@ -525,7 +525,7 @@ namespace Heliopause.GeometryNodes
 				{
 					float z = Mathf.Lerp(-clear / 2, clear / 2, i / (float)n);
 					float y = DeckY(s, 0) + rise - r + Mathf.Sqrt(Mathf.Max(0, r * r - z * z));
-					Vector3 point = new Vector3(x, y, z);
+					Vector3 point = new(x, y, z);
 					if (i > 0)
 					{
 						w.Material = Plain;
@@ -559,7 +559,7 @@ namespace Heliopause.GeometryNodes
 				{
 					float z = Mathf.Lerp(-half + 0.2f, half - 0.2f, i / (float)posts), y = DeckY(s, z);
 					w.Beam(new Vector3(x, y, z), new Vector3(x, y + ParapetHeight, z), 0.07f, White);
-					Vector3 top = new Vector3(x, y + ParapetHeight, z), mid = new Vector3(x, y + 0.55f, z);
+					Vector3 top = new(x, y + ParapetHeight, z), mid = new(x, y + 0.55f, z);
 					if (i > 0)
 					{
 						w.Beam(lastTop, top, 0.08f, White);
@@ -584,8 +584,8 @@ namespace Heliopause.GeometryNodes
 			private readonly Vector3[] points;
 			private readonly float[] along;
 			private readonly float span, scale;
-			private readonly List<float> knotZ = new List<float>();
-			private readonly List<Vector3> knotAt = new List<Vector3>(), knotAcross = new List<Vector3>();
+			private readonly List<float> knotZ = new();
+			private readonly List<Vector3> knotAt = new(), knotAcross = new();
 
 			private Bend(Vector3[] path, float span)
 			{
@@ -731,7 +731,7 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			Geometry curve = ctx.Geometry("Curve");
-			Vector3[] path = { new Vector3(0, 0, -6), new Vector3(0, 0, 6) };
+			Vector3[] path = { new(0, 0, -6), new(0, 0, 6) };
 			if (curve != null && curve.Curves != null && curve.Curves.SplineCount > 0 && curve.Curves.SplineSize[0] >= 2)
 			{
 				path = new Vector3[curve.Curves.SplineSize[0]];
@@ -748,7 +748,7 @@ namespace Heliopause.GeometryNodes
 			}
 			Vector3 start = path[0], end = path[^1];
 			float span = Mathf.Max(4, length);
-			BridgeKit.Spec spec = new BridgeKit.Spec
+			BridgeKit.Spec spec = new()
 			{
 				style = (BridgeKit.Style)Mathf.Clamp(ctx.Int("Style"), 0, 2),
 				part = (BridgeKit.Part)System.Enum.Parse(typeof(BridgeKit.Part), ctx.Setting("Part")),

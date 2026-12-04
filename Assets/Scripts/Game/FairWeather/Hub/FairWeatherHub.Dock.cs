@@ -14,14 +14,14 @@ namespace FairWeather
 		/// (in a preview, a child of the habitat, unturned)
 		private void BuildDock()
 		{
-			GameObject go = new GameObject("Fair Weather Dock") { layer = gameObject.layer };
+			GameObject go = new("Fair Weather Dock") { layer = gameObject.layer };
 			if (_preview)
 			{
 				go.transform.SetParent(transform, false);
 			}
 			Transform root = go.transform;
 
-			Part p = new Part(this, "Corridor", root);
+			Part p = new(this, "Corridor", root);
 			float length = PortY - SealY;
 			const float span = 2 * DockHalf;
 			Wall(p, new Vector3(DockHalf, SealY, -DockHalf - T), Vector3.up, Vector3.forward, Vector3.right, length, span + 2 * T, _m.White);
@@ -33,7 +33,7 @@ namespace FairWeather
 			{
 				foreach (float sz in new[] { -1f, 1f })
 				{
-					Vector3 c = new Vector3(sx * (DockHalf - 0.25f), 0, sz * (DockHalf - 0.25f));
+					Vector3 c = new(sx * (DockHalf - 0.25f), 0, sz * (DockHalf - 0.25f));
 					Strut(cyan, c + Vector3.up * (SealY + 0.5f), c + Vector3.up * (PortY - 0.5f), 0.03f, Vector3.right);
 				}
 			}
@@ -43,16 +43,16 @@ namespace FairWeather
 			}
 
 			// The airlock's wall at the corridor's end, with the round opening the collar slides out through
-			Vector3 wallCentre = new Vector3(0, PortY, 0);
+			Vector3 wallCentre = new(0, PortY, 0);
 			Kit white = p.K("Walls", _m.White);
-			Kit solid = new Kit();
+			Kit solid = new();
 			SpaceElevator.RoundHoledWall(white, wallCentre, Vector3.right, Vector3.forward, Vector3.up, DockHalf + T, DockHalf + T, DockHalf + T, AirlockPort.OpeningRadius, 0.1f, AirlockPort.FlangeSides);
 			SpaceElevator.RoundHoledWall(solid, wallCentre, Vector3.right, Vector3.forward, Vector3.up, DockHalf + T, DockHalf + T, DockHalf + T, AirlockPort.OpeningRadius, 0.1f);
 			p.MeshCollider("End Wall Collider", solid);
 			p.Flush();
 
 			// Outside: the module, its bearing ring at the seal, the nose round the airlock, its lights
-			Part o = new Part(this, "Module", root);
+			Part o = new(this, "Module", root);
 			Kit hull = o.K("Hull", _m.Hull);
 			Shell(hull, SealY + 0.05f, DockNoseY, DockRadius, DockRadius, 32);
 			Annulus(hull, SealY + 0.05f, DockHalf * 1.45f, DockRadius, 32, false);
@@ -68,7 +68,7 @@ namespace FairWeather
 			// Floodlights on the nose, lighting a ship's tail as it comes in
 			foreach (float s in new[] { -1f, 1f })
 			{
-				Vector3 at = new Vector3(0, PortY - 0.06f, s * 2.8f);
+				Vector3 at = new(0, PortY - 0.06f, s * 2.8f);
 				LampWithFitting(o, at, Vector3.up, Vector3.right, 16, 1.5f);
 			}
 			o.MeshCollider("Hull Collider", hull);
@@ -81,7 +81,7 @@ namespace FairWeather
 				return;
 			}
 
-			GameObject portObject = new GameObject("Airlock Port") { layer = gameObject.layer };
+			GameObject portObject = new("Airlock Port") { layer = gameObject.layer };
 			portObject.transform.SetParent(root, false);
 			portObject.transform.localPosition = wallCentre;
 			Quaternion portTurn = Quaternion.LookRotation(Vector3.up, Vector3.forward);

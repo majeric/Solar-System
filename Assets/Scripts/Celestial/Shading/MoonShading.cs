@@ -59,7 +59,7 @@ public class MoonShading : CelestialBodyShading
 		material.SetVector(HeightMinMaxId, heightMinMax);
 		material.SetFloat(BodyScaleId, bodyScale);
 
-		PRNG prng = new PRNG(seed);
+		PRNG prng = new(seed);
 
 		if (randomize)
 		{
@@ -112,7 +112,7 @@ public class MoonShading : CelestialBodyShading
 
 	private void SetBiomeSettings(PRNG prng, Material material)
 	{
-		Vector4 biomeValues = new Vector4(prng.SignedValueBiasExtremes(0.3f), prng.SignedValueBiasExtremes(0.3f) * 0.4f, prng.SignedValueBiasExtremes(0.3f) * 0.3f, prng.SignedValueBiasCentre(0.3f) * .7f);
+		Vector4 biomeValues = new(prng.SignedValueBiasExtremes(0.3f), prng.SignedValueBiasExtremes(0.3f) * 0.4f, prng.SignedValueBiasExtremes(0.3f) * 0.3f, prng.SignedValueBiasCentre(0.3f) * .7f);
 		material.SetVector(RandomBiomeValuesId, biomeValues);
 		float warpStrength = prng.SignedValueBiasCentre(.65f) * 30;
 		material.SetFloat(BiomeBlendStrengthId, prng.Range(2f, 12) + Mathf.Abs(warpStrength) / 2);
@@ -121,7 +121,7 @@ public class MoonShading : CelestialBodyShading
 
 	private void SetColours(PRNG rand, Material material)
 	{
-		Chance colChance = new Chance(rand);
+		Chance colChance = new(rand);
 		Vector3 primaryA_HSV = Vector3.zero;
 		Vector3 secondaryA_HSV = Vector3.zero;
 		Vector3 primaryB_HSV = Vector3.zero;
@@ -190,18 +190,18 @@ public class MoonShading : CelestialBodyShading
 		const string detailWarpNoiseSuffix = "_detailWarp";
 		const string detailNoiseSuffix = "_detail";
 
-		PRNG prng = new PRNG(seed);
-		PRNG prng2 = new PRNG(seed);
+		PRNG prng = new(seed);
+		PRNG prng2 = new(seed);
 		if (randomize)
 		{
 			// warp 1
-			SimpleNoiseSettings randomizedBiomeWarpNoise = new SimpleNoiseSettings();
+			SimpleNoiseSettings randomizedBiomeWarpNoise = new();
 			randomizedBiomeWarpNoise.elevation = prng.Range(0.8f, 3f);
 			randomizedBiomeWarpNoise.scale = prng.Range(1f, 3f);
 			randomizedBiomeWarpNoise.SetComputeValues(shadingDataCompute, prng2, biomeWarpNoiseSuffix);
 
 			// warp 2
-			SimpleNoiseSettings randomizedDetailWarpNoise = new SimpleNoiseSettings();
+			SimpleNoiseSettings randomizedDetailWarpNoise = new();
 			randomizedDetailWarpNoise.scale = prng.Range(1f, 3f);
 			randomizedDetailWarpNoise.elevation = prng.Range(1f, 5f);
 			randomizedDetailWarpNoise.SetComputeValues(shadingDataCompute, prng2, detailWarpNoiseSuffix);
@@ -242,19 +242,19 @@ public class MoonShading : CelestialBodyShading
 	// Pick craters to be shaded with radial streaks emanating from them 
 	private void SetCraters(MoonShape moonShape)
 	{
-		PRNG random = new PRNG(ejectaRaySeed);
+		PRNG random = new(ejectaRaySeed);
 		//int desiredNumCraterRays = random.Range (5, 15);
 		//desiredNumCraterRays = 2;
 
 		// Sort craters from largest to smallest
-		List<CraterSettings.Crater> sortedCraters = new List<CraterSettings.Crater>(moonShape.craterSettings.cachedCraters);
+		List<CraterSettings.Crater> sortedCraters = new(moonShape.craterSettings.cachedCraters);
 		sortedCraters.Sort((a, b) => b.size.CompareTo(a.size));
 		int poolSize = Mathf.Clamp((int)((sortedCraters.Count - 1) * candidatePoolSize), 1, sortedCraters.Count);
 		sortedCraters = sortedCraters.GetRange(0, poolSize);
 		random.Shuffle(sortedCraters);
 
 		// Choose craters
-		List<CraterSettings.Crater> chosenCraters = new List<CraterSettings.Crater>();
+		List<CraterSettings.Crater> chosenCraters = new();
 
 		for (int i = 0; i < sortedCraters.Count; i++)
 		{

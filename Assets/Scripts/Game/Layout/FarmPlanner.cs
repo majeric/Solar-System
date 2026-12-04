@@ -71,15 +71,15 @@ namespace Layout
 	/// What a farmed cell holds beyond its features, worked out as the game reads the cell. Not in the file
 	public class FarmPlan
 	{
-		public readonly List<FieldParcel> parcels = new List<FieldParcel>();
+		public readonly List<FieldParcel> parcels = new();
 
 		/// The hedges, walls or fences between parcels, each a straight run
-		public readonly List<(Vector2 a, Vector2 b, EdgeKind kind)> borders = new List<(Vector2, Vector2, EdgeKind)>();
+		public readonly List<(Vector2 a, Vector2 b, EdgeKind kind)> borders = new();
 
-		public readonly List<FarmYard> yards = new List<FarmYard>();
+		public readonly List<FarmYard> yards = new();
 
 		/// Each greenhouse in the fields: its middle, the way it runs, and half its length and width (m)
-		public readonly List<(Vector2 centre, Vector2 along, float halfLength, float halfWidth)> greenhouses = new List<(Vector2, Vector2, float, float)>();
+		public readonly List<(Vector2 centre, Vector2 along, float halfLength, float halfWidth)> greenhouses = new();
 
 		/// How far each point of a grid over the cell is from ground where no plant may grow (m; ClearanceAt), and the grid's corner,
 		/// size and spacing
@@ -203,7 +203,7 @@ namespace Layout
 			inside = Mathf.Min(inside, FromTrack(p) - TrackVerge);
 			// (and a metre short of ground the claims keep plants off: a lake, a river's channel, a railway's earthworks)
 			inside = Mathf.Min(inside, ClearanceAt(p) - ClearStep / 2);
-			Vector2 across = new Vector2(-nearest.along.y, nearest.along.x);
+			Vector2 across = new(-nearest.along.y, nearest.along.x);
 			// (an orchard stands on grass: the ground draws it as fallow; a yard's lawn and gravel follow the crops in CropRows.hlsl's tables)
 			int ground = nearest.crop switch
 			{
@@ -294,7 +294,7 @@ namespace Layout
 
 		/// A crop's plant, its size (m, at least and at most) and how far apart it stands along a row: the Landscape scene's own
 		/// (LandscapeGraphs.Farmland), its graphs reused. Ploughed and fallow ground has none
-		private static readonly Dictionary<FieldCrop, (string graph, float low, float high, float apart)> Plants = new Dictionary<FieldCrop, (string, float, float, float)>
+		private static readonly Dictionary<FieldCrop, (string graph, float low, float high, float apart)> Plants = new()
 		{
 			[FieldCrop.Greens] = ("Landscape/Graphs/Bush", 0.35f, 0.5f, 0.9f), [FieldCrop.Wheat] = ("Landscape/Graphs/Tuft", 0.8f, 1.1f, 0.45f),
 			[FieldCrop.Lavender] = ("Landscape/Graphs/Bush", 0.5f, 0.7f, 0.9f), [FieldCrop.Pumpkins] = ("Wild/Pumpkin", 0.5f, 0.75f, 1.6f),
@@ -380,7 +380,7 @@ namespace Layout
 			{
 				return;
 			}
-			FarmPlan farm = new FarmPlan();
+			FarmPlan farm = new();
 			Farmsteads(plan, farm, RulesFor(plan.surface), HeightsFor(plan.surface), false);
 			foreach (FarmYard yard in farm.yards)
 			{
@@ -398,7 +398,7 @@ namespace Layout
 			{
 				return RecipeFarms.YardPads(reader, surface, padFlat);
 			}
-			List<PadEdit> pads = new List<PadEdit>();
+			List<PadEdit> pads = new();
 			for (int cell = 0; cell < reader.Count; cell++)
 			{
 				CellPlan plan = reader.Read(cell);
@@ -407,7 +407,7 @@ namespace Layout
 					continue;
 				}
 				// (the farmsteads alone, a yard's place doesn't hang on its fields; the worked fields' whole plan for their greenhouse)
-				FarmPlan farm = new FarmPlan();
+				FarmPlan farm = new();
 				if (plan.use == LandUse.Fields)
 				{
 					farm = Lay(plan, reader, false);
@@ -435,7 +435,7 @@ namespace Layout
 		/// and blended back past them, so neither end stands in the air or in the hill
 		internal static PadEdit GlassPad(CellPlan plan, WorldHeights heights, (Vector2 centre, Vector2 along, float halfLength, float halfWidth) glass, float padFlat)
 		{
-			Vector2 across = new Vector2(-glass.along.y, glass.along.x);
+			Vector2 across = new(-glass.along.y, glass.along.x);
 			float sum = heights.HeightAt(plan.ToWorld(glass.centre));
 			for (int k = 0; k < 4; k++)
 			{
@@ -451,7 +451,7 @@ namespace Layout
 		{
 			ClaimRules rules = RulesFor(plan.surface);
 			WorldHeights heights = HeightsFor(plan.surface);
-			FarmPlan farm = new FarmPlan();
+			FarmPlan farm = new();
 			Farmsteads(plan, farm, rules, heights, features);
 			foreach (FarmYard yard in farm.yards)
 			{
@@ -478,10 +478,10 @@ namespace Layout
 			return farm;
 		}
 
-		private static readonly object RulesLock = new object();
-		private static readonly Dictionary<string, ClaimRules> Rules = new Dictionary<string, ClaimRules>();
+		private static readonly object RulesLock = new();
+		private static readonly Dictionary<string, ClaimRules> Rules = new();
 
-		private static readonly Dictionary<string, WorldHeights> Grounds = new Dictionary<string, WorldHeights>();
+		private static readonly Dictionary<string, WorldHeights> Grounds = new();
 
 		private static string Body(ISurface surface) => surface == SphereSurface.Instance ? "Humble Abode" : "Fair Weather";
 
@@ -518,7 +518,7 @@ namespace Layout
 		/// The edges a cell's farm can open on: its lanes, or its longest edge if it has none
 		internal static List<int> Gates(CellPlan plan)
 		{
-			List<int> gates = new List<int>();
+			List<int> gates = new();
 			int count = plan.corners.Length, longest = 0;
 			for (int k = 0; k < count; k++)
 			{
@@ -555,7 +555,7 @@ namespace Layout
 				{
 					Vector2 a = plan.corners[gate], b = plan.corners[(gate + 1) % count];
 					Vector2 along = (b - a).normalized;
-					Vector2 inward = new Vector2(-along.y, along.x);
+					Vector2 inward = new(-along.y, along.x);
 					inward = Vector2.Dot(-a, inward) < 0 ? -inward : inward;
 					foreach (float share in AlongLane)
 					{
@@ -600,7 +600,7 @@ namespace Layout
 		/// air"). Nine points let a river slip between them; this looks every few metres, closer than the narrowest claim is wide
 		internal static bool Clear(CellPlan plan, ClaimRules rules, Vector2 centre, Vector2 along, float halfAlong, float halfAcross)
 		{
-			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 across = new(-along.y, along.x);
 			int n = Mathf.CeilToInt(2 * halfAlong / YardLook), m = Mathf.CeilToInt(2 * halfAcross / YardLook);
 			for (int i = 0; i <= n; i++)
 			{
@@ -665,7 +665,7 @@ namespace Layout
 			if (features)
 			{
 				// (the kit's vault runs along its x: turned so that x runs with the rows)
-				Vector2 across = new Vector2(-best.along.y, best.along.x);
+				Vector2 across = new(-best.along.y, best.along.x);
 				plan.features.Add(new CellFeature { kind = CellFeatureKind.CropPatch, at = bestAt, facing = Mathf.Atan2(across.y, across.x), species = (byte)FieldCrop.Greenhouse, scale = 1 });
 			}
 		}
@@ -770,7 +770,7 @@ namespace Layout
 				return;
 			}
 			float half = GateGap / 2 / (plan.corners[(yard.edge + 1) % plan.corners.Length] - plan.corners[yard.edge]).magnitude;
-			List<Vector2> runs = new List<Vector2>();
+			List<Vector2> runs = new();
 			foreach (Vector2 run in side.runs)
 			{
 				if (run.x < yard.share - half)
@@ -795,7 +795,7 @@ namespace Layout
 			Vector2 uphill = Vector2.zero;
 			for (int k = 0; k < Round; k++)
 			{
-				Vector2 way = new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4));
+				Vector2 way = new(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4));
 				float height = heights.HeightAt(plan.ToWorld(centre + way * room));
 				low = Mathf.Min(low, height);
 				high = Mathf.Max(high, height);
@@ -939,7 +939,7 @@ namespace Layout
 		private static void Parcels(CellPlan plan, FarmPlan farm, ClaimRules rules, WorldHeights heights, CellPack.Reader reader)
 		{
 			Vector2 lane = Contour(plan, heights, Vector2.zero, (plan.corners[1] - plan.corners[0]).normalized);
-			List<Vector2> outline = new List<Vector2>(plan.corners);
+			List<Vector2> outline = new(plan.corners);
 			for (int k = 0; k < plan.corners.Length; k++)
 			{
 				Vector2 a = plan.corners[k], b = plan.corners[(k + 1) % plan.corners.Length];
@@ -953,7 +953,7 @@ namespace Layout
 			float area = Area(outline);
 			(int most, float share, float _) = Grain(plan.use);
 			int wanted = Mathf.Clamp(Mathf.Min(NearPlace(plan, reader) ? NearParcels : FarParcels, Mathf.FloorToInt(area / (ParcelArea * share)), most), 1, NearParcels);
-			List<List<Vector2>> pieces = new List<List<Vector2>> { outline };
+			List<List<Vector2>> pieces = new() { outline };
 			// (rough pasture walled, as the hill country is)
 			EdgeKind kind = plan.use == LandUse.RoughPasture ? EdgeKind.Wall : BorderKind(plan);
 			for (int n = 1; n < wanted; n++)
@@ -964,7 +964,7 @@ namespace Layout
 					largest = Area(pieces[i]) > Area(pieces[largest]) ? i : largest;
 				}
 				List<Vector2> piece = pieces[largest];
-				Vector2 across = new Vector2(-lane.y, lane.x);
+				Vector2 across = new(-lane.y, lane.x);
 				Vector2 cut = Extent(piece, lane) >= Extent(piece, across) ? lane : across;
 				Vector2 middle = Centre(piece) + cut * (Extent(piece, cut) * 0.18f * (Hash(plan.cell, 10, n) - 0.5f) * 2);
 				List<Vector2> first = Clip(piece, middle, cut), second = Clip(piece, middle, -cut);
@@ -978,7 +978,7 @@ namespace Layout
 			}
 			for (int i = 0; i < pieces.Count; i++)
 			{
-				Vector2 across = new Vector2(-lane.y, lane.x);
+				Vector2 across = new(-lane.y, lane.x);
 				Vector2 middle = Centre(pieces[i]);
 				Vector2 along = Contour(plan, heights, middle, Extent(pieces[i], lane) >= Extent(pieces[i], across) ? lane : across);
 				farm.parcels.Add(new FieldParcel { corners = pieces[i].ToArray(), along = along, crop = Crop(plan, i) });
@@ -1065,7 +1065,7 @@ namespace Layout
 		}
 
 		/// The crops each climate grows, the Landscape scene's: greens and kale where it's cold, wheat and sunflowers where it's warm
-		private static readonly Dictionary<HumbleAbode.ClimateBand, FieldCrop[]> Grown = new Dictionary<HumbleAbode.ClimateBand, FieldCrop[]>
+		private static readonly Dictionary<HumbleAbode.ClimateBand, FieldCrop[]> Grown = new()
 		{
 			[HumbleAbode.ClimateBand.Polar] = new[] { FieldCrop.Greens, FieldCrop.Kale, FieldCrop.Fallow },
 			[HumbleAbode.ClimateBand.Boreal] = new[] { FieldCrop.Greens, FieldCrop.Kale, FieldCrop.Ploughed, FieldCrop.Fallow },
@@ -1102,7 +1102,7 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector2 across = new Vector2(-parcel.along.y, parcel.along.x);
+				Vector2 across = new(-parcel.along.y, parcel.along.x);
 				float low = float.PositiveInfinity, high = float.NegativeInfinity;
 				foreach (Vector2 corner in parcel.corners)
 				{
@@ -1145,7 +1145,7 @@ namespace Layout
 		/// and track it crosses and the room round them
 		internal static List<(float start, float end)> Runs(FarmPlan farm, FieldParcel parcel, Vector2 across, float x)
 		{
-			List<(float, float)> runs = new List<(float, float)>();
+			List<(float, float)> runs = new();
 			Vector2 line = across * x;
 			if (!Span(parcel.corners, line, parcel.along, out float start, out float end) || end - start < 2 * RowEnd + 1)
 			{
@@ -1216,7 +1216,7 @@ namespace Layout
 		{
 			start = float.PositiveInfinity;
 			end = float.NegativeInfinity;
-			Vector2 normal = new Vector2(-along.y, along.x);
+			Vector2 normal = new(-along.y, along.x);
 			for (int k = 0; k < polygon.Length; k++)
 			{
 				Vector2 a = polygon[k], b = polygon[(k + 1) % polygon.Length];
@@ -1234,7 +1234,7 @@ namespace Layout
 		/// The part of a convex outline on the side of a line that normal points to
 		internal static List<Vector2> Clip(List<Vector2> polygon, Vector2 point, Vector2 normal)
 		{
-			List<Vector2> kept = new List<Vector2>();
+			List<Vector2> kept = new();
 			for (int k = 0; k < polygon.Count; k++)
 			{
 				Vector2 a = polygon[k], b = polygon[(k + 1) % polygon.Count];

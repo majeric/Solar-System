@@ -31,13 +31,13 @@ namespace HumbleAbode
 		public static IEnumerator Build(LandmarkBuilder b, Landmark l)
 		{
 			LandmarkGround g = l.Ground;
-			Random rng = new Random(l.Region * 7919 + 17);
-			MeshKit kit = new MeshKit(GroundSpace.Ring);
-			MeshKit beacon = new MeshKit(GroundSpace.Ring);
+			Random rng = new(l.Region * 7919 + 17);
+			MeshKit kit = new(GroundSpace.Ring);
+			MeshKit beacon = new(GroundSpace.Ring);
 
 			// The house, its plinth sunk to the lowest ground under it
 			float baseY = Footing(g, Vector2.zero, new Vector2(HouseHalfX + 1, HouseHalfZ + 1), 0, out float drop);
-			MeshKit house = new MeshKit(GroundSpace.Ring);
+			MeshKit house = new(GroundSpace.Ring);
 			new TownGrammar(house).Build(new Buildings.Building
 			{
 				form = Form.Villa, purpose = Purpose.Work, length = 2 * HouseHalfX, depth = 2 * HouseHalfZ, floors = 1,
@@ -57,7 +57,7 @@ namespace HumbleAbode
 			// A few bushes on its planted roof
 			for (int k = 0; k < 5; k++)
 			{
-				Vector3 p = new Vector3(((float)rng.NextDouble() - 0.5f) * HouseHalfX * 1.2f, baseY + Buildings.FloorHeight,
+				Vector3 p = new(((float)rng.NextDouble() - 0.5f) * HouseHalfX * 1.2f, baseY + Buildings.FloorHeight,
 					((float)rng.NextDouble() - 0.5f) * HouseHalfZ * 1.1f);
 				LandmarkShapes.Bush(kit, p, 0.6f + 0.5f * (float)rng.NextDouble(), TownGrammar.Garden, rng);
 			}
@@ -110,7 +110,7 @@ namespace HumbleAbode
 		{
 			LandmarkGround g = l.Ground;
 			float foot = Footing(g, at, new Vector2(1.2f, 1.2f), 0, out float drop);
-			Vector3 c = new Vector3(at.x, foot, at.y);
+			Vector3 c = new(at.x, foot, at.y);
 			LandmarkShapes.Block(kit, c + Vector3.up * (0.25f - (drop + 0.25f) / 2), Vector3.right * 1.2f, Vector3.up * ((drop + 0.25f) / 2),
 				Vector3.forward * 1.2f, LandmarkShapes.Concrete, LandmarkShapes.Concrete);
 			float baseY = foot + 0.25f;
@@ -151,7 +151,7 @@ namespace HumbleAbode
 				float a = (150 + 120 * i) * Mathf.Deg2Rad;
 				Vector2 p = at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 12;
 				float ay = GroundAt(g, p);
-				Vector3 anchor = new Vector3(p.x, ay, p.y);
+				Vector3 anchor = new(p.x, ay, p.y);
 				LandmarkShapes.Block(kit, anchor, Vector3.right * 0.4f, Vector3.up * 0.4f, Vector3.forward * 0.4f, LandmarkShapes.Concrete, LandmarkShapes.Concrete);
 				foreach (float h in new[] { 0.55f, 0.92f })
 				{
@@ -168,7 +168,7 @@ namespace HumbleAbode
 			for (int k = 0; k < 3; k++)
 			{
 				float a = k * 120 * Mathf.Deg2Rad;
-				Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+				Vector3 d = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 				LandmarkShapes.Beam(kit, cups + Vector3.up * 0.3f, cups + Vector3.up * 0.3f + d * 0.3f, 0.02f, TownGrammar.Slate);
 				kit.Box(cups + Vector3.up * 0.3f + d * 0.33f, d * 0.05f, Vector3.up * 0.05f, Vector3.Cross(Vector3.up, d) * 0.05f, TownGrammar.White);
 			}
@@ -198,7 +198,7 @@ namespace HumbleAbode
 			// On the ground: a louvred screen on legs, and a rain gauge
 			Vector2 screen = at + new Vector2(4.5f, 3.5f);
 			float sy = GroundAt(g, screen);
-			Vector3 s = new Vector3(screen.x, sy, screen.y);
+			Vector3 s = new(screen.x, sy, screen.y);
 			for (int i = -1; i <= 1; i += 2)
 			{
 				for (int j = -1; j <= 1; j += 2)
@@ -229,10 +229,10 @@ namespace HumbleAbode
 		{
 			LandmarkGround g = l.Ground;
 			// The dome, its door towards the house
-			Vector2 domeAt = new Vector2(13, -1);
+			Vector2 domeAt = new(13, -1);
 			const float domeR = 5;
 			float dy = Footing(g, domeAt, new Vector2(domeR + 0.5f, domeR + 0.5f), 0, out float drop);
-			MeshKit dome = new MeshKit(GroundSpace.Ring);
+			MeshKit dome = new(GroundSpace.Ring);
 			new TownGrammar(dome).Build(new Buildings.Building
 			{
 				form = Form.Dome, purpose = Purpose.Work, length = 2 * domeR, depth = 2 * domeR, floors = 1, seed = rng.Next(), plinth = -drop,
@@ -244,9 +244,9 @@ namespace HumbleAbode
 			// Silos
 			for (int k = 0; k < 2; k++)
 			{
-				Vector2 at = new Vector2(-12.5f, -8 - k * 4.2f);
+				Vector2 at = new(-12.5f, -8 - k * 4.2f);
 				float sy = Footing(g, at, new Vector2(1.8f, 1.8f), 0, out float sd);
-				MeshKit silo = new MeshKit(GroundSpace.Ring);
+				MeshKit silo = new(GroundSpace.Ring);
 				new TownGrammar(silo).Build(new Buildings.Building
 				{
 					form = Form.Silo, length = 3.2f, depth = 3.2f, height = 7 + k, seed = rng.Next(), plinth = -sd,
@@ -256,9 +256,9 @@ namespace HumbleAbode
 			}
 
 			// Seed racks under a canopy: four posts, a white slab roof planted on top, two racks of trays
-			Vector2 rack = new Vector2(-12.5f, 3.5f);
+			Vector2 rack = new(-12.5f, 3.5f);
 			float ry = Footing(g, rack, new Vector2(3, 2), 0, out float rd);
-			Vector3 r = new Vector3(rack.x, ry, rack.y);
+			Vector3 r = new(rack.x, ry, rack.y);
 			LandmarkShapes.Block(kit, r - Vector3.up * (rd / 2 - 0.1f), Vector3.right * 3.2f, Vector3.up * (rd / 2 + 0.1f), Vector3.forward * 2.2f,
 				LandmarkShapes.Concrete, LandmarkShapes.Concrete);
 			for (int i = -1; i <= 1; i += 2)
@@ -311,9 +311,9 @@ namespace HumbleAbode
 			LandmarkGround g = l.Ground;
 			for (int k = -1; k <= 1; k++)
 			{
-				Vector2 at = new Vector2(k * 18, -20);
+				Vector2 at = new(k * 18, -20);
 				float foot = Footing(g, at, new Vector2(0.9f, 0.9f), 0, out float drop);
-				Vector3 c = new Vector3(at.x, foot, at.y);
+				Vector3 c = new(at.x, foot, at.y);
 				LandmarkShapes.Block(kit, c + Vector3.up * (0.2f - (drop + 0.2f) / 2), Vector3.right * 0.9f, Vector3.up * ((drop + 0.2f) / 2),
 					Vector3.forward * 0.9f, LandmarkShapes.Concrete, LandmarkShapes.Concrete);
 				LandmarkShapes.Cylinder(kit, c + Vector3.up * 0.2f, Vector3.up, 0.34f, 0.24f, FlowerMast, 10, TownGrammar.White);
@@ -326,15 +326,15 @@ namespace HumbleAbode
 				Transform scaled = new GameObject("Flower").transform;
 				scaled.SetParent(mount, false);
 				scaled.localScale = Vector3.one * FlowerScale;
-				SolarFlower flower = new SolarFlower(scaled, "Flower Head", 360, 16, 70, 720, 70, b.SolarFrame, b.SolarPanel);
+				SolarFlower flower = new(scaled, "Flower Head", 360, 16, 70, 720, 70, b.SolarFrame, b.SolarPanel);
 				l.Flowers.Add(new LandmarkFlower { Flower = flower, Mount = mount, Boom = 360 * FlowerScale });
 				yield return "flower";
 			}
 
 			// The inverter cabinet by the house's side
-			Vector2 cab = new Vector2(-9, -2);
+			Vector2 cab = new(-9, -2);
 			float cy = Footing(g, cab, new Vector2(1, 0.6f), 0, out float cd);
-			Vector3 p = new Vector3(cab.x, cy, cab.y);
+			Vector3 p = new(cab.x, cy, cab.y);
 			LandmarkShapes.Block(kit, p + Vector3.up * (0.9f - cd / 2), Vector3.right * 0.9f, Vector3.up * (0.9f + cd / 2), Vector3.forward * 0.5f,
 				TownGrammar.White, TownGrammar.Garden);
 			kit.Box(p + new Vector3(0, 1.1f, 0.51f), Vector3.right * 0.6f, Vector3.up * 0.4f, Vector3.forward * 0.01f, TownGrammar.DarkGlass);

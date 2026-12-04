@@ -180,7 +180,7 @@ public class TodoWindow : EditorWindow
 		}
 		root.AddToClassList("todo");
 
-		Toolbar toolbar = new Toolbar();
+		Toolbar toolbar = new();
 		_search = new ToolbarSearchField();
 		_search.AddToClassList("todo-search");
 		_search.RegisterValueChangedCallback(_ => Rebuild());
@@ -209,7 +209,7 @@ public class TodoWindow : EditorWindow
 		_newNotes = new TextField("Notes") { multiline = true };
 		_newNotes.AddToClassList("todo-new-notes");
 		_newForm.Add(_newNotes);
-		VisualElement buttons = new VisualElement();
+		VisualElement buttons = new();
 		buttons.AddToClassList("todo-new-buttons");
 		buttons.Add(new Button(AddItem) { text = "Add" });
 		buttons.Add(new Button(ToggleNewForm) { text = "Cancel" });
@@ -218,7 +218,7 @@ public class TodoWindow : EditorWindow
 
 		// The list on the left, the chosen item on the right (a plain row: a TwoPaneSplitView kept the tiny width it
 		// was first laid out at when the window opened small)
-		VisualElement split = new VisualElement();
+		VisualElement split = new();
 		split.AddToClassList("todo-split");
 		root.Add(split);
 
@@ -239,9 +239,9 @@ public class TodoWindow : EditorWindow
 		};
 		split.Add(_tree);
 
-		ScrollView detail = new ScrollView();
+		ScrollView detail = new();
 		detail.AddToClassList("todo-detail");
-		VisualElement header = new VisualElement();
+		VisualElement header = new();
 		header.AddToClassList("todo-detail-header");
 		_detailTag = new Label();
 		_detailTag.AddToClassList("tag");
@@ -301,27 +301,27 @@ public class TodoWindow : EditorWindow
 
 	private static VisualElement MakeRow()
 	{
-		VisualElement row = new VisualElement();
+		VisualElement row = new();
 		row.AddToClassList("todo-row");
-		Label tag = new Label { name = "tag" };
+		Label tag = new() { name = "tag" };
 		tag.AddToClassList("tag");
 		row.Add(tag);
-		Label id = new Label { name = "id" };
+		Label id = new() { name = "id" };
 		id.AddToClassList("todo-id");
 		row.Add(id);
-		Label title = new Label { name = "title" };
+		Label title = new() { name = "title" };
 		title.AddToClassList("todo-title");
 		row.Add(title);
-		Label area = new Label { name = "area" };
+		Label area = new() { name = "area" };
 		area.AddToClassList("todo-area");
 		row.Add(area);
-		Label priority = new Label { name = "priority" };
+		Label priority = new() { name = "priority" };
 		priority.AddToClassList("todo-priority");
 		row.Add(priority);
-		Label date = new Label { name = "date" };
+		Label date = new() { name = "date" };
 		date.AddToClassList("todo-date");
 		row.Add(date);
-		Label count = new Label { name = "count" };
+		Label count = new() { name = "count" };
 		count.AddToClassList("todo-count");
 		row.Add(count);
 		return row;
@@ -408,7 +408,7 @@ public class TodoWindow : EditorWindow
 			return;
 		}
 
-		List<string> meta = new List<string> { it.id };
+		List<string> meta = new() { it.id };
 		if (!string.IsNullOrEmpty(it.requestedBy))
 		{
 			meta.Add(it.requestedBy == "Claude" ? "Claude's suggestion" : "asked by " + it.requestedBy);
@@ -430,18 +430,18 @@ public class TodoWindow : EditorWindow
 		_detailText.text = Rich(it.body ?? "");
 		if (it.notes is { Count: > 0 })
 		{
-			Label head = new Label($"History ({it.notes.Count})");
+			Label head = new($"History ({it.notes.Count})");
 			head.AddToClassList("todo-notes-head");
 			_detailNotes.Add(head);
 			foreach (Note note in it.notes)
 			{
-				Label label = new Label((string.IsNullOrEmpty(note.date) ? "" : $"<b>{note.date}</b>  ") + Rich(note.text));
+				Label label = new((string.IsNullOrEmpty(note.date) ? "" : $"<b>{note.date}</b>  ") + Rich(note.text));
 				label.AddToClassList("todo-note");
 				_detailNotes.Add(label);
 			}
 		}
 
-		List<string> files = new List<string>();
+		List<string> files = new();
 		if (it.files != null)
 		{
 			files.AddRange(it.files);
@@ -570,7 +570,7 @@ public class TodoWindow : EditorWindow
 		string section = _newSection.value.ToLowerInvariant();
 		string status = section == "bugs" ? "bug" : section == "design" ? "idea" : "todo";
 		string notes = string.IsNullOrWhiteSpace(_newNotes.value) ? title : _newNotes.value.Trim();
-		List<string> args = new List<string> { "add", section, "--title", title, "--body", notes, "--status", status, "--requested-by", "Majeric" };
+		List<string> args = new() { "add", section, "--title", title, "--body", notes, "--status", status, "--requested-by", "Majeric" };
 		if (_newUnder.value && _selected?.id != null)
 		{
 			args.Add("--parent");
@@ -593,7 +593,7 @@ public class TodoWindow : EditorWindow
 	private bool RunTodo(params string[] args)
 	{
 		string root = Directory.GetParent(Application.dataPath)!.FullName;
-		ProcessStartInfo info = new ProcessStartInfo("python") { WorkingDirectory = root, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true, CreateNoWindow = true };
+		ProcessStartInfo info = new("python") { WorkingDirectory = root, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true, CreateNoWindow = true };
 		info.ArgumentList.Add(Path.Combine("tools", "todo.py"));
 		foreach (string a in args)
 		{
@@ -701,7 +701,7 @@ public class TodoWindow : EditorWindow
 
 		if (file.now is { Count: > 0 })
 		{
-			Entry now = new Entry { title = "Now", status = "now", isSection = true, text = "What's happening now, and what's waiting on Majeric." };
+			Entry now = new() { title = "Now", status = "now", isSection = true, text = "What's happening now, and what's waiting on Majeric." };
 			foreach (NowLine line in file.now)
 			{
 				now.children.Add(new Entry { title = Plain(line.text), text = line.text, refId = string.IsNullOrEmpty(line.item) ? null : line.item, status = null, search = (line.text ?? "").ToLowerInvariant() });
@@ -713,12 +713,12 @@ public class TodoWindow : EditorWindow
 
 		foreach (Section section in file.sections)
 		{
-			Entry entry = new Entry { title = section.title, isSection = true, text = section.intro, count = section.items.Count };
+			Entry entry = new() { title = section.title, isSection = true, text = section.intro, count = section.items.Count };
 			bool inDone = section.id == "done";
 			bool retired = section.id == "backlog";
 			// Items filed under a project (tools/todo.py project) gather in a fold of their own, after the rest; except in
 			// Next, one list in priority order, where each row names its area instead
-			Dictionary<string, Entry> folds = new Dictionary<string, Entry>();
+			Dictionary<string, Entry> folds = new();
 			bool byArea = section.id != "next";
 			foreach (Item item in section.items)
 			{
@@ -772,7 +772,7 @@ public class TodoWindow : EditorWindow
 
 	private static Entry EntryFor(ItemFields item)
 	{
-		StringBuilder search = new StringBuilder();
+		StringBuilder search = new();
 		search.Append(item.id).Append(' ').Append(item.title).Append(' ').Append(item.body).Append(' ').Append(item.blockedOn);
 		if (item.notes != null)
 		{
@@ -818,7 +818,7 @@ public class TodoWindow : EditorWindow
 
 		_counts.Clear();
 		int shown = 0;
-		List<string> order = new List<string>(StatusOrder);
+		List<string> order = new(StatusOrder);
 		foreach (string status in counts.Keys)
 		{
 			if (!order.Contains(status))
@@ -835,14 +835,14 @@ public class TodoWindow : EditorWindow
 			}
 
 			shown += n;
-			Label tag = new Label($"{(Labels.TryGetValue(status, out string label) ? label : status)} {n}");
+			Label tag = new($"{(Labels.TryGetValue(status, out string label) ? label : status)} {n}");
 			tag.AddToClassList("tag");
 			tag.AddToClassList("tag--" + status);
 			tag.AddToClassList("todo-counts-tag");
 			_counts.Add(tag);
 		}
 
-		Label total = new Label(filtered ? $"{shown} of {_allItems} items" : $"{_allItems} items");
+		Label total = new(filtered ? $"{shown} of {_allItems} items" : $"{_allItems} items");
 		total.AddToClassList("todo-counts-total");
 		_counts.Add(total);
 	}
@@ -859,8 +859,8 @@ public class TodoWindow : EditorWindow
 		_treeIds.Clear();
 		_shown.Clear();
 		// Items counted by status as the filter leaves them; a parent shown only for a matching sub-item isn't counted
-		Dictionary<string, int> counts = new Dictionary<string, int>();
-		List<TreeViewItemData<Entry>> roots = new List<TreeViewItemData<Entry>>();
+		Dictionary<string, int> counts = new();
+		List<TreeViewItemData<Entry>> roots = new();
 		int id = 0;
 
 		// An entry and what's shown under it, or nothing if neither it nor anything under it matches. Folds (sections
@@ -869,7 +869,7 @@ public class TodoWindow : EditorWindow
 		{
 			int mine = ++id;
 			int at = _shown.Count;
-			List<TreeViewItemData<Entry>> kids = new List<TreeViewItemData<Entry>>();
+			List<TreeViewItemData<Entry>> kids = new();
 			foreach (Entry c in e.children)
 			{
 				TreeViewItemData<Entry>? built = Build(c);

@@ -28,7 +28,7 @@ namespace Heliopause.GeometryNodes
 			width = Mathf.Clamp(width, 14, 70);
 			depth = Mathf.Clamp(depth, 18, 70);
 			height = Mathf.Clamp(height, 4.5f, 24);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			const int benches = 3;
 			float bh = height / benches, td = depth * 0.45f / benches;
 			float x0 = -width / 2, x1 = width / 2;
@@ -112,7 +112,7 @@ namespace Heliopause.GeometryNodes
 		private static void Bench(IndustryPiece p, float x0, float x1, float zb, float zf, float top, float run, Color face)
 		{
 			Color bank = IndustryPiece.Turf, tread = IndustryPiece.StoneLight;
-			Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+			Vector3 V(float x, float y, float z) => new(x, y, z);
 			p.Quad(V(x0, 0, zf), V(x1, 0, zf), V(x1, top, zf), V(x0, top, zf), Vector3.forward, face);
 			p.Poly(new[] { V(x0, top, zf), V(x0 - run, 0, zf), V(x0, 0, zf) }, Vector3.forward, bank);
 			p.Poly(new[] { V(x1, top, zf), V(x1, 0, zf), V(x1 + run, 0, zf) }, Vector3.forward, bank);
@@ -151,7 +151,7 @@ namespace Heliopause.GeometryNodes
 		{
 			width = Mathf.Clamp(width, 30, 80);
 			depth = Mathf.Clamp(depth, 24, 50);
-			IndustryPiece p = new IndustryPiece(seed);
+			IndustryPiece p = new(seed);
 			float zk = -depth / 2 + 5;
 			float hx0 = -width / 2 + 6, hx1 = width / 2 - 1;
 			const float half = 4f, wall = 4.4f, rise = 2.2f;

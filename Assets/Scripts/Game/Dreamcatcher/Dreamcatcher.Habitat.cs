@@ -57,7 +57,7 @@ public partial class Dreamcatcher
 
 	private void Atrium(Transform deck)
 	{
-		Group g = new Group(this, "Atrium", deck);
+		Group g = new(this, "Atrium", deck);
 		Vector3 c = Vector3.zero;
 		RoundFloor(g, c, AtriumR, AtriumSides, _m.Floor);
 		RoundWalls(g, c, AtriumR, AtriumSides, AtriumH, Style.Window, AtriumDoorTop, 0, 90, 180, 270);
@@ -86,7 +86,7 @@ public partial class Dreamcatcher
 		for (int q = 0; q < 4; q++)
 		{
 			float a = (45 + 90 * q) * Mathf.Deg2Rad;
-			Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+			Vector3 dir = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 			Quaternion facing = Quaternion.LookRotation(dir, Vector3.up);
 			Vector3 bench = c + dir * 5.4f;
 			Bx(g.K("Furniture", _m.Wood), bench + Vector3.up * 0.42f, new Vector3(2.6f, 0.08f, 0.55f), facing);
@@ -104,15 +104,15 @@ public partial class Dreamcatcher
 	/// elevator's top station has it
 	private void Dock(Transform deck)
 	{
-		Group g = new Group(this, "Dock", deck);
+		Group g = new(this, "Dock", deck);
 		float near = Chord(AtriumR, AtriumSides);
 		RectRoom(g, -DockHalf, DockHalf, near, DockFar, 0, DockTop, W(Style.Window), Open, W(Style.Window), Open, _m.Floor, Roof.Flat);
 
 		// The end wall, with the round opening the collar slides out through (its outline the port's flange's, which lines it)
 		float axis = AirlockPort.FloorBelowAxis;
-		Vector3 wallCentre = new Vector3(0, axis, DockFar);
+		Vector3 wallCentre = new(0, axis, DockFar);
 		Kit white = g.K("Walls", _m.White);
-		Kit solid = new Kit();
+		Kit solid = new();
 		SpaceElevator.RoundHoledWall(white, wallCentre, Vector3.right, Vector3.up, Vector3.forward, DockHalf + T, axis, DockTop - axis, AirlockPort.OpeningRadius, 0.1f, AirlockPort.FlangeSides);
 		SpaceElevator.RoundHoledWall(solid, wallCentre, Vector3.right, Vector3.up, Vector3.forward, DockHalf + T, axis, DockTop - axis, AirlockPort.OpeningRadius, 0.1f);
 		g.MeshCollider("End Wall Collider", solid);
@@ -131,9 +131,9 @@ public partial class Dreamcatcher
 			g.Flush();
 			return;
 		}
-		Vector3 local = new Vector3(0, axis, DockFar);
+		Vector3 local = new(0, axis, DockFar);
 		Quaternion facing = Quaternion.LookRotation(Vector3.forward, Vector3.up);
-		GameObject go = new GameObject("Airlock Port") { layer = gameObject.layer };
+		GameObject go = new("Airlock Port") { layer = gameObject.layer };
 		go.transform.SetParent(g.Root, false);
 		go.transform.localPosition = local;
 		go.transform.localRotation = facing;
@@ -149,7 +149,7 @@ public partial class Dreamcatcher
 	/// glass round the edge so the cloud deck shows underfoot; a telescope in the middle
 	private void Observatory(Transform deck)
 	{
-		Group bridge = new Group(this, "Observatory Bridge", deck);
+		Group bridge = new(this, "Observatory Bridge", deck);
 		float west = Chord(AtriumR, AtriumSides);
 		float east = ObservatoryCentre.x - Chord(ObservatoryR, ObservatorySides);
 		RectRoom(bridge, west, east, -BridgeHalf, BridgeHalf, 0, 3.2f, Open, W(Style.Glass), Open, W(Style.Glass), _m.Floor, Roof.Vault);
@@ -157,7 +157,7 @@ public partial class Dreamcatcher
 		Room(new Vector3((west + east) / 2, 1.6f, 0), new Vector3((east - west) / 2, 1.6f, BridgeHalf));
 		bridge.Flush();
 
-		Group g = new Group(this, "Observatory", deck);
+		Group g = new(this, "Observatory", deck);
 		Vector3 c = ObservatoryCentre;
 		float outer = ObservatoryR + T;
 		float a0 = -Mathf.PI / ObservatorySides;
@@ -191,7 +191,7 @@ public partial class Dreamcatcher
 		{
 			Bx(scope, c + new Vector3(0, 1.55f, s * 0.42f), new Vector3(0.25f, 1.0f, 0.12f));
 		}
-		Vector3 aim = new Vector3(Mathf.Cos(40 * Mathf.Deg2Rad), Mathf.Sin(40 * Mathf.Deg2Rad), 0);
+		Vector3 aim = new(Mathf.Cos(40 * Mathf.Deg2Rad), Mathf.Sin(40 * Mathf.Deg2Rad), 0);
 		Vector3 pivot = c + Vector3.up * 1.9f;
 		scope.Frustum(pivot - aim * 1.1f, pivot + aim * 2.1f, 0.3f, 0.38f, 10, Vector3.forward);
 		foreach (float t in new[] { -0.9f, 0.6f, 2.0f })
@@ -204,7 +204,7 @@ public partial class Dreamcatcher
 		for (int q = 0; q < 4; q++)
 		{
 			float a = (45 + 90 * q) * Mathf.Deg2Rad;
-			Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+			Vector3 dir = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 			Quaternion facing = Quaternion.LookRotation(-dir, Vector3.up);
 			Vector3 bench = c + dir * 6.4f;
 			Bx(g.K("Furniture", _m.Fabric), bench + Vector3.up * 0.38f, new Vector3(2.4f, 0.16f, 0.7f), facing);
@@ -222,7 +222,7 @@ public partial class Dreamcatcher
 	/// The garden walk west from the atrium: planters along it, two cabins each side, and the glass lounge at its end
 	private void GardenWalk(Transform deck)
 	{
-		Group g = new Group(this, "Garden Walk", deck);
+		Group g = new(this, "Garden Walk", deck);
 		float east = -Chord(AtriumR, AtriumSides);
 		float cabinA = (WalkWest + T + -19f) / 2;
 		float cabinB = (-18.75f + -12f) / 2;
@@ -248,7 +248,7 @@ public partial class Dreamcatcher
 			foreach ((float x0, float x1, bool westWall) in new[] { (WalkWest + T, -19f, true), (-18.75f, -12f, false) })
 			{
 				n++;
-				Group cabin = new Group(this, $"Cabin {n}", deck);
+				Group cabin = new(this, $"Cabin {n}", deck);
 				float zNear = s * (WalkHalf + T);
 				float zFar = s * (WalkHalf + T + CabinDepth);
 				float z0 = Mathf.Min(zNear, zFar), z1 = Mathf.Max(zNear, zFar);
@@ -258,12 +258,12 @@ public partial class Dreamcatcher
 
 				float xm = (x0 + x1) / 2;
 				float far = s > 0 ? z1 : z0;
-				Vector3 bedFoot = new Vector3(xm + 1.2f, 0, far - s * 1.05f);
+				Vector3 bedFoot = new(xm + 1.2f, 0, far - s * 1.05f);
 				Bx(cabin.K("Walls", _m.White), bedFoot + Vector3.up * 0.2f, new Vector3(2.0f, 0.4f, 1.6f));
 				Bx(cabin.K("Furniture", _m.Fabric), bedFoot + Vector3.up * 0.5f, new Vector3(1.9f, 0.2f, 1.5f));
 				Bx(cabin.K("Pillows", _m.GoreB), bedFoot + new Vector3(0.75f, 0.68f, 0), new Vector3(0.35f, 0.14f, 1.2f));
 				cabin.Collider(bedFoot + Vector3.up * 0.3f, new Vector3(2.0f, 0.6f, 1.6f));
-				Vector3 desk = new Vector3(xm - 2.0f, 0, far - s * 0.45f);
+				Vector3 desk = new(xm - 2.0f, 0, far - s * 0.45f);
 				Bx(cabin.K("Furniture Wood", _m.Wood), desk + Vector3.up * 0.75f, new Vector3(1.4f, 0.06f, 0.6f));
 				Bx(cabin.K("Walls", _m.White), desk + Vector3.up * 0.36f, new Vector3(0.5f, 0.72f, 0.55f));
 				cabin.Collider(desk + Vector3.up * 0.39f, new Vector3(1.4f, 0.78f, 0.6f));
@@ -277,17 +277,17 @@ public partial class Dreamcatcher
 		}
 
 		// The lounge at the walk's end: glass on three sides, sofas facing out west
-		Group lounge = new Group(this, "Lounge", deck);
+		Group lounge = new(this, "Lounge", deck);
 		float lx1 = WalkWest - T;
 		RectRoom(lounge, LoungeWest, lx1, -LoungeHalf, LoungeHalf, 0, 4.2f, W(Style.Solid, Door(0, WalkHalf * 2, WalkH)), W(Style.Glass), W(Style.Glass), W(Style.Glass), _m.Floor, Roof.Flat);
 		for (int i = -1; i <= 1; i++)
 		{
-			Vector3 sofa = new Vector3(LoungeWest + 3.2f, 0, i * 3.4f);
+			Vector3 sofa = new(LoungeWest + 3.2f, 0, i * 3.4f);
 			Bx(lounge.K("Furniture", _m.Fabric), sofa + Vector3.up * 0.25f, new Vector3(1.0f, 0.5f, 2.6f));
 			Bx(lounge.K("Furniture", _m.Fabric), sofa + new Vector3(0.45f, 0.6f, 0), new Vector3(0.22f, 0.6f, 2.6f));
 			lounge.Collider(sofa + Vector3.up * 0.45f, new Vector3(1.0f, 0.9f, 2.6f));
 		}
-		Vector3 table = new Vector3(LoungeWest + 1.6f, 0, 0);
+		Vector3 table = new(LoungeWest + 1.6f, 0, 0);
 		Prism(lounge.K("Furniture Wood", _m.Wood), table + Vector3.up * 0.4f, 0.7f, 0.7f, 0.06f, 10);
 		Prism(lounge.K("Walls", _m.White), table, 0.15f, 0.15f, 0.4f, 6);
 		foreach (float s in new[] { -1f, 1f })
@@ -303,7 +303,7 @@ public partial class Dreamcatcher
 	/// The conservatory: a long garden under a glass vault, beds of fruit trees and shrubs either side of the path
 	private void Conservatory(Transform deck)
 	{
-		Group g = new Group(this, "Conservatory", deck);
+		Group g = new(this, "Conservatory", deck);
 		float north = -Chord(AtriumR, AtriumSides) - T;
 		float doorWidth = 2 * AtriumR * Mathf.Sin(Mathf.PI / AtriumSides);
 		RectRoom(g, -ConservatoryHalf, ConservatoryHalf, ConservatorySouth, north, 0, ConservatoryH, W(Style.Glass), W(Style.Solid, Door(0, doorWidth, AtriumDoorTop)), W(Style.Glass), Open, _m.Floor, Roof.Vault);
@@ -323,7 +323,7 @@ public partial class Dreamcatcher
 	/// full height on its south side. A landing off the conservatory, and a stair down its east side to the works
 	private void StairHall(Transform deck)
 	{
-		Group g = new Group(this, "Stair Hall", deck);
+		Group g = new(this, "Stair Hall", deck);
 		float low = WorksFloor;
 		float top = ConservatoryH;
 		float x = ConservatoryHalf;
@@ -331,16 +331,16 @@ public partial class Dreamcatcher
 		float south = StairHallSouth;
 
 		// The lower floor, the landing, and the roof
-		Vector3 floorCentre = new Vector3(0, low - Slab / 2, (south - T + north + T) / 2);
-		Vector3 floorSize = new Vector3(2 * (x + T), Slab, north + T - (south - T));
+		Vector3 floorCentre = new(0, low - Slab / 2, (south - T + north + T) / 2);
+		Vector3 floorSize = new(2 * (x + T), Slab, north + T - (south - T));
 		Bx(g.K("Floor", _m.SteelDark), floorCentre, floorSize);
 		g.Collider(floorCentre, floorSize);
-		Vector3 landing = new Vector3(0, -Slab / 2, (north + LandingSouth) / 2);
-		Vector3 landingSize = new Vector3(2 * (x + T), Slab, north - LandingSouth);
+		Vector3 landing = new(0, -Slab / 2, (north + LandingSouth) / 2);
+		Vector3 landingSize = new(2 * (x + T), Slab, north - LandingSouth);
 		Bx(g.K("Floor Landing", _m.Floor), landing, landingSize);
 		g.Collider(landing, landingSize);
-		Vector3 roof = new Vector3(0, top + 0.15f, (south - T + north) / 2);
-		Vector3 roofSize = new Vector3(2 * (x + T), 0.3f, north - (south - T));
+		Vector3 roof = new(0, top + 0.15f, (south - T + north) / 2);
+		Vector3 roofSize = new(2 * (x + T), 0.3f, north - (south - T));
 		Bx(g.K("Roof", _m.White), roof, roofSize);
 		g.Collider(roof, roofSize);
 
@@ -348,9 +348,9 @@ public partial class Dreamcatcher
 		// under the landing, a steel wall with the door through to the works' corridor
 		foreach (float s in new[] { 1f, -1f })
 		{
-			Vector2 a = new Vector2(s * x, south - T);
-			Vector2 b = new Vector2(s * x, north);
-			Vector2 outside = new Vector2(s, 0);
+			Vector2 a = new(s * x, south - T);
+			Vector2 b = new(s * x, north);
+			Vector2 outside = new(s, 0);
 			Wall(g, a, b, outside, low, -Slab - low, Style.Works);
 			Wall(g, a, b, outside, -Slab, top + Slab, Style.Glass);
 		}

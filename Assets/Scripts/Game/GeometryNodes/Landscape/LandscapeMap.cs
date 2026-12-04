@@ -94,7 +94,7 @@ namespace Heliopause.GeometryNodes
 		/// The ground's height (m) at a point on the map (x east, z north, 0..Size)
 		public static float Height(float x, float z)
 		{
-			Vector3 p = new Vector3(x, 0, z);
+			Vector3 p = new(x, 0, z);
 			// Rolling country
 			float h = 18 + 26 * (Noise.Fractal(p * 0.0045f + new Vector3(11, 0, 7), 4, 0.5f) - 0.5f) * 2;
 			// Mountains rising to the north, ridged
@@ -261,7 +261,7 @@ namespace Heliopause.GeometryNodes
 				return _regions;
 			}
 			const float spacing = RegionSpacing;
-			List<Region> list = new List<Region>();
+			List<Region> list = new();
 			int id = 0;
 			int cells = Mathf.FloorToInt(Size / spacing) + 1;
 			_grid = new int[cells, cells];
@@ -271,7 +271,7 @@ namespace Heliopause.GeometryNodes
 			{
 				id++;
 				_grid[gx, gz] = -1;
-				Vector2 site = new Vector2((gx + 0.15f + 0.7f * GeoRandom.Value(id, 5)) * spacing, (gz + 0.15f + 0.7f * GeoRandom.Value(id, 6)) * spacing);
+				Vector2 site = new((gx + 0.15f + 0.7f * GeoRandom.Value(id, 5)) * spacing, (gz + 0.15f + 0.7f * GeoRandom.Value(id, 6)) * spacing);
 				if (site.x > Size || site.y > Size)
 				{
 					continue;

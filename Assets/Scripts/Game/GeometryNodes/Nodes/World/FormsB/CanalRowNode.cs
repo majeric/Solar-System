@@ -81,7 +81,7 @@ namespace Heliopause.GeometryNodes
 				total += shares[i];
 			}
 
-			List<House> list = new List<House>();
+			List<House> list = new();
 			float x = -f.Width / 2;
 			int lastGable = -1;
 			int lastTint = -1;
@@ -119,7 +119,7 @@ namespace Heliopause.GeometryNodes
 			float half = w / 2;
 			float rise = h.Rise;
 			const float Shoulder = 0.75f;
-			List<Vector2> left = new List<Vector2>();
+			List<Vector2> left = new();
 			switch (h.Gable)
 			{
 				case 0:
@@ -169,7 +169,7 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			List<Vector2> all = new List<Vector2>(left);
+			List<Vector2> all = new(left);
 			for (int k = left.Count - 1; k >= 0; k--)
 			{
 				if (k == left.Count - 1 && Mathf.Abs(left[k].x - half) < 1e-4f)
@@ -186,7 +186,7 @@ namespace Heliopause.GeometryNodes
 		/// The outline without any spike of no width, a point reached and left again by the same way (the bell's crown has one)
 		private static List<Vector2> Despiked(List<Vector2> outline)
 		{
-			List<Vector2> result = new List<Vector2>(outline);
+			List<Vector2> result = new(outline);
 			bool again = true;
 			while (again && result.Count > 3)
 			{
@@ -215,8 +215,8 @@ namespace Heliopause.GeometryNodes
 
 			// The facade: a slab as thick as the gable's coping, the whole outline written once front and back
 			List<Vector2> gable = Gable(h);
-			List<Vector3> front = new List<Vector3> { V(h.X0, -0.4f, zFront), V(h.X1, -0.4f, zFront), V(h.X1, h.Height, zFront) };
-			List<Vector3> back = new List<Vector3> { V(h.X0, -0.4f, zSlab), V(h.X1, -0.4f, zSlab), V(h.X1, h.Height, zSlab) };
+			List<Vector3> front = new() { V(h.X0, -0.4f, zFront), V(h.X1, -0.4f, zFront), V(h.X1, h.Height, zFront) };
+			List<Vector3> back = new() { V(h.X0, -0.4f, zSlab), V(h.X1, -0.4f, zSlab), V(h.X1, h.Height, zSlab) };
 			for (int k = gable.Count - 1; k >= 0; k--)
 			{
 				front.Add(V(h.X0 + gable[k].x, h.Height + gable[k].y, zFront));
@@ -241,9 +241,9 @@ namespace Heliopause.GeometryNodes
 			FormMesh.End(walls);
 
 			// The house behind it, closed: its walls up to the wall head and a flat roof. A neighbour's wall is a second, hidden face against it
-			Vector2[] section = { new Vector2(h.X0, -0.4f), new Vector2(h.X1, -0.4f), new Vector2(h.X1, h.Height), new Vector2(h.X0, h.Height) };
+			Vector2[] section = { new(h.X0, -0.4f), new(h.X1, -0.4f), new(h.X1, h.Height), new(h.X0, h.Height) };
 			FormMesh.Begin(walls);
-			List<Vector3> endFront = new List<Vector3>(), endBack = new List<Vector3>();
+			List<Vector3> endFront = new(), endBack = new();
 			foreach (Vector2 c in section)
 			{
 				endFront.Add(V(c.x, c.y, zSlab));

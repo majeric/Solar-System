@@ -52,9 +52,9 @@ namespace Heliopause.GeometryNodes
 			float wallHeight = Mathf.Clamp(ctx.Float("Wall Height"), 4, 16);
 			float keepHeight = Mathf.Clamp(ctx.Float("Keep Height"), 10, 40);
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
-			PointCloud rubble = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			RuinWriter w = new(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
+			PointCloud rubble = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 91);
 			bool Chance(float p) => R(0, 1) < p;
@@ -103,7 +103,7 @@ namespace Heliopause.GeometryNodes
 				Vector2 a = corner[s], b = corner[e];
 				float length = (b - a).magnitude;
 				Vector2 dir = (b - a) / length;
-				Vector2 outward = new Vector2(dir.y, -dir.x);
+				Vector2 outward = new(dir.y, -dir.x);
 				if (Vector2.Dot(outward, (a + b) / 2) < 0)
 				{
 					outward = -outward;
@@ -206,7 +206,7 @@ namespace Heliopause.GeometryNodes
 				if (!fallen[k])
 				{
 					// The deck at the wall walk, and its merlons round the top
-					List<Vector3> deck = new List<Vector3>(), under = new List<Vector3>();
+					List<Vector3> deck = new(), under = new();
 					for (int q = 0; q < TowerSides; q++)
 					{
 						float a = q * 2 * Mathf.PI / TowerSides;
@@ -240,7 +240,7 @@ namespace Heliopause.GeometryNodes
 			// ---- the gatehouse on side 0: two square towers either side of the passage, a block over it
 			Vector2 gate = (corner[0] + corner[1]) / 2;
 			Vector2 gDir = (corner[1] - corner[0]).normalized;
-			Vector2 gOut = new Vector2(gDir.y, -gDir.x);
+			Vector2 gOut = new(gDir.y, -gDir.x);
 			if (Vector2.Dot(gOut, gate) < 0)
 			{
 				gOut = -gOut;
@@ -260,9 +260,9 @@ namespace Heliopause.GeometryNodes
 				{
 					Vector2 slit = centre + gOut * 3.02f;
 					float y = gateFloor + 4 + q * 3.5f;
-					Vector3 n = new Vector3(gOut.x, 0, gOut.y);
+					Vector3 n = new(gOut.x, 0, gOut.y);
 					Vector3 along = new Vector3(gDir.x, 0, gDir.y) * 0.18f;
-					Vector3 at = new Vector3(slit.x, y, slit.y);
+					Vector3 at = new(slit.x, y, slit.y);
 					w.Slab(new[] { at - along, at + along, at + along + Vector3.up * 1.4f, at - along + Vector3.up * 1.4f }, n, 0.02f, Opening);
 				}
 				for (int q = 0; q < 4; q++)
@@ -281,7 +281,7 @@ namespace Heliopause.GeometryNodes
 				RuinParts.Piece(w, p0, p1, gOut, 5.6f, gateFloor + GateHigh, gateTop - 1.5f, 0, 0, StoneShade(), R(0, 1));
 				RuinParts.PieceCollider(w, "Gate arch", p0, p1, 5.6f, gateFloor + GateHigh, gateTop - 1.5f);
 				Vector2 v = gate + gOut * 1.2f;
-				Vector3 a = new Vector3(v.x, gateFloor + GateHigh - 0.02f, v.y);
+				Vector3 a = new(v.x, gateFloor + GateHigh - 0.02f, v.y);
 				Vector3 x = new Vector3(gDir.x, 0, gDir.y) * (GateWide / 2), zz = new Vector3(gOut.x, 0, gOut.y) * 2.8f;
 				w.Slab(new[] { a - x - zz, a + x - zz, a + x + zz, a - x + zz }, Vector3.down, 0.02f, Opening);
 				// The gate's floor, worn flags across the passage
@@ -317,7 +317,7 @@ namespace Heliopause.GeometryNodes
 						break;
 					}
 					float foot = Mathf.Min(ga, gb) - 1;
-					Vector3 A = new Vector3(a.x, ya, a.y), B = new Vector3(b.x, yb, b.y);
+					Vector3 A = new(a.x, ya, a.y), B = new(b.x, yb, b.y);
 					Vector3[] c =
 					{
 						new Vector3(A.x, foot, A.z) - across, new Vector3(B.x, foot, B.z) - across, new Vector3(B.x, foot, B.z) + across, new Vector3(A.x, foot, A.z) + across,
@@ -333,7 +333,7 @@ namespace Heliopause.GeometryNodes
 							continue;
 						}
 						Vector3 off = across * (side * 1.05f) - across.normalized * (side * 0.35f);
-						Vector2 w0 = new Vector2(a.x + off.x, a.y + off.z), w1 = new Vector2(b.x + off.x, b.y + off.z);
+						Vector2 w0 = new(a.x + off.x, a.y + off.z), w1 = new(b.x + off.x, b.y + off.z);
 						float wy = Mathf.Min(ya, yb);
 						RuinParts.Piece(w, w0, w1, new Vector2(across.x, across.z) * side, 0.5f, wy - 0.1f, wy + R(0.5f, 0.9f), 0, 0, StoneShade(), R(0, 1));
 						RuinParts.PieceCollider(w, $"Ramp wall {s + 1}.{(side < 0 ? 1 : 2)}", w0, w1, 0.5f, wy - 0.1f, wy + 0.9f);
@@ -349,7 +349,7 @@ namespace Heliopause.GeometryNodes
 			// ---- the keep at the back: four walls 2 m thick in strips, one broken open, a door towards the court
 			{
 				const float Half = 6, Thick = 2;
-				Vector2 kc = new Vector2(R(-3, 3), -radius * 0.42f);
+				Vector2 kc = new(R(-3, 3), -radius * 0.42f);
 				float foot = float.MaxValue;
 				for (int q = 0; q < 4; q++)
 				{
@@ -364,7 +364,7 @@ namespace Heliopause.GeometryNodes
 				{
 					Vector2 a = kCorner[side], b = kCorner[(side + 1) % 4];
 					Vector2 dir = (b - a).normalized;
-					Vector2 outward = new Vector2(dir.y, -dir.x);
+					Vector2 outward = new(dir.y, -dir.x);
 					if (Vector2.Dot(outward, (a + b) / 2 - kc) < 0)
 					{
 						outward = -outward;
@@ -387,10 +387,10 @@ namespace Heliopause.GeometryNodes
 							RuinParts.Piece(w, p0, p1, outward, Thick, ground0 + 3.2f, stripTop, 0, 0, stone, r);
 							RuinParts.PieceCollider(w, $"Keep wall {side + 1}.{p + 1}", p0, p1, Thick, ground0 + 3.2f, stripTop);
 							// The doorway's dark inside, and its sill
-							Vector3 n = new Vector3(outward.x, 0, outward.y);
+							Vector3 n = new(outward.x, 0, outward.y);
 							Vector2 m = (p0 + p1) / 2 + outward * (Thick / 2 + 0.02f);
 							Vector3 along = new Vector3(p1.x - p0.x, 0, p1.y - p0.y) * 0.5f;
-							Vector3 at = new Vector3(m.x, ground0 + 3.2f, m.y);
+							Vector3 at = new(m.x, ground0 + 3.2f, m.y);
 							w.Slab(new[] { at - along, at + along, at + along - n * (Thick + 0.04f), at - along - n * (Thick + 0.04f) }, Vector3.down, 0.02f, Opening);
 							w.Block(new Vector3(Mathf.Min(p0.x, p1.x) - 0.9f, foot, Mathf.Min(p0.y, p1.y) - 0.9f), new Vector3(Mathf.Max(p0.x, p1.x) + 0.9f, ground0 + 0.1f,
 								Mathf.Max(p0.y, p1.y) + 0.9f), StoneDeep, Color.Lerp(StoneDeep, RuinWallNode.Lichen, 0.4f));
@@ -405,7 +405,7 @@ namespace Heliopause.GeometryNodes
 							Vector3 along = new Vector3(dir.x, 0, dir.y) * 0.25f;
 							for (float y = ground0 + 6; y < stripTop - 2; y += 6)
 							{
-								Vector3 at = new Vector3(m.x, y, m.y);
+								Vector3 at = new(m.x, y, m.y);
 								w.Slab(new[] { at - along, at + along, at + along + Vector3.up * 1.6f, at - along + Vector3.up * 1.6f }, new Vector3(outward.x, 0, outward.y), 0.02f, Opening);
 							}
 						}

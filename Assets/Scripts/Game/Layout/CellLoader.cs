@@ -85,8 +85,8 @@ namespace Layout
 		/// The body this loads on
 		public ILayoutHost host;
 
-		private static readonly List<CellLoader> Live = new List<CellLoader>();
-		private static readonly HashSet<CelestialBody> Without = new HashSet<CelestialBody>();
+		private static readonly List<CellLoader> Live = new();
+		private static readonly HashSet<CelestialBody> Without = new();
 
 		private static string Folder => GameAssets.Data("Assets/Generated/Layout");
 
@@ -156,15 +156,15 @@ namespace Layout
 		/// each a grace long, so what stands is kept at least a grace and at most two after it leaves view
 		private float[] keepNow;
 		private float[] keepWas;
-		private readonly List<int> kept = new List<int>();
+		private readonly List<int> kept = new();
 		private float stretchEnds;
 		private bool relaxing;
 
-		private List<int> judged = new List<int>();
-		private List<int> before = new List<int>();
-		private readonly List<int> left = new List<int>();
+		private List<int> judged = new();
+		private List<int> before = new();
+		private readonly List<int> left = new();
 		private int[] open;
-		private readonly System.Diagnostics.Stopwatch roundClock = new System.Diagnostics.Stopwatch();
+		private readonly System.Diagnostics.Stopwatch roundClock = new();
 		private double roundMs, worstRoundMs;
 
 		// ------------------------------------------------------------------ making
@@ -294,7 +294,7 @@ namespace Layout
 		/// false until that round is made
 		private void FindGround()
 		{
-			if (ground || Time.unscaledTime < groundAskedAt || !LayoutCellGround.Enabled)
+			if (ground || Time.unscaledTime < groundAskedAt || !LayoutCellGround.On(body))
 			{
 				return;
 			}
@@ -343,7 +343,7 @@ namespace Layout
 		}
 
 		/// Judged's handlers, called one by one so that one that throws does not silence the rest
-		private readonly List<Action> judgedHandlers = new List<Action>();
+		private readonly List<Action> judgedHandlers = new();
 		private double handlersMs, worstHandlersMs;
 
 		/// Raised when a cell is to be built again as its plan's tuning has changed (Rebuild): each builder takes down what
@@ -358,7 +358,7 @@ namespace Layout
 
 		/// The window as of this frame (the smoothed velocity now): for a railway's loader, which looks along its line
 		/// between rounds
-		public ViewWindow WindowNow => new ViewWindow(last, velocity, Window.Look);
+		public ViewWindow WindowNow => new(last, velocity, Window.Look);
 
 		/// The cell under the camera in the last round, or -1 (too high, or off the layout)
 		public int CameraCell { get; private set; } = -1;
@@ -399,7 +399,7 @@ namespace Layout
 		/// Or it is one of the cells asked for with WantGround
 		public bool GroundWanted(int cell) => Reached(cell) && (wantedGround.Contains(cell) || GroundInReach && groundDistance[cell] < GroundReach);
 
-		private readonly HashSet<int> wantedGround = new HashSet<int>();
+		private readonly HashSet<int> wantedGround = new();
 
 		/// Ground asked for beyond the ground's own rule: the cells along a train's line ahead (the railway's loader, each
 		/// round, as far as the train's speed times the time a cell takes to build), so the ground comes along the line's
@@ -726,7 +726,7 @@ namespace Layout
 			nextRound = Time.unscaledTime + Every;
 			judgedAt = local;
 			judgedVelocity = velocity;
-			ViewWindow window = new ViewWindow(local, velocity, look);
+			ViewWindow window = new(local, velocity, look);
 			Window = window;
 			judgedStanding = window.Standing;
 			furthest = Furthest;
@@ -930,14 +930,14 @@ namespace Layout
 
 		private sealed class LaneState
 		{
-			public readonly Dictionary<long, Work> all = new Dictionary<long, Work>();
-			public readonly List<Work> waiting = new List<Work>();
-			public readonly List<Work> running = new List<Work>();
+			public readonly Dictionary<long, Work> all = new();
+			public readonly List<Work> waiting = new();
+			public readonly List<Work> running = new();
 			public int atOnce = 1;
 			public bool onceAFrame;
 
 			/// The keys whose work threw, and until when (unscaled time) they are refused
-			public readonly Dictionary<long, float> failed = new Dictionary<long, float>();
+			public readonly Dictionary<long, float> failed = new();
 
 			/// The next waiting piece, found once and kept until the lane's work or the fine ground changes
 			public Work next;
@@ -950,7 +950,7 @@ namespace Layout
 		/// A step of a builder's work longer than this (ms) is written to the refresh log, with what the builder was doing
 		private const double SlowStep = 8;
 
-		private readonly System.Diagnostics.Stopwatch slowClock = new System.Diagnostics.Stopwatch();
+		private readonly System.Diagnostics.Stopwatch slowClock = new();
 
 		/// A builder's own word for what its work is doing now, read only when a step of it ran long
 		public void Label(FrameBudget.Builder lane, Func<string> label)
@@ -959,9 +959,9 @@ namespace Layout
 		}
 
 		private readonly LaneState[] lanes = new LaneState[FrameBudget.Count];
-		private readonly Stack<Work> spare = new Stack<Work>();
-		private readonly List<(Work work, Work standing)> candidates = new List<(Work, Work)>();
-		private readonly System.Diagnostics.Stopwatch stepClock = new System.Diagnostics.Stopwatch();
+		private readonly Stack<Work> spare = new();
+		private readonly List<(Work work, Work standing)> candidates = new();
+		private readonly System.Diagnostics.Stopwatch stepClock = new();
 		private long asked;
 		private int works;
 		private string note = "";
@@ -1178,7 +1178,7 @@ namespace Layout
 					return report;
 				}
 				reportUntil = Time.unscaledTime + 0.5f;
-				System.Text.StringBuilder sb = new System.Text.StringBuilder();
+				System.Text.StringBuilder sb = new();
 				sb.Append($"round {round}: {judged.Count} cells judged in {roundMs:F2} ms (the slowest {worstRoundMs:F2}), the builders' answers {handlersMs:F2} ms (the slowest {worstHandlersMs:F2}), camera cell {CameraCell}, {height:F0} m up, ");
 				sb.Append($"{velocity.magnitude:F1} m/s{(Window.Standing ? " (standing)" : "")}, {kept.Count} cells kept, {Jumps} jumps; ");
 				for (int i = 0; i < lanes.Length; i++)
@@ -1190,6 +1190,21 @@ namespace Layout
 				}
 				sb.Append(works == 0 ? "nothing asked for" : SettledForPlay ? Settled ? "settled" : "settled for play, the far things building" : "building");
 				return report = sb.ToString();
+			}
+		}
+
+		/// The same in one short line, for the debug overlay's detail: where the camera is, what is kept, what judging
+		/// costs and whether it has settled
+		public string Brief
+		{
+			get
+			{
+				if (cells == null)
+				{
+					return note;
+				}
+				string state = works == 0 ? "idle" : SettledForPlay ? Settled ? "settled" : "far things building" : "building";
+				return $"cell {CameraCell}, {height:F0} m up, {kept.Count} kept, judging {roundMs:F1} ms (worst {worstRoundMs:F1}), {state}";
 			}
 		}
 
@@ -1345,7 +1360,7 @@ namespace Layout
 		/// off, or on a body that has none, nothing waits for it
 		private bool GroundFine(int cell)
 		{
-			if (cell < 0 || !LayoutCellGround.Enabled)
+			if (cell < 0 || !LayoutCellGround.On(body))
 			{
 				return true;
 			}

@@ -365,8 +365,8 @@ namespace GeometryNodes
 		/// The offset is per face; a region averages it onto its points. Marks the new top and side faces.
 		public static void ExtrudeFaces(MeshData m, bool[] selected, Vector3[] offset, bool individual, out bool[] top, out bool[] side)
 		{
-			List<int> topList = new List<int>();
-			List<int> sideList = new List<int>();
+			List<int> topList = new();
+			List<int> sideList = new();
 			if (individual)
 			{
 				int faceCount = m.FaceCount;
@@ -504,7 +504,7 @@ namespace GeometryNodes
 		/// depth along its normal, with a ring of quads round it
 		public static void InsetFaces(MeshData m, bool[] selected, float[] thickness, float[] depth, out bool[] top)
 		{
-			List<int> topList = new List<int>();
+			List<int> topList = new();
 			int faceCount = m.FaceCount;
 			for (int f = 0; f < faceCount; f++)
 			{
@@ -556,10 +556,10 @@ namespace GeometryNodes
 		{
 			for (int level = 0; level < levels; level++)
 			{
-				MeshData r = new MeshData();
+				MeshData r = new();
 				r.Positions.AddRange(m.Positions);
 				r.PointAttrs.CopyAll(m.PointAttrs);
-				Dictionary<(int, int), int> mids = new Dictionary<(int, int), int>();
+				Dictionary<(int, int), int> mids = new();
 				for (int f = 0; f < m.FaceCount; f++)
 				{
 					int n = m.FaceSize[f];
@@ -608,7 +608,7 @@ namespace GeometryNodes
 			{
 				int n = m.FaceSize[f];
 				int s = m.FaceStart[f];
-				List<int> unique = new List<int>(n);
+				List<int> unique = new(n);
 				for (int i = 0; i < n; i++)
 				{
 					int p = rep[m.Corners[s + i]];
@@ -643,7 +643,7 @@ namespace GeometryNodes
 			}
 
 			int[] rep = Representatives(p.Positions, distance, selected);
-			List<int> keep = new List<int>();
+			List<int> keep = new();
 			for (int i = 0; i < p.Count; i++)
 			{
 				if (rep[i] == i)
@@ -652,13 +652,13 @@ namespace GeometryNodes
 				}
 			}
 
-			List<Vector3> positions = new List<Vector3>();
+			List<Vector3> positions = new();
 			foreach (int i in keep)
 			{
 				positions.Add(p.Positions[i]);
 			}
 
-			AttributeSet attrs = new AttributeSet();
+			AttributeSet attrs = new();
 			attrs.CopyFrom(p.Attrs, keep);
 			p.Positions.Clear();
 			p.Positions.AddRange(positions);
@@ -670,7 +670,7 @@ namespace GeometryNodes
 		{
 			int[] rep = new int[positions.Count];
 			float cell = Mathf.Max(distance, 1e-6f);
-			Dictionary<(int, int, int), List<int>> grid = new Dictionary<(int, int, int), List<int>>();
+			Dictionary<(int, int, int), List<int>> grid = new();
 			float d2 = distance * distance;
 			for (int i = 0; i < positions.Count; i++)
 			{
@@ -740,7 +740,7 @@ namespace GeometryNodes
 		/// Every face split into a fan of triangles from its first corner
 		public static MeshData Triangulate(MeshData m)
 		{
-			MeshData r = new MeshData();
+			MeshData r = new();
 			r.Positions.AddRange(m.Positions);
 			r.PointAttrs.CopyAll(m.PointAttrs);
 			for (int f = 0; f < m.FaceCount; f++)
@@ -760,10 +760,10 @@ namespace GeometryNodes
 		/// with a minimum distance. Returns the point cloud with normal and rotation attributes.
 		public static PointCloud DistributeOnFaces(MeshData m, bool[] selected, float[] density, float distanceMin, float densityFactor, int seed, bool poisson)
 		{
-			PointCloud cloud = new PointCloud();
-			List<Vector3> normals = new List<Vector3>();
-			List<int> faceIndex = new List<int>();
-			GeoRandom.Stream stream = new GeoRandom.Stream(seed);
+			PointCloud cloud = new();
+			List<Vector3> normals = new();
+			List<int> faceIndex = new();
+			GeoRandom.Stream stream = new(seed);
 			for (int f = 0; f < m.FaceCount; f++)
 			{
 				if (!selected[f] || density[f] <= 0)
@@ -827,7 +827,7 @@ namespace GeometryNodes
 			// Blender's does: it once only scaled while thinning by distance)
 			if (poisson && (distanceMin > 0 || densityFactor < 1))
 			{
-				List<int> keepIndex = new List<int>();
+				List<int> keepIndex = new();
 				int[] rep = distanceMin > 0 ? Representatives(cloud.Positions, distanceMin, null) : null;
 				for (int i = 0; i < cloud.Count; i++)
 				{
@@ -837,9 +837,9 @@ namespace GeometryNodes
 					}
 				}
 
-				PointCloud kept = new PointCloud();
-				List<Vector3> keptNormals = new List<Vector3>();
-				List<int> keptFaces = new List<int>();
+				PointCloud kept = new();
+				List<Vector3> keptNormals = new();
+				List<int> keptFaces = new();
 				foreach (int i in keepIndex)
 				{
 					kept.Add(cloud.Positions[i]);

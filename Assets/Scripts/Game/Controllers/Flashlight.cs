@@ -6,7 +6,6 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerController))]
 public class Flashlight : MonoBehaviour
 {
-	public KeyCode toggleKey = KeyCode.T;
 	public bool startOn;
 
 	[Header("Light")] public Color colour = new(1f, 0.95f, 0.85f);
@@ -39,7 +38,7 @@ public class Flashlight : MonoBehaviour
 	private void Start()
 	{
 		Camera cam = GetComponent<PlayerController>().Camera;
-		GameObject holder = new GameObject("Flashlight");
+		GameObject holder = new("Flashlight");
 		holder.transform.SetParent(cam.transform, false);
 		// Slightly below and to the side of the eyes, like a helmet lamp, so shadows are visible. Ahead of the camera's near
 		// plane: Forward+ works out a cone cut by that plane by a shorter route, which may be what cut the lit ground into steps
@@ -59,7 +58,7 @@ public class Flashlight : MonoBehaviour
 
 	private void Update()
 	{
-		if (Input.GetKeyDown(toggleKey) && Time.timeScale > 0)
+		if (GameInput.Flashlight.WasPressedThisFrame() && Time.timeScale > 0)
 		{
 			_on = !_on;
 		}

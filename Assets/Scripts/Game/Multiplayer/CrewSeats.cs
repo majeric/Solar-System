@@ -54,7 +54,7 @@ public class CrewSeats : MonoBehaviour
 	private void Decide(NetworkConnection from, SeatClaim claim, Channel channel)
 	{
 		// Its old seat is free now, and so is any whose holder has left the game
-		List<int> free = new List<int>();
+		List<int> free = new();
 		foreach ((int seat, int holder) in _holders)
 		{
 			if (holder == from.ClientId || !_network.ServerManager.Clients.ContainsKey(holder))

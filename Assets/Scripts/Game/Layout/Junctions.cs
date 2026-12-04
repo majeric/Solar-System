@@ -167,8 +167,8 @@ namespace Layout
 		public static Dictionary<int, Vector3> Merge(ISurface surface, IList<Vector3> corners, IList<(int a, int b, float half)> ways, out int merged, out int refused,
 			IList<(int a, int b)> links = null)
 		{
-			Dictionary<int, int> parent = new Dictionary<int, int>();
-			Dictionary<int, List<int>> members = new Dictionary<int, List<int>>();
+			Dictionary<int, int> parent = new();
+			Dictionary<int, List<int>> members = new();
 			int Find(int x)
 			{
 				while (parent.TryGetValue(x, out int p) && p != x)
@@ -188,7 +188,7 @@ namespace Layout
 					}
 				}
 			}
-			Dictionary<int, Vector3> place = new Dictionary<int, Vector3>();
+			Dictionary<int, Vector3> place = new();
 			Vector3 Place(int root)
 			{
 				if (place.TryGetValue(root, out Vector3 known))
@@ -211,14 +211,14 @@ namespace Layout
 			}
 
 			merged = refused = 0;
-			HashSet<(int, int)> refusedPairs = new HashSet<(int, int)>();
-			List<Vector2> directions = new List<Vector2>();
-			List<float> halves = new List<float>();
-			List<Vector2> outline = new List<Vector2>();
+			HashSet<(int, int)> refusedPairs = new();
+			List<Vector2> directions = new();
+			List<float> halves = new();
+			List<Vector2> outline = new();
 			for (int round = 0; round < 12; round++)
 			{
 				// Each node's arms, and how far its patch reaches along each
-				Dictionary<int, List<(int way, int other)>> arms = new Dictionary<int, List<(int, int)>>();
+				Dictionary<int, List<(int way, int other)>> arms = new();
 				for (int w = 0; w < ways.Count; w++)
 				{
 					int ra = Find(ways[w].a), rb = Find(ways[w].b);
@@ -235,8 +235,8 @@ namespace Layout
 						list.Add((w, there));
 					}
 				}
-				Dictionary<(int node, int way), float> reach = new Dictionary<(int, int), float>();
-				Dictionary<int, float> size = new Dictionary<int, float>();
+				Dictionary<(int node, int way), float> reach = new();
+				Dictionary<int, float> size = new();
 				foreach (KeyValuePair<int, List<(int way, int other)>> entry in arms)
 				{
 					Vector3 node = Place(entry.Key);
@@ -266,7 +266,7 @@ namespace Layout
 				}
 
 				// The ways left too short, the shortest first
-				List<(float slack, int a, int b)> tooShort = new List<(float, int, int)>();
+				List<(float slack, int a, int b)> tooShort = new();
 				for (int w = 0; w < ways.Count; w++)
 				{
 					int ra = Find(ways[w].a), rb = Find(ways[w].b);
@@ -308,8 +308,8 @@ namespace Layout
 						continue;
 					}
 					// Not where two of the ways would then join the same two nodes (a way each side of a small cell), nor too wide
-					HashSet<int> fromA = new HashSet<int>();
-					HashSet<int> fromB = new HashSet<int>();
+					HashSet<int> fromA = new();
+					HashSet<int> fromB = new();
 					foreach ((int wa, int wb, float _) in ways)
 					{
 						int x = Find(wa), y = Find(wb);
@@ -325,7 +325,7 @@ namespace Layout
 					fromA.Remove(ra);
 					fromA.Remove(rb);
 					bool twice = fromA.Overlaps(fromB);
-					List<int> group = new List<int>(members[ra]);
+					List<int> group = new(members[ra]);
 					group.AddRange(members[rb]);
 					Vector3 middle = Vector3.zero;
 					foreach (int m in group)
@@ -353,7 +353,7 @@ namespace Layout
 				}
 			}
 
-			Dictionary<int, Vector3> moved = new Dictionary<int, Vector3>();
+			Dictionary<int, Vector3> moved = new();
 			foreach (KeyValuePair<int, List<int>> entry in members)
 			{
 				if (entry.Value.Count < 2)

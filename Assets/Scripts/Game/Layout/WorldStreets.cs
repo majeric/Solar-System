@@ -57,7 +57,7 @@ namespace Layout
 		[Tooltip("Change for a different cut of plots")]
 		public int Seed;
 
-		public static StreetSettings Default => new StreetSettings
+		public static StreetSettings Default => new()
 		{
 			StreetWidth = 6, EdgePathWidth = 4, TerracePathWidth = 2.5f, CorePlot = 150, OuterPlot = 700, OuterRing = 4, PlotDepth = 22, CoreJitter = 0.3f,
 			OuterJitter = 0.05f, SmallestPlot = 40, Seed = 1,
@@ -128,11 +128,11 @@ namespace Layout
 			// The ground every meeting already holds: each town way's crossing asks it, and holds its own once granted
 			MeetingGrounds grounds = MeetingGrounds.From(claims, corridors, true, heights, cells, settlements);
 			passages = Passages(edits);
-			List<int> none = new List<int>();
-			List<StreetPath> paths = new List<StreetPath>();
-			List<Plot> plots = new List<Plot>();
-			List<Bench> benches = new List<Bench>();
-			List<int> stationCells = new List<int>();
+			List<int> none = new();
+			List<StreetPath> paths = new();
+			List<Plot> plots = new();
+			List<Bench> benches = new();
+			List<int> stationCells = new();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				int s = settlements.SettlementOf[c];
@@ -151,7 +151,7 @@ namespace Layout
 				// The block: the cell drawn in from each edge by half the path along it. A way runs between its corners' nodes,
 				// which may be merged junctions (WorldLanes.Merged): the block is drawn in from that line too, and a way merged
 				// away is gone (its junction's patch takes its place)
-				List<Vector2> block = new List<Vector2>(outline);
+				List<Vector2> block = new(outline);
 				CellRole own = roles != null ? roles[c] : CellRole.None;
 				for (int k = 0; k < corners; k++)
 				{
@@ -222,7 +222,7 @@ namespace Layout
 				}
 
 				// Terrace paths along the slope, one bench apart, where the settlement is terraced
-				List<List<Vector2>> strips = new List<List<Vector2>> { block };
+				List<List<Vector2>> strips = new() { block };
 				if (edits != null && edits.Steps[s] > 0)
 				{
 					const float probe = 20;
@@ -256,8 +256,8 @@ namespace Layout
 				float share = Mathf.Clamp01((float)ring / settings.OuterRing);
 				float target = Mathf.Lerp(settings.CorePlot, settings.OuterPlot, share);
 				float jitter = Mathf.Lerp(settings.CoreJitter, settings.OuterJitter, share);
-				System.Random random = new System.Random(c * 7919 + settings.Seed);
-				List<List<Vector2>> pieces = new List<List<Vector2>>();
+				System.Random random = new(c * 7919 + settings.Seed);
+				List<List<Vector2>> pieces = new();
 				foreach (List<Vector2> strip in strips)
 				{
 					Cut(strip, target, jitter, settings.PlotDepth, false, random, pieces);
@@ -352,8 +352,8 @@ namespace Layout
 		{
 			ISurface surface = cells.Surface;
 			float level = surface.Level(cells.Seeds[0]);
-			List<(Vector3, Vector3, Vector3)> walks = new List<(Vector3, Vector3, Vector3)>();
-			List<int> none = new List<int>();
+			List<(Vector3, Vector3, Vector3)> walks = new();
+			List<int> none = new();
 			int firstWalk = paths.Count;
 			foreach (LineClaim line in claims.Lines)
 			{
@@ -364,7 +364,7 @@ namespace Layout
 				}
 				foreach (float side in new[] { 1f, -1f })
 				{
-					List<(Vector3 at, Vector3 away)> kept = new List<(Vector3, Vector3)>();
+					List<(Vector3 at, Vector3 away)> kept = new();
 					Vector3 lastAlong = Vector3.zero;
 					for (int i = 0; i < n; i++)
 					{
@@ -389,7 +389,7 @@ namespace Layout
 						{
 							continue;
 						}
-						List<int> candidates = new List<int>(lineCandidates[ca] ?? none);
+						List<int> candidates = new(lineCandidates[ca] ?? none);
 						candidates.AddRange(lineCandidates[cb] ?? none);
 						foreach ((Vector3 pieceA, Vector3 pieceB) in Asked(claims.WayPieces(a, b, RiverWalkWidth / 2 + ClaimRules.TownVerge, rules, candidates), RiverWalkWidth, true, candidates, claims,
 							         grounds, surface))
@@ -430,7 +430,7 @@ namespace Layout
 			{
 				return pieces;
 			}
-			List<(Vector3, Vector3)> laid = new List<(Vector3, Vector3)>();
+			List<(Vector3, Vector3)> laid = new();
 			foreach ((Vector3 a, Vector3 b) in pieces)
 			{
 				Vector2 way = surface.ToLocal(a, b);
@@ -442,7 +442,7 @@ namespace Layout
 				}
 				Vector2 along = way / length;
 				// Each crossing: how far along the way, how far what it crosses reaches along the way from there, and whether it is a river
-				List<(float at, float reach, bool river)> crossings = new List<(float, float, bool)>();
+				List<(float at, float reach, bool river)> crossings = new();
 				foreach (int i in candidates)
 				{
 					LineClaim line = claims.SegmentOf(i, out int s);
@@ -497,7 +497,7 @@ namespace Layout
 			// turning head, unless it is the street that serves the station's forecourt
 			if (!toStation)
 			{
-				List<(Vector3, Vector3)> kept = new List<(Vector3, Vector3)>();
+				List<(Vector3, Vector3)> kept = new();
 				foreach ((Vector3 a, Vector3 b) in laid)
 				{
 					float length = Vector3.Distance(a, b);
@@ -523,7 +523,7 @@ namespace Layout
 		/// way along its line and how far from it the headwall's outer face stands
 		private static List<(Vector3 at, Vector3 along, float face)> Passages(WorldGroundEdits edits)
 		{
-			List<(Vector3, Vector3, float)> found = new List<(Vector3, Vector3, float)>();
+			List<(Vector3, Vector3, float)> found = new();
 			if (edits == null)
 			{
 				return found;
@@ -580,7 +580,7 @@ namespace Layout
 			{
 				return laid;
 			}
-			List<(Vector3, Vector3)> moved = new List<(Vector3, Vector3)>(laid.Count);
+			List<(Vector3, Vector3)> moved = new(laid.Count);
 			foreach ((Vector3 a, Vector3 b) in laid)
 			{
 				Vector3 from = ToFace(a, b, surface), to = ToFace(b, a, surface);
@@ -642,7 +642,7 @@ namespace Layout
 		private static void Cross(List<StreetPath> paths, int firstWalk, WorldCells cells)
 		{
 			ISurface surface = cells.Surface;
-			Dictionary<int, List<int>> byCell = new Dictionary<int, List<int>>();
+			Dictionary<int, List<int>> byCell = new();
 			IEnumerable<int> CellsOf(StreetPath path)
 			{
 				foreach (Vector3 at in new[] { path.a, path.b, (path.a + path.b) / 2 })
@@ -684,7 +684,7 @@ namespace Layout
 				}
 				return true;
 			}
-			Queue<int> walks = new Queue<int>();
+			Queue<int> walks = new();
 			for (int i = firstWalk; i < paths.Count; i++)
 			{
 				walks.Enqueue(i);
@@ -693,7 +693,7 @@ namespace Layout
 			{
 				int w = walks.Dequeue();
 				StreetPath walk = paths[w];
-				HashSet<int> near = new HashSet<int>();
+				HashSet<int> near = new();
 				foreach (int c in CellsOf(walk))
 				{
 					if (byCell.TryGetValue(c, out List<int> list))
@@ -739,7 +739,7 @@ namespace Layout
 			}
 			// A way the river cut back ends just short of the walk (its end is the river's claim, the walk just outside it), its
 			// square end lying over the walk: carried on to the walk and joined there, a T on the bank
-			Dictionary<Vector3Int, int> ends = new Dictionary<Vector3Int, int>();
+			Dictionary<Vector3Int, int> ends = new();
 			Vector3Int EndKey(Vector3 at) => Vector3Int.RoundToInt(at * 20);
 			foreach (StreetPath path in paths)
 			{
@@ -914,7 +914,7 @@ namespace Layout
 			}
 			ISurface surface = cells.Surface;
 			float reach = RiverWalkWidth / 2 + ClaimRules.TownVerge;
-			Dictionary<int, List<int>> byCell = new Dictionary<int, List<int>>();
+			Dictionary<int, List<int>> byCell = new();
 			for (int w = 0; w < walks.Count; w++)
 			{
 				foreach (Vector3 at in new[] { walks[w].a, walks[w].b, (walks[w].a + walks[w].b) / 2 })
@@ -946,7 +946,7 @@ namespace Layout
 					continue;
 				}
 				Vector3 seed = cells.Seeds[plot.cell];
-				List<Vector2> local = new List<Vector2>();
+				List<Vector2> local = new();
 				foreach (Vector3 corner in plot.corners)
 				{
 					local.Add(surface.ToLocal(seed, corner));
@@ -1014,7 +1014,7 @@ namespace Layout
 		private static (Vector2 at, float width) SquareSpot(List<Vector2> block, WorldHeights heights, ISurface surface, Vector3 seed, Vector2 middle, Vector2 along,
 			System.Func<Vector2, float, bool> free = null, float reach = 30)
 		{
-			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 across = new(-along.y, along.x);
 			(Vector2 at, float width, float rise) best = (middle, SquareLeast, float.PositiveInfinity);
 			for (float width = SquareWidth; width >= SquareLeast - 0.01f; width -= 4)
 			{
@@ -1056,7 +1056,7 @@ namespace Layout
 		/// lies beyond; the plot whole when it doesn't reach the square
 		private static List<Vector2> OffSquare(List<Vector2> piece, Vector2 at, Vector2 along, float width)
 		{
-			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 across = new(-along.y, along.x);
 			float reachAlong = 3 + width / 2 + SquareVerge, reachAcross = width / 2 + SquareVerge;
 			bool over = false;
 			Vector2 mid = Vector2.zero;
@@ -1082,7 +1082,7 @@ namespace Layout
 		/// The plot size aimed at in a quarter's square cell and the civic square's, in the rest of a quarter, and in the gardens (m²)
 		private const float SquarePlot = 500, QuarterPlot = 750, GardenPlot = 1600;
 
-		/// A town's plots (m�) round its square and in its old core: short blocks, a building each, smaller than a city's
+		/// A town's plots (m�) round its square and in its old core: short blocks, a building each, smaller than a city's
 		private const float MarketPlot = 320, OldCorePlot = 380;
 
 		/// A planned city's plot rings: how dense its building is, by how far the plot lies from its quarter's square (0 at the square
@@ -1127,8 +1127,8 @@ namespace Layout
 				towers = roles[t] is CellRole.Towers or CellRole.Market ? t : towers;
 				station = roles[t] == CellRole.Station ? t : station;
 			}
-			List<int> none = new List<int>();
-			List<int> lines = new List<int>(lineCandidates[c] ?? none);
+			List<int> none = new();
+			List<int> lines = new(lineCandidates[c] ?? none);
 			void Way(Vector3 a, Vector3 b, float width, PathKind kind, List<int> candidates)
 			{
 				foreach ((Vector3 pieceA, Vector3 pieceB) in Asked(claims.WayPieces(a, b, width / 2 + ClaimRules.TownVerge, rules, Bridged(a, b, candidates, claims, surface)), width, false,
@@ -1171,7 +1171,7 @@ namespace Layout
 					const float probe = 20;
 					float hx = heights.HeightAt(surface.ToWorld(seed, mid + new Vector2(probe, 0))) - heights.HeightAt(surface.ToWorld(seed, mid - new Vector2(probe, 0)));
 					float hy = heights.HeightAt(surface.ToWorld(seed, mid + new Vector2(0, probe))) - heights.HeightAt(surface.ToWorld(seed, mid - new Vector2(0, probe)));
-					Vector2 uphill = new Vector2(hx, hy);
+					Vector2 uphill = new(hx, hy);
 					run = uphill.magnitude > 0.01f ? new Vector2(-uphill.y, uphill.x).normalized : Vector2.right;
 				}
 				if (!Chord(block, mid, run, out float back, out float ahead))
@@ -1179,7 +1179,7 @@ namespace Layout
 					return;
 				}
 				Way(surface.ToWorld(seed, mid + run * back), surface.ToWorld(seed, mid + run * ahead), settings.EdgePathWidth, PathKind.Edge, lines);
-				Vector2 side = new Vector2(-run.y, run.x);
+				Vector2 side = new(-run.y, run.x);
 				float half = settings.EdgePathWidth / 2;
 				bool heros = c == place.centre || roles[place.centre] != CellRole.Village;
 				bool Slot(float sign, float t0, float t1, int ring, float least, float frontLeast = 8)
@@ -1304,7 +1304,7 @@ namespace Layout
 					int n = cells.Neighbour(c, k);
 					if (settlements.SettlementOf[n] == s && n > c && CityRoles.Open(roles[n]) && roles[n] != CellRole.Landmark)
 					{
-						List<int> both = new List<int>(lines);
+						List<int> both = new(lines);
 						both.AddRange(lineCandidates[n] ?? none);
 						Way(seed, cells.Seeds[n], ParkPathWidth, PathKind.Park, both);
 					}
@@ -1323,7 +1323,7 @@ namespace Layout
 					middle += surface.ToLocal(seed, cells.Corner(square, k)) / count;
 				}
 			}
-			List<List<Vector2>> halves = new List<List<Vector2>> { block };
+			List<List<Vector2>> halves = new() { block };
 			bool paved = own is CellRole.Square or CellRole.Civic or CellRole.Market;
 			Vector2 squareAt = middle;
 			float squareWidth = SquareWidth;
@@ -1331,7 +1331,7 @@ namespace Layout
 			along = along.sqrMagnitude > 1 ? along.normalized : Vector2.right;
 			if (paved)
 			{
-				Vector2 across = new Vector2(-along.y, along.x);
+				Vector2 across = new(-along.y, along.x);
 				halves = new List<List<Vector2>> { Clip(block, middle, across, settings.StreetWidth / 2), Clip(block, middle, -across, settings.StreetWidth / 2) };
 				// A town's two ways meet at its square: its second street crosses the first there, and the cell's ground is in four
 				if (own == CellRole.Market)
@@ -1368,7 +1368,7 @@ namespace Layout
 					if (Chord(block, squareAt, across, out float left, out float right))
 					{
 						Way(surface.ToWorld(seed, squareAt + across * left), surface.ToWorld(seed, squareAt + across * right), settings.StreetWidth, PathKind.Street, lines);
-						List<List<Vector2>> quarters = new List<List<Vector2>>();
+						List<List<Vector2>> quarters = new();
 						foreach (List<Vector2> half in halves)
 						{
 							quarters.Add(Clip(half, squareAt, along, settings.StreetWidth / 2));
@@ -1382,7 +1382,7 @@ namespace Layout
 					Way(surface.ToWorld(seed, middle + along * back), surface.ToWorld(seed, middle + along * ahead), settings.StreetWidth, PathKind.Street, lines);
 					if (own == CellRole.Civic)
 					{
-						List<int> both = new List<int>(lines);
+						List<int> both = new(lines);
 						both.AddRange(lineCandidates[towers] ?? none);
 						Way(surface.ToWorld(seed, middle + along * ahead), cells.Seeds[towers], settings.StreetWidth + 2, PathKind.Street, both);
 					}
@@ -1396,8 +1396,8 @@ namespace Layout
 
 			// The plots, small by the square, larger beyond, and none past the quarter's reach
 			float target = own == CellRole.Market ? MarketPlot : own == CellRole.OldCore ? OldCorePlot : paved ? SquarePlot : own == CellRole.Gardens ? GardenPlot : QuarterPlot;
-			System.Random random = new System.Random(c * 7919 + settings.Seed);
-			List<List<Vector2>> pieces = new List<List<Vector2>>();
+			System.Random random = new(c * 7919 + settings.Seed);
+			List<List<Vector2>> pieces = new();
 			foreach (List<Vector2> half in halves)
 			{
 				if (half.Count >= 3)
@@ -1406,7 +1406,7 @@ namespace Layout
 				}
 			}
 			Vector2 centre = surface.ToLocal(seed, cells.Seeds[towers]);
-			List<(Plot plot, float fromCentre)> kept = new List<(Plot, float)>();
+			List<(Plot plot, float fromCentre)> kept = new();
 			foreach (List<Vector2> cut in pieces)
 			{
 				// (a plot over the square is cut back to the square's side it lies beyond, so the square has plots, and buildings, round it,
@@ -1457,7 +1457,7 @@ namespace Layout
 		{
 			back = float.PositiveInfinity;
 			ahead = float.NegativeInfinity;
-			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 across = new(-along.y, along.x);
 			for (int i = 0; i < polygon.Count; i++)
 			{
 				Vector2 a = polygon[i], b = polygon[(i + 1) % polygon.Count];
@@ -1588,8 +1588,8 @@ namespace Layout
 			float reach = terminus ? StationTerminusReach + StationBenchLength : StationBenchLength;
 			Vector3 Across(Vector3 at, Vector3 along) => Vector3.Cross(at.normalized, along).normalized * StationBenchHalf;
 			Vector3 back = first - (Point(1) - first).normalized * StationBenchBack;
-			List<Vector3> left = new List<Vector3> { back + Across(back, Point(1) - first) };
-			List<Vector3> right = new List<Vector3> { back - Across(back, Point(1) - first) };
+			List<Vector3> left = new() { back + Across(back, Point(1) - first) };
+			List<Vector3> right = new() { back - Across(back, Point(1) - first) };
 			float along = 0;
 			for (int k = 0; k < n && along < reach; k++)
 			{
@@ -1602,7 +1602,7 @@ namespace Layout
 			right.Reverse();
 			left.AddRange(right);
 			Vector3[] corners = new Vector3[left.Count];
-			HashSet<int> reached = new HashSet<int>();
+			HashSet<int> reached = new();
 			for (int i = 0; i < corners.Length; i++)
 			{
 				corners[i] = left[i].normalized * radius;
@@ -1666,7 +1666,7 @@ namespace Layout
 			{
 				return float.NaN;
 			}
-			List<(Vector2[] corners, float level)> frames = new List<(Vector2[], float)>(benches.Count);
+			List<(Vector2[] corners, float level)> frames = new(benches.Count);
 			foreach (Bench bench in benches)
 			{
 				Vector2[] corners = new Vector2[bench.corners.Length];
@@ -1756,7 +1756,7 @@ namespace Layout
 		private static Vector2 Inward(Vector2 a, Vector2 b, Vector2[] outline)
 		{
 			Vector2 along = (b - a).normalized;
-			Vector2 normal = new Vector2(-along.y, along.x);
+			Vector2 normal = new(-along.y, along.x);
 			Vector2 centre = Vector2.zero;
 			foreach (Vector2 p in outline)
 			{
@@ -1770,7 +1770,7 @@ namespace Layout
 		/// (p - point)·normal at least the offset (Sutherland and Hodgman's clipping, one edge)
 		public static List<Vector2> Clip(List<Vector2> polygon, Vector2 point, Vector2 normal, float offset)
 		{
-			List<Vector2> kept = new List<Vector2>();
+			List<Vector2> kept = new();
 			for (int i = 0; i < polygon.Count; i++)
 			{
 				Vector2 p = polygon[i];
@@ -1800,13 +1800,13 @@ namespace Layout
 				low = Mathf.Min(low, Vector2.Dot(p, uphill));
 				high = Mathf.Max(high, Vector2.Dot(p, uphill));
 			}
-			List<float> cuts = new List<float>();
+			List<float> cuts = new();
 			int count = Mathf.FloorToInt((high - low) / bench + 0.5f);
 			for (int k = 1; k < count; k++)
 			{
 				cuts.Add(low + (high - low) * k / count);
 			}
-			List<List<Vector2>> strips = new List<List<Vector2>>();
+			List<List<Vector2>> strips = new();
 			Vector2 origin = Vector2.zero;
 			for (int k = 0; k <= cuts.Count; k++)
 			{
@@ -1834,7 +1834,7 @@ namespace Layout
 		/// Where the line of points p with p·normal = level crosses a convex polygon
 		private static bool Chord(List<Vector2> polygon, Vector2 normal, float level, out Vector2 a, out Vector2 b)
 		{
-			List<Vector2> found = new List<Vector2>();
+			List<Vector2> found = new();
 			for (int i = 0; i < polygon.Count; i++)
 			{
 				Vector2 p = polygon[i];
@@ -1864,7 +1864,7 @@ namespace Layout
 			}
 			Bounds2(piece, out Vector2 axis, out Vector2 centre, out float length, out float width);
 			bool lengthwise = !cutLengthwise && width > 2 * depth;
-			Vector2 across = new Vector2(-axis.y, axis.x);
+			Vector2 across = new(-axis.y, axis.x);
 			Vector2 normal = lengthwise ? across : axis;
 			float span = lengthwise ? width : length;
 			float turn = ((float)random.NextDouble() * 2 - 1) * jitter * 30 * Mathf.Deg2Rad;
@@ -1898,7 +1898,7 @@ namespace Layout
 					continue;
 				}
 				u.Normalize();
-				Vector2 v = new Vector2(-u.y, u.x);
+				Vector2 v = new(-u.y, u.x);
 				float uMin = float.PositiveInfinity;
 				float uMax = float.NegativeInfinity;
 				float vMin = float.PositiveInfinity;
@@ -2025,8 +2025,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -2067,8 +2067,8 @@ namespace Layout
 
 		public static WorldStreets FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a streets file");
@@ -2087,7 +2087,7 @@ namespace Layout
 			Plot[] plots = new Plot[reader.ReadInt32()];
 			for (int i = 0; i < plots.Length; i++)
 			{
-				Plot plot = new Plot { settlement = reader.ReadInt32(), cell = reader.ReadInt32(), ring = reader.ReadInt32() };
+				Plot plot = new() { settlement = reader.ReadInt32(), cell = reader.ReadInt32(), ring = reader.ReadInt32() };
 				plot.corners = new Vector3[reader.ReadInt32()];
 				for (int k = 0; k < plot.corners.Length; k++)
 				{
@@ -2098,7 +2098,7 @@ namespace Layout
 			Bench[] benches = new Bench[reader.ReadInt32()];
 			for (int i = 0; i < benches.Length; i++)
 			{
-				Bench bench = new Bench { cell = reader.ReadInt32(), level = reader.ReadSingle() };
+				Bench bench = new() { cell = reader.ReadInt32(), level = reader.ReadSingle() };
 				bench.corners = new Vector3[reader.ReadInt32()];
 				for (int k = 0; k < bench.corners.Length; k++)
 				{
@@ -2116,6 +2116,6 @@ namespace Layout
 			writer.Write(v.z);
 		}
 
-		private static Vector3 Read(BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+		private static Vector3 Read(BinaryReader reader) => new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 	}
 }

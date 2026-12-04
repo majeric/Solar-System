@@ -32,7 +32,7 @@ public partial class StarField : VisualElement
 		style.right = 0;
 		style.bottom = 0;
 
-		Random random = new Random(seed);
+		Random random = new(seed);
 		_stars = new Star[count];
 		for (int i = 0; i < count; i++)
 		{
@@ -62,11 +62,11 @@ public partial class StarField : VisualElement
 
 		Painter2D painter = context.painter2D;
 		float time = Time.unscaledTime;
-		Angle full = new Angle(360, AngleUnit.Degree);
-		Angle none = new Angle(0, AngleUnit.Degree);
+		Angle full = new(360, AngleUnit.Degree);
+		Angle none = new(0, AngleUnit.Degree);
 		foreach (Star star in _stars)
 		{
-			Vector2 centre = new Vector2(star.position.x * rect.width, star.position.y * rect.height);
+			Vector2 centre = new(star.position.x * rect.width, star.position.y * rect.height);
 			float alpha = star.brightness * (0.8f + 0.2f * Mathf.Sin(time * 1.1f + star.phase));
 			Color colour = star.teal ? new Color(0.62f, 0.95f, 0.82f, alpha) : new Color(0.9f, 0.93f, 1f, alpha);
 

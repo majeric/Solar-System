@@ -158,8 +158,8 @@ namespace FairWeather
 					{
 						Vector3 p0 = route.points[k];
 						Vector3 p1 = route.points[(k + 1) % route.points.Count];
-						Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
-						Vector2 rel = new Vector2(Space.Delta(p0.x, s), a - p0.y);
+						Vector2 seg = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 rel = new(Space.Delta(p0.x, s), a - p0.y);
 						float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 						if ((rel - seg * t).magnitude >= route.width / 2 + clearance)
 						{
@@ -197,8 +197,8 @@ namespace FairWeather
 					{
 						Vector3 p0 = route.points[k];
 						Vector3 p1 = route.points[(k + 1) % route.points.Count];
-						Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
-						Vector2 rel = new Vector2(Space.Delta(p0.x, s), a - p0.y);
+						Vector2 seg = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 rel = new(Space.Delta(p0.x, s), a - p0.y);
 						float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 						if ((rel - seg * t).magnitude < route.width / 2 + clearance)
 						{
@@ -255,7 +255,7 @@ namespace FairWeather
 				}
 				Mesh mesh = kits[c].ToMesh($"Structures_{c:00}");
 				_meshes.Add(mesh);
-				GameObject chunk = new GameObject($"Structures_{c:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+				GameObject chunk = new($"Structures_{c:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
 				chunk.transform.SetParent(transform, false);
 				chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = chunk.AddComponent<MeshRenderer>();
@@ -369,13 +369,13 @@ namespace FairWeather
 			// wall of glass). The gaps need points of their own, so the railings are swept along a copy of the way with
 			// points added at each gap's ends, in runs that leave out the gap's segments on that side
 			List<Vector3> railPoints = route.points;
-			HashSet<int> gapsLeft = new HashSet<int>();
-			HashSet<int> gapsRight = new HashSet<int>();
+			HashSet<int> gapsLeft = new();
+			HashSet<int> gapsRight = new();
 			if (route.kind is Kind.Skywalk or Kind.StationBridge)
 			{
 				railPoints = LinkGaps(route, gapsLeft, gapsRight);
 			}
-			Networks.Route rail = new Networks.Route { kind = route.kind, width = route.width, loop = route.loop, points = railPoints };
+			Networks.Route rail = new() { kind = route.kind, width = route.width, loop = route.loop, points = railPoints };
 			bool lit = route.kind is Kind.StationBridge or Kind.Skywalk or Kind.Footbridge;
 			Pieces(rail, kit, (k, from, to) =>
 			{
@@ -400,8 +400,8 @@ namespace FairWeather
 				Vector3 prev = route.points[(k - 1 + n) % n];
 				Vector3 here = route.points[k];
 				Vector3 next = route.points[(k + 1) % n];
-				Vector2 d0 = new Vector2(Space.Delta(prev.x, here.x), here.y - prev.y);
-				Vector2 d1 = new Vector2(Space.Delta(here.x, next.x), next.y - here.y);
+				Vector2 d0 = new(Space.Delta(prev.x, here.x), here.y - prev.y);
+				Vector2 d1 = new(Space.Delta(here.x, next.x), next.y - here.y);
 				if (d0.sqrMagnitude > 1e-4f && d1.sqrMagnitude > 1e-4f && Vector2.Angle(d0, d1) > 45)
 				{
 					Landing(kit(here.x), here, route.width * 0.8f);
@@ -469,8 +469,8 @@ namespace FairWeather
 		{
 			_links ??= new List<Buildings.Building>();
 
-			List<Vector3> points = new List<Vector3>(route.points);
-			List<(float arc, bool onRight, float half)> joins = new List<(float arc, bool onRight, float half)>();
+			List<Vector3> points = new(route.points);
+			List<(float arc, bool onRight, float half)> joins = new();
 			// A flight of stairs that starts at this way's side (not at one of its ends, where it simply carries on)
 			foreach ((Vector2 top, Vector2 _, float half) in _stairTops)
 			{
@@ -478,7 +478,7 @@ namespace FairWeather
 				{
 					continue;
 				}
-				Vector2 offset = new Vector2(Space.Delta(at.x, top.x), top.y - at.y);
+				Vector2 offset = new(Space.Delta(at.x, top.x), top.y - at.y);
 				if (offset.magnitude > route.width / 2 + 1 || offset.magnitude < route.width / 2 - 1.5f)
 				{
 					continue;
@@ -496,7 +496,7 @@ namespace FairWeather
 				{
 					continue;
 				}
-				Vector2 offset = new Vector2(Space.Delta(at.x, b.linkTo.x), b.linkTo.y - at.y);
+				Vector2 offset = new(Space.Delta(at.x, b.linkTo.x), b.linkTo.y - at.y);
 				if (offset.magnitude > route.width / 2 + 1)
 				{
 					continue;
@@ -537,7 +537,7 @@ namespace FairWeather
 			{
 				Vector3 p0 = points[k];
 				Vector3 p1 = points[(k + 1) % n];
-				Vector2 d = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+				Vector2 d = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 				float length = d.magnitude;
 				if (arc <= travelled + length)
 				{
@@ -592,13 +592,13 @@ namespace FairWeather
 			{
 				Vector3 p0 = points[k];
 				Vector3 p1 = points[(k + 1) % n];
-				Vector2 d = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+				Vector2 d = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 				float length = d.magnitude;
 				if (length < 1e-4f)
 				{
 					continue;
 				}
-				Vector2 rel = new Vector2(Space.Delta(p0.x, target.x), target.y - p0.y);
+				Vector2 rel = new(Space.Delta(p0.x, target.x), target.y - p0.y);
 				float t = Mathf.Clamp01(Vector2.Dot(rel, d) / (length * length));
 				float dist = (rel - d * t).magnitude;
 				if (dist < best)
@@ -680,8 +680,8 @@ namespace FairWeather
 			Vector3 c = route.points[0];
 			float r = route.width / 2;
 			const int n = 32;
-			List<Vector3> ring = new List<Vector3>();
-			List<Vector3> mark = new List<Vector3>();
+			List<Vector3> ring = new();
+			List<Vector3> mark = new();
 			for (int k = 0; k < n; k++)
 			{
 				float angle = 2 * Mathf.PI * k / n;
@@ -715,10 +715,10 @@ namespace FairWeather
 			}
 
 			// The rim, open where a flight of stairs leaves the deck
-			HashSet<int> gaps = new HashSet<int>();
+			HashSet<int> gaps = new();
 			foreach ((Vector2 top, Vector2 _, float half) in _stairTops)
 			{
-				Vector2 d = new Vector2(Space.Delta(c.x, top.x), top.y - c.y);
+				Vector2 d = new(Space.Delta(c.x, top.x), top.y - c.y);
 				if (Mathf.Abs(d.magnitude - r) > 1.5f)
 				{
 					continue;
@@ -766,7 +766,7 @@ namespace FairWeather
 		/// One solid wedge of a pad: the deck's triangle, and the same triangle a slab's depth below
 		private void PadSolid(int chunk, Vector3 a, Vector3 b, Vector3 c, Vector3 depth)
 		{
-			Mesh mesh = new Mesh { name = "Pad Solid", hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = "Pad Solid", hideFlags = HideFlags.DontSave };
 			mesh.SetVertices(new List<Vector3> { a, b, c, a - depth, b - depth, c - depth });
 			mesh.SetTriangles(new[] { 0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0 }, 0);
 			mesh.RecalculateBounds();
@@ -783,7 +783,7 @@ namespace FairWeather
 		private void Landing(MeshKit kit, Vector3 c, float r)
 		{
 			int n = _far ? 10 : 20;
-			List<Vector3> ring = new List<Vector3>();
+			List<Vector3> ring = new();
 			for (int k = 0; k < n; k++)
 			{
 				float angle = 2 * Mathf.PI * k / n;
@@ -820,8 +820,8 @@ namespace FairWeather
 						{
 							Vector3 p0 = other.points[k];
 							Vector3 p1 = other.points[(k + 1) % other.points.Count];
-							Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
-							Vector2 rel = new Vector2(Space.Delta(p0.x, end.x), end.y - p0.y);
+							Vector2 seg = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+							Vector2 rel = new(Space.Delta(p0.x, end.x), end.y - p0.y);
 							float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 							float h = Mathf.Lerp(p0.z, p1.z, t);
 							met = (rel - seg * t).magnitude < other.width / 2 + 1 && Mathf.Abs(h - end.z) < 1.5f;
@@ -856,7 +856,7 @@ namespace FairWeather
 				float t0 = (float)k / steps;
 				float t1 = (float)(k + 1) / steps;
 				float h = Mathf.Lerp(top.z, foot.z, t1);
-				List<Vector3> line = new List<Vector3>
+				List<Vector3> line = new()
 				{
 					new(top.x + Space.Delta(top.x, foot.x) * t0, Mathf.Lerp(top.y, foot.y, t0), h),
 					new(top.x + Space.Delta(top.x, foot.x) * t1, Mathf.Lerp(top.y, foot.y, t1), h),
@@ -873,7 +873,7 @@ namespace FairWeather
 		{
 			float span = Space.CanalHalfWidth + 1.5f;
 			float crown = Networks.MonorailHeight - 1.8f;
-			List<Vector3> points = new List<Vector3>();
+			List<Vector3> points = new();
 			int steps = _far ? 10 : 20;
 			for (int k = 0; k <= steps; k++)
 			{

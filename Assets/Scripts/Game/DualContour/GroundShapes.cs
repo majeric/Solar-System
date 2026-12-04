@@ -181,7 +181,7 @@ namespace DualContour
 		/// carried for their height alone: not a river's bridge or a lane's deck, which stay carried, and are left out.
 		public static List<RailCourse> Railways(WorldGroundEdits edits, WorldCorridors corridors, GroundRecipe recipe, WorldLanes lanes)
 		{
-			List<Vector3> underpasses = new List<Vector3>();
+			List<Vector3> underpasses = new();
 			foreach (LaneNode node in lanes != null ? lanes.Nodes : new LaneNode[0])
 			{
 				if (node.kind == LaneCrossing.UnderBridge)
@@ -190,7 +190,7 @@ namespace DualContour
 				}
 			}
 			float plannedFrom = RouteSettings.Default.ViaductFrom;
-			List<RailCourse> railways = new List<RailCourse>();
+			List<RailCourse> railways = new();
 			for (int k = 0; k < edits.Lines.Length && k < corridors.Corridors.Length; k++)
 			{
 				LineEdit line = edits.Lines[k];
@@ -200,7 +200,7 @@ namespace DualContour
 					continue;
 				}
 				int n = corridor.points.Length;
-				RailCourse course = new RailCourse { corridor = k, directions = new Vector3[n], track = corridor.track, half = line.half, bore = line.bore, open = new bool[n] };
+				RailCourse course = new() { corridor = k, directions = new Vector3[n], track = corridor.track, half = line.half, bore = line.bore, open = new bool[n] };
 				bool[] ground = new bool[n], low = new bool[n], carried = new bool[n], high = new bool[n];
 				for (int i = 0; i < n; i++)
 				{
@@ -285,7 +285,7 @@ namespace DualContour
 		public static List<BoreRun> BoreRuns(List<RailCourse> railways, GroundFrame frame)
 		{
 			const int RunPoints = 7;
-			List<BoreRun> runs = new List<BoreRun>();
+			List<BoreRun> runs = new();
 			foreach (RailCourse course in railways)
 			{
 				int bore = 0;
@@ -330,7 +330,7 @@ namespace DualContour
 		public static List<BoreRun> TrackRuns(List<RailCourse> railways, GroundFrame frame)
 		{
 			const int RunPoints = 7;
-			List<BoreRun> runs = new List<BoreRun>();
+			List<BoreRun> runs = new();
 			foreach (RailCourse course in railways)
 			{
 				int n = course.directions.Length, stretch = 0;
@@ -358,7 +358,7 @@ namespace DualContour
 						// point of the line to the next (GroundRecipe.Railed), so the track's points lie along those same
 						// straights, a few metres apart, and a curve through them has no room to leave the bed. Through the
 						// line's own points alone it dipped under the ballast between them ("The train track is clipping the path")
-						List<Vector3> laid = new List<Vector3>();
+						List<Vector3> laid = new();
 						for (int p = from; p < to; p++)
 						{
 							Vector3 a = frame.Lift(course.directions[p], frame.BaseRadius + course.track[p] + TrackLift), b = frame.Lift(course.directions[p + 1], frame.BaseRadius + course.track[p + 1] + TrackLift);
@@ -446,7 +446,7 @@ namespace DualContour
 				}
 				Vector3[] rail = new Vector3[n], ground = new Vector3[n];
 				bool[] onBridge = new bool[n];
-				Dictionary<CellSpot, List<int>> bridged = new Dictionary<CellSpot, List<int>>();
+				Dictionary<CellSpot, List<int>> bridged = new();
 				for (int k = 0; k < n; k++)
 				{
 					rail[k] = frame.Lift(directions[k], radius + course.track[first + k]);
@@ -541,11 +541,11 @@ namespace DualContour
 			}
 			string what = $"Railway {course.corridor} Viaduct from {first + a}";
 			int deckFirst = 0, deckLast = count - 1;
-			List<Vector3[]> decks = new List<Vector3[]>(), approaches = new List<Vector3[]>();
+			List<Vector3[]> decks = new(), approaches = new();
 			if (bridgedHere)
 			{
 				// (the deck only where the run carries on past the bridge, whose own girder and track are over the rest)
-				List<Vector3> off = new List<Vector3>();
+				List<Vector3> off = new();
 				for (int i = 0; i <= count; i++)
 				{
 					if (i < count && !onBridge[a + i])
@@ -571,7 +571,7 @@ namespace DualContour
 			decks = Owned(plan, decks, recipe.Frame);
 			if (CarriedRuns != null)
 			{
-				System.Text.StringBuilder stands = new System.Text.StringBuilder();
+				System.Text.StringBuilder stands = new();
 				for (int k = a; k <= b; k++)
 				{
 					stands.Append(course.bore[first + k] ? 'b' : course.open[first + k] ? 'o' : '-');
@@ -617,7 +617,7 @@ namespace DualContour
 			{
 				return;
 			}
-			List<(int point, RailPier kind)> wanted = new List<(int, RailPier)>();
+			List<(int point, RailPier kind)> wanted = new();
 			for (int k = a + deckFirst; k <= a + deckLast; k++)
 			{
 				if (course.open[first + k] || course.bore[first + k] || onBridge[k])
@@ -630,7 +630,7 @@ namespace DualContour
 					wanted.Add((k, kind));
 				}
 			}
-			List<Standing> standing = new List<Standing>();
+			List<Standing> standing = new();
 			foreach ((float at, RailPier kind) in RailPierSpots.Placed(plan, piece, wanted, a + deckFirst, a + deckLast))
 			{
 				// (a pier moved between two points stands on a line of three through it)
@@ -638,7 +638,7 @@ namespace DualContour
 				float f = at - p;
 				Vector3 here = Vector3.Lerp(rail[p], rail[q], f);
 				string label = $"{(kind == RailPier.Tower ? "Tower" : "Pier")} {first + p}{(f > 0 ? " and a half" : "")} of {what}";
-				List<PlannedBuilding> made = new List<PlannedBuilding>();
+				List<PlannedBuilding> made = new();
 				if (Pier(plan.cell, kind == RailPier.Tower, rail[Mathf.Max(f > 0 ? p : p - 1, 0)], here, rail[q], label, stone, recipe, scratch, made, out Standing stood))
 				{
 					stood.point = at;
@@ -669,7 +669,7 @@ namespace DualContour
 		/// The neighbours keep the rest, so nothing is drawn twice where pieces overlap
 		private static List<Vector3[]> Owned(CellPlan plan, List<Vector3[]> lines, GroundFrame frame)
 		{
-			List<Vector3[]> kept = new List<Vector3[]>();
+			List<Vector3[]> kept = new();
 			foreach (Vector3[] line in lines)
 			{
 				int from = -1;
@@ -779,7 +779,7 @@ namespace DualContour
 				Vector3 middle = Vector3.Lerp(a.top, b.top, 0.5f);
 				middle += up * (level - frame.Level(middle));
 				Vector3 forward = along.normalized;
-				Vector3 scale = new Vector3(1, upScale, clear / ViaductKit.UnitClear);
+				Vector3 scale = new(1, upScale, clear / ViaductKit.UnitClear);
 				arches++;
 				piers.Add(new PlannedBuilding
 				{
@@ -807,7 +807,7 @@ namespace DualContour
 		/// keeps (LayoutEdges.DeckSides)
 		private static List<(Vector3[] points, bool left, bool right)> Sides(Vector3[] points, GroundRecipe recipe)
 		{
-			List<(Vector3[] points, bool left, bool right)> pieces = new List<(Vector3[], bool, bool)>();
+			List<(Vector3[] points, bool left, bool right)> pieces = new();
 			if (recipe.Shared == null || points.Length < 2)
 			{
 				pieces.Add((points, true, true));
@@ -861,7 +861,7 @@ namespace DualContour
 			Vector3 middle = (deck[0] + deck[n - 1]) / 2;
 			float water = WayCrossings.RiverAt(plan, plan.ToLocal(recipe.Frame.ToSurface(middle)), 2, out float river) ? top - (recipe.BaseRadius + river) : 1.6f;
 			float bed = Mathf.Max(water + 0.6f, top - recipe.Frame.Level(ground[from + n / 2]));
-			Dictionary<string, object> inputs = new Dictionary<string, object>
+			Dictionary<string, object> inputs = new()
 			{
 				["Style"] = 1, ["Longest"] = span, ["Water"] = Mathf.Max(0.3f, water), ["Bed"] = bed, ["Surface"] = LayoutEdges.StripColour(what, province),
 				["Edge"] = LayoutEdges.StripColour($"Verge of {what}", province), ["Stone"] = stone, ["Channel From"] = 0f, ["Channel To"] = 0f,
@@ -892,7 +892,7 @@ namespace DualContour
 			}
 			float keep = ViaductKit.PierThick / 2 + RailPierSpots.Clearance;
 			int made = 0;
-			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			GroundRecipe.Scratch scratch = new();
 			foreach (float z in new[] { channelFrom - keep, channelTo + keep })
 			{
 				float d = z + span / 2;
@@ -919,9 +919,9 @@ namespace DualContour
 		public static List<RiverCourse> Rivers(WorldGroundEdits edits, GroundRecipe recipe, WorldLakes lakes)
 		{
 			GroundFrame frame = recipe.Frame;
-			List<RiverCourse> rivers = new List<RiverCourse>();
-			List<Vector3> directions = new List<Vector3>();
-			List<float> beds = new List<float>(), halves = new List<float>(), alongs = new List<float>();
+			List<RiverCourse> rivers = new();
+			List<Vector3> directions = new();
+			List<float> beds = new(), halves = new(), alongs = new();
 			foreach (LineEdit line in edits.Lines)
 			{
 				if (line == null || line.railway || line.points == null || line.points.Length < 2)
@@ -963,7 +963,7 @@ namespace DualContour
 					continue;
 				}
 
-				RiverCourse river = new RiverCourse { directions = directions.ToArray(), bed = beds.ToArray(), half = halves.ToArray(), along = alongs.ToArray() };
+				RiverCourse river = new() { directions = directions.ToArray(), bed = beds.ToArray(), half = halves.ToArray(), along = alongs.ToArray() };
 				river.inLake = new bool[river.directions.Length];
 				river.byLake = new bool[river.directions.Length];
 				for (int i = 0; lakes != null && i < river.inLake.Length; i++)
@@ -1001,8 +1001,8 @@ namespace DualContour
 		private static void Join(List<RiverCourse> rivers, GroundFrame frame)
 		{
 			const float cell = 16;
-			Dictionary<Vector3Int, List<(int river, int station)>> byCell = new Dictionary<Vector3Int, List<(int, int)>>();
-			Vector3Int Cell(Vector3 point) => new Vector3Int(Mathf.FloorToInt(point.x / cell), Mathf.FloorToInt(point.y / cell), Mathf.FloorToInt(point.z / cell));
+			Dictionary<Vector3Int, List<(int river, int station)>> byCell = new();
+			Vector3Int Cell(Vector3 point) => new(Mathf.FloorToInt(point.x / cell), Mathf.FloorToInt(point.y / cell), Mathf.FloorToInt(point.z / cell));
 			for (int r = 0; r < rivers.Count; r++)
 			{
 				for (int i = 0; i < rivers[r].directions.Length; i++)
@@ -1261,9 +1261,9 @@ namespace DualContour
 		/// the level the layout's pad has (FarmPlanner.GlassPad). Returns the lattice boxes the new plots reach in changed.
 		public static List<PlannedBuilding> Buildings(CellPlan plan, GroundRecipe recipe, HashSet<Vector3Int> changed)
 		{
-			List<PlannedBuilding> buildings = new List<PlannedBuilding>();
+			List<PlannedBuilding> buildings = new();
 			FarmPlan farm = plan.farm;
-			List<float> glassLevels = new List<float>();
+			List<float> glassLevels = new();
 			if (farm != null)
 			{
 				foreach (FarmYard yard in farm.yards)
@@ -1328,7 +1328,7 @@ namespace DualContour
 				bool composed = LayoutEdges.IsComposed(feature, out bool village);
 				bool farmBuilding = feature.kind == CellFeatureKind.FarmBuilding;
 				bool glassHouse = feature.kind == CellFeatureKind.CropPatch && feature.species == (byte)FieldCrop.Greenhouse;
-				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
+				Vector2 facing = new(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 				Facing(recipe.Frame, plan, feature.at, facing, out Vector3 chartFoot, out Vector3 under, out Vector3 up, out Vector3 forward, out Vector3 right);
 				Vector3 foot = plan.ToWorld(feature.at);
 				// (a settlement's hero and an ancient site stand on a pad of their own; a great tree on the ground as it is)
@@ -1415,7 +1415,7 @@ namespace DualContour
 		/// way): each a run of directions, stood on the ground by Stand once the recipe is whole
 		public static List<PlannedBuilding> Borders(LayoutEdges.Prepared prepared, GroundFrame frame)
 		{
-			List<PlannedBuilding> borders = new List<PlannedBuilding>();
+			List<PlannedBuilding> borders = new();
 			foreach ((string what, EdgeKind kind, int from, int count, float _) in prepared.pieces)
 			{
 				if (kind == EdgeKind.Lane || kind == EdgeKind.None || count < 2)
@@ -1438,8 +1438,8 @@ namespace DualContour
 		public static List<PlannedBuilding> Dressing(CellPack.Reader reader, WorldCells cells, int cell, GroundRecipe recipe)
 		{
 			recipe.Rules ??= ClaimRules.Load(recipe.Body);
-			List<PlannedBuilding> planted = new List<PlannedBuilding>();
-			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			List<PlannedBuilding> planted = new();
+			GroundRecipe.Scratch scratch = new();
 			foreach (LayoutRivers.Dressed thing in LayoutRivers.DressingOf(reader, cells, cell, recipe.Rules))
 			{
 				LayoutRivers.Dressed stands = thing;
@@ -1500,12 +1500,12 @@ namespace DualContour
 		/// No Passage for a riverside walk yet
 		public static List<PlannedBuilding> RiverCrossings(CellPlan plan, GroundRecipe recipe, HashSet<Vector3Int> changed)
 		{
-			List<PlannedBuilding> made = new List<PlannedBuilding>();
+			List<PlannedBuilding> made = new();
 			if (plan.corners == null)
 			{
 				return made;
 			}
-			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			GroundRecipe.Scratch scratch = new();
 			int faces = 0, troughs = 0;
 			string province = LayoutEdges.ProvinceOf(plan);
 			Color stone = PathStyle.Stone(province);
@@ -1608,7 +1608,7 @@ namespace DualContour
 		/// under a lake's surface to a little over it. Nothing for a cell with no lake
 		public static List<PlannedBuilding> Shores(CellPlan plan, GroundRecipe recipe)
 		{
-			List<PlannedBuilding> planted = new List<PlannedBuilding>();
+			List<PlannedBuilding> planted = new();
 			if (plan.corners == null || plan.corners.Length < 3)
 			{
 				return planted;
@@ -1621,7 +1621,7 @@ namespace DualContour
 				low = Vector2.Min(low, corner);
 				high = Vector2.Max(high, corner);
 			}
-			GroundRecipe.Scratch scratch = new GroundRecipe.Scratch();
+			GroundRecipe.Scratch scratch = new();
 			// (whether any lake lies over the cell at all, before the fine grid)
 			bool any = false;
 			for (float y = low.y; y <= high.y && !any; y += ShoreLook)
@@ -1635,8 +1635,8 @@ namespace DualContour
 			{
 				return planted;
 			}
-			List<Vector3> spots = new List<Vector3>();
-			List<float> above = new List<float>();
+			List<Vector3> spots = new();
+			List<float> above = new();
 			for (float y = low.y; y <= high.y; y += LayoutRivers.ShoreSpots)
 			{
 				// (a thread's facets are kept for a box of the ground: let go each row, so the list stays short)
@@ -1645,7 +1645,7 @@ namespace DualContour
 				scratch.any = false;
 				for (float x = low.x; x <= high.x; x += LayoutRivers.ShoreSpots)
 				{
-					Vector2 local = new Vector2(x, y);
+					Vector2 local = new(x, y);
 					if (!Within(plan.corners, local))
 					{
 						continue;
@@ -1785,7 +1785,7 @@ namespace DualContour
 		/// A way under the line is not here: the layout lays it unbroken, and it is seated with the rest (Ways)
 		public static List<PlannedCrossing> Crossings(LayoutEdges.Prepared prepared, GroundRecipe recipe, GroundRecipe.Scratch scratch, HashSet<Vector3Int> changed)
 		{
-			List<PlannedCrossing> made = new List<PlannedCrossing>();
+			List<PlannedCrossing> made = new();
 			CellPlan plan = prepared.plan;
 			for (int w = 0; w < prepared.crossings.Count; w++)
 			{
@@ -1814,7 +1814,7 @@ namespace DualContour
 					deck[i] = frame.Lift(directions[i], profile[i]);
 				}
 				float verge = prepared.crossingWays[w].verge;
-				PlannedCrossing crossing = new PlannedCrossing
+				PlannedCrossing crossing = new()
 				{
 					key = plan.cell * 64L + w, label = $"{what}, cell {plan.cell}", kind = kind, deck = deck, middle = (deck[0] + deck[count - 1]) / 2, width = width, verge = verge,
 					inputs = new Dictionary<string, object>(),

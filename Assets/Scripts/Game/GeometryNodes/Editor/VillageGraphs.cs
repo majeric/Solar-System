@@ -286,7 +286,7 @@ namespace Heliopause.GeometryNodes.Editor
 			// over it standing out from the wall, planted. Both stop at the wall's face (Majeric's review, "Window intersects wall": they ran
 			// 1.6 and 1.9 m back into the house; his call, "Cut it to the wall"). A cheek is the side's triangle (0, 0), (Run, 0), (0, Height)
 			// in z and y, made as a prism a quarter metre thick and turned so the prism's x runs out along z, its z up y and its thickness along x
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { glass, transom, sill, head, mullions };
+			List<GraphBuilder.NodeRef> parts = new() { glass, transom, sill, head, mullions };
 			GraphBuilder.NodeRef side = b.Node("Geometry/Transform").From(Text(b, "0,0,0; 1,0,0; 0,0,1", true), "Curve", "Geometry").From(Vec(b, "Run", 1f, "Height"), "Vector", "Scale");
 			GraphBuilder.NodeRef wedge = b.Node("Building/Prism").From(side, "Geometry", "Outline").Set("Bottom", -0.125f).Set("Height", 0.25f);
 			foreach (float s in new[] { -1f, 1f })
@@ -357,7 +357,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// then rounds over to the axis
 		private static string Beehive()
 		{
-			List<Vector2> points = new List<Vector2>();
+			List<Vector2> points = new();
 			foreach (float y in new[] { 0f, 0.12f, 0.26f, 0.4f, 0.54f, 0.68f, 0.8f, 0.9f })
 			{
 				points.Add(new Vector2(1 - 0.62f * Mathf.Pow(y / 0.9f, 1.4f), y));
@@ -373,7 +373,7 @@ namespace Heliopause.GeometryNodes.Editor
 		internal static string Arch(float halfWidth, float height, float z, int steps = 6)
 		{
 			float spring = height - halfWidth;
-			List<Vector3> points = new List<Vector3> { new(-halfWidth, 0, z), new(halfWidth, 0, z) };
+			List<Vector3> points = new() { new(-halfWidth, 0, z), new(halfWidth, 0, z) };
 			for (int i = 0; i <= steps; i++)
 			{
 				float a = Mathf.PI * i / steps;
@@ -393,7 +393,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			b.Parameter("Width", ValueKind.Float, 2.8f, 1.5f, 5, hasRange: true).Parameter("Depth", ValueKind.Float, 2.0f, 1.2f, 4, hasRange: true)
 				.Parameter("Height", ValueKind.Float, 2.5f, 2.1f, 3.5f, hasRange: true);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			GraphBuilder.NodeRef halfH = M(b, "Multiply", "Height", 0.5f);
 			foreach (float sx in new[] { -0.5f, 0.5f })
 			{
@@ -431,7 +431,7 @@ namespace Heliopause.GeometryNodes.Editor
 			// "not have any planes")
 			GraphBuilder.NodeRef plate = b.Node("Mesh/Extrude Faces").From(top, "Mesh", "Mesh").Set("Offset", new Vector3(0, 0.03f, 0));
 			GraphBuilder.NodeRef sail = Paint(b, Join(b, plate, b.Node("Mesh/Flip Faces").From(top, "Mesh", "Mesh")), "Geometry", Canvas).Label("Sail, a thin plate");
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { sail, Box(b, new Vector3(0.12f, 0.12f, 0.12f), Vec(b, 0f, "Height", 0f), Brass) };
+			List<GraphBuilder.NodeRef> parts = new() { sail, Box(b, new Vector3(0.12f, 0.12f, 0.12f), Vec(b, 0f, "Height", 0f), Brass) };
 			foreach ((float z, float drop) in new[] { (0.5f, 0.25f), (-0.5f, 0.1f) })
 			{
 				GraphBuilder.NodeRef post = M(b, "Subtract", "Height", drop - 0.15f);
@@ -459,7 +459,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef ring = Prim(b, b.Node("Mesh/Cylinder").Set("Vertices", 10).FromInput("Radius", "Radius").Set("Depth", 0.95f), new Vector3(0, -0.025f, 0), FieldStone);
 			GraphBuilder.NodeRef soil = Prim(b, b.Node("Mesh/Cylinder").Set("Vertices", 10).From(M(b, "Subtract", "Radius", 0.08f), "Value", "Radius").Set("Depth", 0.04f),
 				new Vector3(0, 0.46f, 0), Soil);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { ring, soil };
+			List<GraphBuilder.NodeRef> parts = new() { ring, soil };
 			foreach ((float x, float z, Color c) in new[] { (0.3f, 0.15f, Vine), (-0.25f, -0.3f, VineLight) })
 			{
 				parts.Add(Blob(b, Vec(b, M(b, "Multiply", "Radius", x), 0.62f, M(b, "Multiply", "Radius", z)), new Vector3(0.7f, 0.55f, 0.7f), c));
@@ -497,8 +497,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A small solar panel on a timber stand, tipped 25 degrees up at the back
 		private static void SolarPanel(GraphBuilder b)
 		{
-			Vector3 tilt = new Vector3(25, 0, 0);
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
+			Vector3 tilt = new(25, 0, 0);
+			List<GraphBuilder.NodeRef> parts = new()
 			{
 				Box(b, new Vector3(1.5f, 0.05f, 0.95f), new Vector3(0, 0.5f, 0), Panel, tilt),
 				Box(b, new Vector3(1.56f, 0.03f, 1.01f), new Vector3(0, 0.47f, 0), PanelFrame, tilt),
@@ -661,7 +661,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
@@ -687,16 +687,16 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A plot as For Each Region hands it over: the face and its outline, width along x, depth along z, at c
 		public static Geometry Plot(Vector3 c, float width, float depth)
 		{
-			List<Vector3> corners = new List<Vector3>
+			List<Vector3> corners = new()
 			{
 				c + new Vector3(-width / 2, 0, -depth / 2), c + new Vector3(width / 2, 0, -depth / 2),
 				c + new Vector3(width / 2, 0, depth / 2), c + new Vector3(-width / 2, 0, depth / 2),
 			};
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int[] ids = corners.Select(mesh.AddPoint).ToArray();
 			// Facing up: the corners run clockwise seen from above
 			mesh.AddFace(ids[3], ids[2], ids[1], ids[0]);
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(corners, true);
 			return new Geometry { Mesh = mesh, Curves = curves };
 		}
@@ -704,7 +704,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A straight path centre line from a to b
 		public static Geometry PathLine(Vector3 a, Vector3 b)
 		{
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(new List<Vector3> { a, b }, false);
 			return new Geometry { Curves = curves };
 		}
@@ -716,7 +716,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			GeometryGraph graph = Load() ?? CreateAll();
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			// The open scenes' own suns light everything, however far off: switched off for the render, then back
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
@@ -727,7 +727,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject Make(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -739,10 +739,10 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.transform.rotation = Quaternion.Euler(38, 28, 0);
 
 				// Grass, a sandy path, and a box collider under them for Foundation's rays
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
-				Color grass = new Color(0.46f, 0.60f, 0.30f);
-				Color sand = new Color(0.80f, 0.70f, 0.52f);
+				Color grass = new(0.46f, 0.60f, 0.30f);
+				Color sand = new(0.80f, 0.70f, 0.52f);
 				const float g = 120, pathZ = -6.5f;
 				ground.vertices = new[]
 				{
@@ -767,13 +767,13 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 500;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				int rows = (seeds + 1) / 2;
-				Texture2D sheet = new Texture2D(tileWidth * 2, tileHeight * rows, TextureFormat.RGB24, false);
+				Texture2D sheet = new(tileWidth * 2, tileHeight * rows, TextureFormat.RGB24, false);
 				for (int seed = 1; seed <= seeds; seed++)
 				{
-					Dictionary<string, object> parameters = new Dictionary<string, object>
+					Dictionary<string, object> parameters = new()
 					{
 						["Region"] = Plot(Far, 13, 10), ["Seed"] = seed, ["Paths"] = PathLine(Far + new Vector3(-30, 0, pathZ), Far + new Vector3(30, 0, pathZ)),
 					};

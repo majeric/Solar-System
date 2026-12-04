@@ -28,7 +28,7 @@ public static class ShuttleBuilder
 
 	public static string Build()
 	{
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		GeometryGraph graph = GeometryNodesExamples.CreateGraphAt(GraphPath, ShuttleGraph.Build);
 		AssetDatabase.SaveAssets();
 		GameObject jalopy = AssetDatabase.LoadAssetAtPath<GameObject>(JalopyPath);
@@ -36,7 +36,7 @@ public static class ShuttleBuilder
 		PhysicsMaterial material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(ShipStationsBuilder.PhysicsMaterialPath);
 		Material glass = AssetDatabase.LoadAssetAtPath<Material>(GlassPath);
 
-		GameObject root = new GameObject("Shuttle") { layer = jalopy.layer };
+		GameObject root = new("Shuttle") { layer = jalopy.layer };
 		try
 		{
 			EditorUtility.CopySerialized(jalopy.GetComponent<Rigidbody>(), root.AddComponent<Rigidbody>());
@@ -49,7 +49,7 @@ public static class ShuttleBuilder
 			// The afterburner (Shift): three times the main engines' thrust, a real light in each exhaust while it burns
 			ship.afterburner = 3;
 			GameObject burners = Child(root, "Afterburner Lights", Vector3.zero);
-			List<Light> lights = new List<Light>();
+			List<Light> lights = new();
 			foreach (float side in new[] { -1f, 1f })
 			{
 				Light flame = Child(burners, side < 0 ? "Left exhaust" : "Right exhaust", new Vector3(side * 1.68f, 2.5f, -4.9f)).AddComponent<Light>();
@@ -192,8 +192,8 @@ public static class ShuttleBuilder
 	/// The jalopy's handling and keys (everything but its parts, which are its own)
 	private static void CopyHandling(Ship from, Ship to)
 	{
-		SerializedObject source = new SerializedObject(from);
-		SerializedObject target = new SerializedObject(to);
+		SerializedObject source = new(from);
+		SerializedObject target = new(to);
 		SerializedProperty p = source.GetIterator();
 		bool enter = true;
 		while (p.NextVisible(enter))
@@ -210,7 +210,7 @@ public static class ShuttleBuilder
 
 	private static GameObject Child(GameObject parent, string name, Vector3 local)
 	{
-		GameObject child = new GameObject(name) { layer = parent.layer };
+		GameObject child = new(name) { layer = parent.layer };
 		child.transform.SetParent(parent.transform, false);
 		child.transform.localPosition = local;
 		return child;

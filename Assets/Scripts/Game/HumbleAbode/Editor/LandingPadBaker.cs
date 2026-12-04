@@ -45,7 +45,7 @@ namespace HumbleAbode
 					return "Landing pad: the graph failed: " + string.Join("; ", result.Errors);
 				}
 				GeometryOutput output = GeometryOutput.From(result);
-				List<CombineInstance> parts = new List<CombineInstance>();
+				List<CombineInstance> parts = new();
 				foreach (GeometryOutput.MeshPart part in output.Meshes)
 				{
 					parts.Add(new CombineInstance { mesh = part.Mesh, transform = Matrix4x4.identity });
@@ -61,7 +61,7 @@ namespace HumbleAbode
 					}
 				}
 
-				Mesh deck = new Mesh { name = $"Landing Pad Deck {seed}" };
+				Mesh deck = new() { name = $"Landing Pad Deck {seed}" };
 				deck.CombineMeshes(parts.ToArray(), true, true);
 				// The structure shader's windows: uv.x under a half lights at night, uv.y 0.9 the cool lamp light; only
 				// glass (colour alpha 0, the posts' tops) shows it
@@ -133,7 +133,7 @@ namespace HumbleAbode
 			{
 				points[k] = round.Transform.MultiplyPoint3x4(round.Mesh.Positions[k]);
 			}
-			List<int> triangles = new List<int>();
+			List<int> triangles = new();
 			for (int f = 0; f < round.Mesh.FaceCount; f++)
 			{
 				int first = round.Mesh.FaceStart[f];

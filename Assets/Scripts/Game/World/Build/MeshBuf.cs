@@ -64,7 +64,7 @@ namespace World
 		/// The Unity mesh (main thread); windowLight is the structure shader's share of lit windows at night (uv.x)
 		public Mesh ToMesh(string name, float windowLight = 0)
 		{
-			Mesh mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = name, hideFlags = HideFlags.DontSave };
 			if (Vertices.Count > 65000)
 			{
 				mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -73,7 +73,7 @@ namespace World
 			mesh.SetVertices(Vertices);
 			mesh.SetNormals(Normals);
 			mesh.SetColors(Colours);
-			List<Vector2> uvs = new List<Vector2>(Vertices.Count);
+			List<Vector2> uvs = new(Vertices.Count);
 			for (int k = 0; k < Vertices.Count; k++)
 			{
 				uvs.Add(new Vector2(windowLight, 0));

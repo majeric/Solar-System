@@ -122,7 +122,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				Directory.CreateDirectory(Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			foreach (string style in Styles)
 			{
 				all[style] = Make(style);
@@ -144,7 +144,7 @@ namespace Heliopause.GeometryNodes.Editor
 				{
 					b.Parameter(accent.Input, ValueKind.Color, accent.Colour, tooltip: "The second colour: other leaves, silver undersides or snow");
 				}
-				G g = new G(b);
+				G g = new(b);
 				List<V> parts = style switch
 				{
 					"Maple" => Maple(g, Bark(style)),
@@ -182,7 +182,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef bow = g.RandomVector(new Vector3(-0.01f, 0, -0.01f), new Vector3(0.01f, 0, 0.01f), 2, false);
 			V trunk = g.Trunk(fork, 0.05f, 0.038f, 6, bow, 0.35f, bark);
 			V radii = V.Of(g.VMath("Scale", new Vector3(0.4f, 0.36f, 0.4f), scale: g.Random("Float", 0.94f, 1.06f, 3, false)), "Vector");
-			Vector3 centre = new Vector3(0, 0.6f, 0);
+			Vector3 centre = new(0, 0.6f, 0);
 			V shell = g.Shell(13, centre, radii, -0.7f, 0.12f, 4).Label("Crown");
 			V inner = g.Shell(6, centre, V.Of(g.VMath("Scale", radii, scale: 0.9f), "Vector"), -0.6f, 0.1f, 5).Label("Second crown");
 			V ends = g.Shell(4, centre, V.Of(g.VMath("Scale", radii, scale: 0.55f), "Vector"), 0, 0, 6).Label("Limb ends");
@@ -200,7 +200,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef fork = g.RandomVector(new Vector3(-0.02f, 0.24f, -0.02f), new Vector3(0.02f, 0.28f, 0.02f), 1, false);
 			V trunk = g.Trunk(fork, 0.065f, 0.05f, 7, Vector3.zero, 0.45f, bark);
 			(int Count, float Radius, float Height)[] tiers = { (8, 0.5f, 0.36f), (6, 0.42f, 0.56f), (4, 0.27f, 0.74f), (1, 0.04f, 0.86f) };
-			List<V> layers = new List<V>();
+			List<V> layers = new();
 			for (int k = 0; k < tiers.Length; k++)
 			{
 				(int count, float radius, float height) = tiers[k];
@@ -287,7 +287,7 @@ namespace Heliopause.GeometryNodes.Editor
 				return g.Vec(g.Math("Multiply", g.Math("Cosine", a), 0.17f), 0.52f, g.Math("Multiply", g.Math("Sine", a), 0.17f));
 			}
 			GraphBuilder.NodeRef mains = g.N("Mesh/Points", ("Count", 2), ("Position", MainAt(g.Math("Multiply Add", g.N("Input/Index"), 180f, spin))));
-			List<V> wood = new List<V> { trunk, g.Stems(mains, fork, Vector3.zero, 0.03f, 1, 0.7f, 5, bark).Label("Limbs") };
+			List<V> wood = new() { trunk, g.Stems(mains, fork, Vector3.zero, 0.03f, 1, 0.7f, 5, bark).Label("Limbs") };
 			for (int side = 0; side < 2; side++)
 			{
 				GraphBuilder.NodeRef heading = g.Math("Add", spin, 180f * side);
@@ -344,7 +344,7 @@ namespace Heliopause.GeometryNodes.Editor
 				("Scale", g.Vec(g.Random("Float", 0.1f, 0.13f, 4, true), g.Random("Float", 0.14f, 0.19f, 5, true), 0.012f)));
 			V buttresses = g.N("Mesh/Set Color", ("Geometry", g.N("Point/Realize Instances", ("Geometry", placed))), ("Color", bark)).Setting("Domain", "Face").Label("Buttresses");
 
-			Vector3 centre = new Vector3(0, 0.87f, 0);
+			Vector3 centre = new(0, 0.87f, 0);
 			V ends = g.Shell(5, centre, new Vector3(0.2f, 0.08f, 0.2f), 0, 0, 6).Label("Limb ends");
 			V limbs = g.Stems(ends, top, Vector3.zero, 0.022f, 1, 0.45f, 5, bark).Label("Limbs");
 			V shell = g.Shell(14, centre, new Vector3(0.32f, 0.13f, 0.32f), -0.25f, 0.12f, 7).Label("Crown");
@@ -446,9 +446,9 @@ namespace Heliopause.GeometryNodes.Editor
 				areas[band] += area;
 			}
 
-			List<Vector3> vertices = new List<Vector3>();
-			List<Color> colours = new List<Color>();
-			List<int> triangles = new List<int>();
+			List<Vector3> vertices = new();
+			List<Color> colours = new();
+			List<int> triangles = new();
 			Vector3 Ring(int ring, int side)
 			{
 				float a = side * Mathf.PI * 2 / FarSides;
@@ -485,7 +485,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Face(topColour, Ring(FarRings - 1, side), apex, Ring(FarRings - 1, side + 1));
 			}
 
-			Mesh mesh = new Mesh { name = name };
+			Mesh mesh = new() { name = name };
 			mesh.SetVertices(vertices);
 			mesh.SetColors(colours);
 			mesh.SetTriangles(triangles, 0);
@@ -508,7 +508,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
@@ -518,7 +518,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject MakeObject(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -529,12 +529,12 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(40, 200, 0);
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
 				const float size = 1500;
 				ground.vertices = new[] { new Vector3(-size, 0, -size), new Vector3(-size, 0, size), new Vector3(size, 0, size), new Vector3(size, 0, -size) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
-				Color grass = new Color(0.46f, 0.58f, 0.32f);
+				Color grass = new(0.46f, 0.58f, 0.32f);
 				ground.colors = new[] { grass, grass, grass, grass };
 				ground.triangles = new[] { 0, 1, 2, 0, 2, 3 };
 				GameObject plane = MakeObject("Ground");
@@ -545,7 +545,7 @@ namespace Heliopause.GeometryNodes.Editor
 				GameObject row = MakeObject("Lineup");
 				row.transform.position = Far;
 				float x = 0;
-				List<(string Style, float Centre)> placed = new List<(string, float)>();
+				List<(string Style, float Centre)> placed = new();
 				foreach (string style in Styles)
 				{
 					GameObject holder = MakeObject(style);
@@ -580,17 +580,17 @@ namespace Heliopause.GeometryNodes.Editor
 				float distance = reach / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.08f + all.extents.z;
 				cam.transform.position = all.center + new Vector3(0, 0.12f, 1).normalized * distance;
 				cam.transform.LookAt(all.center);
-				RenderTexture rt = new RenderTexture(width, height, 24);
+				RenderTexture rt = new(width, height, 24);
 				cam.targetTexture = rt;
 				cam.Render();
 				RenderTexture.active = rt;
-				Texture2D picture = new Texture2D(width, height, TextureFormat.RGB24, false);
+				Texture2D picture = new(width, height, TextureFormat.RGB24, false);
 				picture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 				picture.Apply();
 				RenderTexture.active = null;
 				Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
 				File.WriteAllBytes(path, picture.EncodeToPNG());
-				List<string> labels = new List<string>();
+				List<string> labels = new();
 				foreach ((string style, float centre) in placed)
 				{
 					Vector3 world = row.transform.position + new Vector3(centre - x * 0.5f, 0, 0);
@@ -774,7 +774,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				if (parts.Length > 8)
 				{
-					List<V> groups = new List<V>();
+					List<V> groups = new();
 					for (int i = 0; i < parts.Length; i += 8)
 					{
 						groups.Add(Join(parts.Skip(i).Take(8).ToArray()));
@@ -807,7 +807,7 @@ namespace Heliopause.GeometryNodes.Editor
 			public GraphBuilder.NodeRef TonedClusters(V points, V colour, V light, Vector3 size, int detail, float lumpiness, int salt)
 			{
 				V[] tones = { Mix(0.8f, Black, colour), colour, Mix(0.5f, colour, light) };
-				List<V> shapes = new List<V>();
+				List<V> shapes = new();
 				for (int k = 0; k < tones.Length; k++)
 				{
 					GraphBuilder.NodeRef cluster = Group("Leaf Cluster", ("Colour", tones[k]), ("Size", size), ("Detail", detail), ("Lumpiness", lumpiness),

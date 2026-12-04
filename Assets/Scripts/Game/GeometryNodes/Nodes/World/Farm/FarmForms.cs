@@ -72,7 +72,7 @@ namespace Heliopause.GeometryNodes
 		/// The ring's buildings of a role, in order
 		public static List<FarmForm> OnRing(FarmRole role)
 		{
-			List<FarmForm> found = new List<FarmForm>();
+			List<FarmForm> found = new();
 			foreach (string name in OnTheRing)
 			{
 				foreach (FarmForm form in All)
@@ -90,7 +90,7 @@ namespace Heliopause.GeometryNodes
 		/// A province's buildings of a role, in order; none for a province that isn't one of the six
 		public static List<FarmForm> Of(string province, FarmRole role)
 		{
-			List<FarmForm> found = new List<FarmForm>();
+			List<FarmForm> found = new();
 			foreach (FarmForm form in All)
 			{
 				if ((form.Province == province || form.Province == Anywhere && province != null) && form.Role == role)

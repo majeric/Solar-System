@@ -4,18 +4,16 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-/// Debug readouts in UI Toolkit, only while the debug tools are on (DebugTools.Enabled): F4 shows the pull of every
-/// body at the camera, strongest first (was GravityDebugUI), F3 hides or shows the frame rate (was FPSTest), which is
-/// on by default and coloured green at 60 fps or more, yellow from 30 to 60 and red below 30, its worst the lowest since
-/// it started (kept until a lower one; loading excluded), with a reminder that F8
-/// saves a feedback snapshot. Hidden under the menus.
+/// Debug readouts in UI Toolkit, only while the debug tools are on (DebugTools.Enabled). F3 steps the frame rate's
+/// readout: a summary (the default: one line, and a second only while cells are loading or builds are being
+/// abandoned), the detail (each builder's counts, each loader, the debug keys), then off. The rate is coloured green
+/// at 60 fps or more, yellow from 30 to 60 and red below 30, its worst the lowest since it started (kept until a lower
+/// one; loading excluded). F4 shows the bodies pulling at the camera, strongest first. A snapshot (F8) takes the full
+/// text whatever is shown (Readout). Hidden under the menus.
 /// Installed whenever a game scene loads; nothing in the scene.
 public class DebugOverlay : MonoBehaviour
 {
 	// (F4, not Tab: Tab is the HUD's target list)
-	private const KeyCode GravityKey = KeyCode.F4;
-	private const KeyCode FpsKey = KeyCode.F3;
-	private const KeyCode ClockKey = KeyCode.F6;
 	/// The clock's rates F6 steps through: the day goes by faster (Majeric, 2026-10-30: "night time comes too soon and
 	/// so I can't test"). Time.timeScale steps the same physics more often a frame, so a walker and a parked ship stay
 	/// as they are, on foot or near the ground, where the time warp refuses; the frame rate falls as the rate rises
@@ -25,9 +23,9 @@ public class DebugOverlay : MonoBehaviour
 	/// Whether F6 has the clock: from a press until x1 has been written, so nothing but F6 is overruled at x1
 	private bool _clockHeld;
 	private const int FrameWindow = 30;
-	private static readonly Color GoodColour = new Color(0.36f, 0.95f, 0.45f);
-	private static readonly Color FairColour = new Color(1f, 0.85f, 0.25f);
-	private static readonly Color PoorColour = new Color(1f, 0.35f, 0.3f);
+	private static readonly Color GoodColour = new(0.36f, 0.95f, 0.45f);
+	private static readonly Color FairColour = new(1f, 0.85f, 0.25f);
+	private static readonly Color PoorColour = new(1f, 0.35f, 0.3f);
 
 	private static DebugOverlay _instance;
 
@@ -36,7 +34,8 @@ public class DebugOverlay : MonoBehaviour
 	private Label _streaming;
 	private Label _gravity;
 	private bool _showGravity;
-	private bool _showFps = true;
+	/// How much F3 shows: 0 nothing, 1 the summary, 2 the detail
+	private int _detail = 1;
 	private float _refreshAt;
 	private readonly float[] _frameTimes = new float[FrameWindow];
 	private int _frame;
@@ -117,7 +116,7 @@ public class DebugOverlay : MonoBehaviour
 			_worst = Mathf.Max(_worst, Time.unscaledDeltaTime);
 		}
 		var enabledTools = DebugTools.Enabled;
-		if (enabledTools && Input.GetKeyDown(ClockKey) && Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing)
+		if (enabledTools && GameInput.Clock.WasPressedThisFrame() && Frontend.Instance && Frontend.Instance.CurrentPage == Frontend.Page.Playing)
 		{
 			_clockRate = (_clockRate + 1) % ClockRates.Length;
 			_clockHeld = true;
@@ -133,17 +132,21 @@ public class DebugOverlay : MonoBehaviour
 			Time.timeScale = ClockRates[_clockRate];
 			_clockHeld = _clockRate > 0;
 		}
-		if (enabledTools && Input.GetKeyDown(GravityKey))
+		if (enabledTools && GameInput.GravityList.WasPressedThisFrame())
 		{
 			_showGravity = !_showGravity;
 		}
-		if (enabledTools && Input.GetKeyDown(FpsKey))
+		if (enabledTools && GameInput.FrameRate.WasPressedThisFrame())
 		{
-			_showFps = !_showFps;
-			ResetWorst();
+			_detail = (_detail + 1) % 3;
+			if (_detail == 1)
+			{
+				ResetWorst();
+			}
+			_refreshAt = 0;
 		}
 
-		var showFps = enabledTools && _showFps;
+		var showFps = enabledTools && _detail > 0;
 		var showGravity = enabledTools && _showGravity;
 		var shown = (showFps || showGravity) && Time.timeScale > 0;
 		_panel.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
@@ -156,14 +159,17 @@ public class DebugOverlay : MonoBehaviour
 		_fps.style.display = showFps ? DisplayStyle.Flex : DisplayStyle.None;
 		if (showFps)
 		{
-			_fps.text = FrameRateText();
+			_fps.text = RateLine(_detail > 1);
 			_fps.style.color = FrameRateColour();
+			Count(true);
 		}
 
-		_streaming.style.display = showFps ? DisplayStyle.Flex : DisplayStyle.None;
-		if (showFps)
+		// Quiet when normal: the summary has no second line while nothing is loading
+		string loading = showFps ? LoadingLines(_detail > 1) : "";
+		_streaming.style.display = loading.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+		if (loading.Length > 0)
 		{
-			_streaming.text = StreamingText();
+			_streaming.text = loading;
 		}
 
 		_gravity.style.display = showGravity ? DisplayStyle.Flex : DisplayStyle.None;
@@ -173,8 +179,9 @@ public class DebugOverlay : MonoBehaviour
 		}
 	}
 
-	/// What the frame rate and cells-loading readouts show now, for a snapshot's text (FeedbackSnapshot); empty when
-	/// there is no overlay. The frame rate is worked out afresh, so it is there with the readout switched off
+	/// The frame rate and the cells loading in full, for a snapshot's text (FeedbackSnapshot); empty when there is no
+	/// overlay. Worked out afresh and always in the same words, whatever the overlay shows, so snapshots can be searched
+	/// and set side by side
 	public static string Readout
 	{
 		get
@@ -185,35 +192,61 @@ public class DebugOverlay : MonoBehaviour
 			}
 
 			string rate = _instance.FrameRateText();
-			int keys = rate.IndexOf("\nF7", System.StringComparison.Ordinal);
-			string loading = _instance._streaming != null ? _instance._streaming.text : "";
-			return (keys >= 0 ? rate.Substring(0, keys) : rate) + (string.IsNullOrEmpty(loading) ? "" : "\n" + loading);
+			_instance.Count(false);
+			return rate + "\n" + _instance.StreamingText();
 		}
+	}
+
+	/// The average and the shortest frame over the window (s); false before the first frame
+	private bool Frames(out float average, out float best)
+	{
+		int count = Mathf.Min(_frame, FrameWindow);
+		average = 0;
+		best = float.MaxValue;
+		if (count == 0)
+		{
+			return false;
+		}
+		float sum = 0;
+		for (int i = 0; i < count; i++)
+		{
+			sum += _frameTimes[i];
+			best = Mathf.Min(best, _frameTimes[i]);
+		}
+		average = sum / count;
+		return true;
+	}
+
+	/// The overlay's first line: "62 fps   16.1 ms   worst 41", with the best as well in the detail
+	private string RateLine(bool detail)
+	{
+		if (!Frames(out float average, out float best))
+		{
+			return "";
+		}
+		float worst = _worst > 0 ? _worst : average;
+		_text.Clear();
+		_text.Append((1 / average).ToString("F0")).Append(" fps   ").Append((average * 1000).ToString("F1")).Append(" ms");
+		if (detail)
+		{
+			_text.Append("   best ").Append((1 / Mathf.Max(best, 1e-5f)).ToString("F0"));
+		}
+		_text.Append("   worst ").Append((1 / Mathf.Max(worst, 1e-5f)).ToString("F0"));
+		return _text.ToString();
 	}
 
 	private string FrameRateText()
 	{
-		var count = Mathf.Min(_frame, FrameWindow);
-		if (count == 0)
+		if (!Frames(out float average, out float best))
 		{
 			return "";
 		}
-		float sum = 0, best = float.MaxValue;
-		for (var i = 0; i < count; i++)
-		{
-			var dt = _frameTimes[i];
-			sum += dt;
-			best = Mathf.Min(best, dt);
-		}
-		float worst = _worst > 0 ? _worst : sum / count;
-
-		var average = sum / count;
+		float worst = _worst > 0 ? _worst : average;
 		_text.Clear();
 		_text.Append("FPS  ").Append((1 / average).ToString("F0"));
 		_text.Append("   best ").Append((1 / Mathf.Max(best, 1e-5f)).ToString("F0"));
 		_text.Append("   worst ").Append((1 / Mathf.Max(worst, 1e-5f)).ToString("F0"));
 		_text.Append("\nFrame  ").Append((average * 1000).ToString("F1")).Append(" ms");
-		_text.Append("\nF7 jumps to a cell, F8 saves a snapshot, F9 the cell from above");
 		return _text.ToString();
 	}
 
@@ -249,10 +282,16 @@ public class DebugOverlay : MonoBehaviour
 		_findAt = 0;
 	}
 
-	/// Each streamer's cells being built and waiting, and the builds abandoned (taken down before they finished, their
-	/// cell gone out of reach): since the scene loaded and in the last ten seconds. The fine ground's rounds and the
-	/// woods' plans always finish, so only the edges and the rivers can abandon one
-	private string StreamingText()
+	/// The builders, in the order the readouts list them
+	private static readonly string[] Lanes = { "ground", "edges", "rivers", "woods", "rail", "stand-ins" };
+	private readonly int[] _building = new int[6], _waiting = new int[6];
+	private int _edgesTotal, _riversTotal, _edgesRecent, _riversRecent;
+
+	/// Counts each builder's cells being built and waiting, and the builds abandoned (taken down before they finished,
+	/// their cell gone out of reach): since the scene loaded and in the last ten seconds. The fine ground's rounds and
+	/// the woods' plans always finish, so only the edges and the rivers can abandon one. A sample moves the ten
+	/// seconds on: once a refresh, not for a snapshot
+	private void Count(bool sample)
 	{
 		if (Time.unscaledTime >= _findAt)
 		{
@@ -263,70 +302,79 @@ public class DebugOverlay : MonoBehaviour
 			_woods = FindObjectsByType<Layout.LayoutWoods>(FindObjectsSortMode.None);
 		}
 
-		int groundBuilding = 0, groundWaiting = 0, edgesBuilding = 0, edgesWaiting = 0;
-		int riversBuilding = 0, riversWaiting = 0, woodsBuilding = 0, woodsWaiting = 0;
+		System.Array.Clear(_building, 0, _building.Length);
+		System.Array.Clear(_waiting, 0, _waiting.Length);
 		foreach (Layout.LayoutCellGround g in _grounds)
 		{
 			if (g)
 			{
-				groundBuilding += g.Building;
-				groundWaiting += g.Waiting;
+				_building[0] += g.Building;
+				_waiting[0] += g.Waiting;
 			}
 		}
 		foreach (Layout.LayoutEdges e in _edges)
 		{
 			if (e)
 			{
-				edgesBuilding += e.Building;
-				edgesWaiting += e.Waiting;
+				_building[1] += e.Building;
+				_waiting[1] += e.Waiting;
 			}
 		}
 		foreach (Layout.LayoutRivers r in _rivers)
 		{
 			if (r)
 			{
-				riversBuilding += r.Building;
-				riversWaiting += r.Waiting;
+				_building[2] += r.Building;
+				_waiting[2] += r.Waiting;
 			}
 		}
 		foreach (Layout.LayoutWoods w in _woods)
 		{
 			if (w)
 			{
-				woodsBuilding += w.Building;
-				woodsWaiting += w.Waiting;
+				_building[3] += w.Building;
+				_waiting[3] += w.Waiting;
 			}
 		}
 
-		int edgesNow = Layout.LayoutEdges.Abandoned, riversNow = Layout.LayoutRivers.Abandoned;
-		_sample = (_sample + 1) % RateSamples;
-		int edgesRecent = edgesNow - _edgesAbandoned[_sample], riversRecent = riversNow - _riversAbandoned[_sample];
-		_edgesAbandoned[_sample] = edgesNow;
-		_riversAbandoned[_sample] = riversNow;
-
-		_text.Clear();
-		_text.Append("Cells loading: building + waiting");
-		_text.Append("\n  ground ").Append(groundBuilding).Append(" + ").Append(groundWaiting);
-		_text.Append("   edges ").Append(edgesBuilding).Append(" + ").Append(edgesWaiting);
-		_text.Append("\n  rivers ").Append(riversBuilding).Append(" + ").Append(riversWaiting);
-		_text.Append("   woods ").Append(woodsBuilding).Append(" + ").Append(woodsWaiting);
 		// The railway's and the stand-ins' own lanes, from the loaders (the edges' counts above are their lane alone)
-		int railBuilding = 0, railWaiting = 0, standInsBuilding = 0, standInsWaiting = 0;
 		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
 		{
 			if (loader)
 			{
-				railBuilding += loader.UnderWay(Layout.FrameBudget.Builder.Rail);
-				railWaiting += loader.Waiting(Layout.FrameBudget.Builder.Rail);
-				standInsBuilding += loader.UnderWay(Layout.FrameBudget.Builder.StandIns);
-				standInsWaiting += loader.Waiting(Layout.FrameBudget.Builder.StandIns);
+				_building[4] += loader.UnderWay(Layout.FrameBudget.Builder.Rail);
+				_waiting[4] += loader.Waiting(Layout.FrameBudget.Builder.Rail);
+				_building[5] += loader.UnderWay(Layout.FrameBudget.Builder.StandIns);
+				_waiting[5] += loader.Waiting(Layout.FrameBudget.Builder.StandIns);
 			}
 		}
-		_text.Append("\n  rail ").Append(railBuilding).Append(" + ").Append(railWaiting);
-		_text.Append("   stand-ins ").Append(standInsBuilding).Append(" + ").Append(standInsWaiting);
+
+		int edgesNow = Layout.LayoutEdges.Abandoned, riversNow = Layout.LayoutRivers.Abandoned;
+		int oldest = (_sample + 1) % RateSamples;
+		_edgesTotal = edgesNow - _edgesAtLoad;
+		_riversTotal = riversNow - _riversAtLoad;
+		_edgesRecent = edgesNow - _edgesAbandoned[oldest];
+		_riversRecent = riversNow - _riversAbandoned[oldest];
+		if (sample)
+		{
+			_sample = oldest;
+			_edgesAbandoned[_sample] = edgesNow;
+			_riversAbandoned[_sample] = riversNow;
+		}
+	}
+
+	/// The counts in full, in the words a snapshot has always had (they are searched for)
+	private string StreamingText()
+	{
+		_text.Clear();
+		_text.Append("Cells loading: building + waiting");
+		for (int i = 0; i < Lanes.Length; i++)
+		{
+			_text.Append(i % 2 == 0 ? "\n  " : "   ").Append(Lanes[i]).Append(' ').Append(_building[i]).Append(" + ").Append(_waiting[i]);
+		}
 		_text.Append("\nAbandoned since load (last 10 s)");
-		_text.Append("\n  edges ").Append(edgesNow - _edgesAtLoad).Append(" (").Append(edgesRecent).Append(')');
-		_text.Append("   rivers ").Append(riversNow - _riversAtLoad).Append(" (").Append(riversRecent).Append(')');
+		_text.Append("\n  edges ").Append(_edgesTotal).Append(" (").Append(_edgesRecent).Append(')');
+		_text.Append("   rivers ").Append(_riversTotal).Append(" (").Append(_riversRecent).Append(')');
 		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
 		{
 			if (loader)
@@ -334,6 +382,49 @@ public class DebugOverlay : MonoBehaviour
 				_text.Append("\nLoader, ").Append(loader.host.Body.bodyName).Append(": ").Append(loader.Report);
 			}
 		}
+		return _text.ToString();
+	}
+
+	/// What the overlay shows under the frame rate. The summary: one line while cells are loading ("Loading 3 building,
+	/// 12 waiting") and one while builds are being abandoned, else nothing. The detail: every builder's counts, the
+	/// abandoned, a line for each loader and the debug keys
+	private string LoadingLines(bool detail)
+	{
+		_text.Clear();
+		if (!detail)
+		{
+			int building = 0, waiting = 0;
+			for (int i = 0; i < Lanes.Length; i++)
+			{
+				building += _building[i];
+				waiting += _waiting[i];
+			}
+			if (building + waiting > 0)
+			{
+				_text.Append("Loading ").Append(building).Append(" building, ").Append(waiting).Append(" waiting");
+			}
+			if (_edgesRecent + _riversRecent > 0)
+			{
+				_text.Append(_text.Length > 0 ? "\n" : "").Append("Abandoned ").Append(_edgesRecent + _riversRecent).Append(" in 10 s");
+			}
+			return _text.ToString();
+		}
+
+		_text.Append("Loading: building + waiting");
+		for (int i = 0; i < Lanes.Length; i++)
+		{
+			_text.Append(i % 3 == 0 ? "\n" : "   ").Append(Lanes[i]).Append(' ').Append(_building[i]).Append(" + ").Append(_waiting[i]);
+		}
+		_text.Append("\nAbandoned: edges ").Append(_edgesTotal).Append(" (").Append(_edgesRecent).Append(" in 10 s)");
+		_text.Append("   rivers ").Append(_riversTotal).Append(" (").Append(_riversRecent).Append(" in 10 s)");
+		foreach (Layout.CellLoader loader in Layout.CellLoader.All)
+		{
+			if (loader)
+			{
+				_text.Append('\n').Append(loader.host.Body.bodyName).Append(": ").Append(loader.Brief);
+			}
+		}
+		_text.Append("\nF7 cell   F8 snapshot   F9 from above");
 		return _text.ToString();
 	}
 
@@ -361,7 +452,10 @@ public class DebugOverlay : MonoBehaviour
 		return fps >= 30 ? FairColour : PoorColour;
 	}
 
-	/// The pull of every body at the camera, strongest first
+	private const int MostPulls = 6;
+	private const float LeastPull = 0.005f;
+
+	/// The bodies pulling at the camera, strongest first: the few that matter, not the whole system
 	private string GravityText()
 	{
 		var cam = Camera.main;
@@ -387,9 +481,14 @@ public class DebugOverlay : MonoBehaviour
 
 		_pulls.Sort((a, b) => b.acceleration.CompareTo(a.acceleration));
 		_text.Clear();
-		_text.Append("Acceleration due to bodies (m/s²)");
-		foreach (var (acceleration, name) in _pulls)
+		_text.Append("Pull (m/s²)");
+		for (int i = 0; i < _pulls.Count && i < MostPulls; i++)
 		{
+			(float acceleration, string name) = _pulls[i];
+			if (i > 0 && acceleration < LeastPull)
+			{
+				break;
+			}
 			_text.Append('\n').Append(name).Append(":  ").Append(acceleration.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
 		}
 

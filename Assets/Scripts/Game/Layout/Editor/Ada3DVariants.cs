@@ -108,7 +108,7 @@ namespace Layout
 
 		private static void WriteList()
 		{
-			JsonObject graphs = new JsonObject();
+			JsonObject graphs = new();
 			foreach (KeyValuePair<string, HashSet<string>> graph in keys.OrderBy(k => k.Key, System.StringComparer.Ordinal))
 			{
 				string path = Ada3DBaked.PathFor(graph.Key);
@@ -124,7 +124,7 @@ namespace Layout
 				JsonArray variants = graphs[name] as JsonArray ?? new JsonArray();
 				foreach (string key in graph.Value.OrderBy(k => k, System.StringComparer.Ordinal))
 				{
-					JsonObject values = new JsonObject();
+					JsonObject values = new();
 					foreach (KeyValuePair<string, object> input in inputsOf[key].OrderBy(i => i.Key, System.StringComparer.Ordinal))
 					{
 						values[input.Key] = input.Value switch
@@ -144,7 +144,7 @@ namespace Layout
 				graphs[name] = variants;
 			}
 
-			JsonObject list = new JsonObject { ["world"] = world, ["graphs"] = graphs };
+			JsonObject list = new() { ["world"] = world, ["graphs"] = graphs };
 			Directory.CreateDirectory(Path.GetDirectoryName(ListPath)!);
 			File.WriteAllText(ListPath, list.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
 		}
@@ -155,7 +155,7 @@ namespace Layout
 		public static void WriteHeights()
 		{
 			const string baked = "Assets/Ada3D/Baked";
-			Dictionary<string, float> tops = new Dictionary<string, float>();
+			Dictionary<string, float> tops = new();
 			if (AssetDatabase.IsValidFolder(baked))
 			{
 				foreach (string guid in AssetDatabase.FindAssets("t:Mesh", new[] { baked }))
@@ -272,7 +272,7 @@ namespace Layout
 			}
 
 			world = string.Join(" and ", Worlds);
-			StringBuilder report = new StringBuilder(worldLines.ToString());
+			StringBuilder report = new(worldLines.ToString());
 			int variants = keys.Values.Sum(k => k.Count), places = placed.Values.Sum();
 			report.AppendLine($"in all: {places} features placed from {keys.Count} graphs, {variants} variants to bake; and {composed} buildings composed of kit parts");
 			foreach (KeyValuePair<string, HashSet<string>> graph in keys.OrderByDescending(k => k.Value.Count))

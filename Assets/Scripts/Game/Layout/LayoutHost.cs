@@ -195,8 +195,8 @@ namespace Layout
 		public void AskHeights(Vector3[] feet, System.Action<float[]> got)
 		{
 			edits = LayoutGround.For(body);
-			ComputeBuffer feetBuffer = new ComputeBuffer(feet.Length, sizeof(float) * 3);
-			ComputeBuffer heightBuffer = new ComputeBuffer(feet.Length, sizeof(float));
+			ComputeBuffer feetBuffer = new(feet.Length, sizeof(float) * 3);
+			ComputeBuffer heightBuffer = new(feet.Length, sizeof(float));
 			feetBuffer.SetData(feet);
 			Generator.body.shape.RequestPlannedHeights(feetBuffer, heightBuffer, heights =>
 			{

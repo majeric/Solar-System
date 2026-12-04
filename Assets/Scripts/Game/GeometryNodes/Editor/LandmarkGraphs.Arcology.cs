@@ -109,7 +109,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Curves through each list of points, joined
 		private static GraphBuilder.NodeRef Curves(GraphBuilder b, List<Vector3[]> curves)
 		{
-			List<GraphBuilder.NodeRef> each = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> each = new();
 			foreach (Vector3[] curve in curves)
 			{
 				each.Add(Points(b, curve));
@@ -190,7 +190,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef drawn = b.Node("Geometry/Transform").Set("Scale", new Vector3(1, 1, ArcologyShape.Elongate)).From(tower, "Geometry", "Geometry").Label("Drawn in across its front");
 			GraphBuilder.NodeRef scale = M(b, "Divide", V.Of(b.Node("Input/Radius"), "Radius"), ArcologyShape.TowerRadius);
 			GraphBuilder.NodeRef given = OnPoints(b, b.Node("Geometry/Join Geometry").FromInput("Towers", "Geometry 1"), drawn, M(b, "Multiply", Bearing(b), ArcologyShape.TurnIn), scale);
-			List<GraphBuilder.NodeRef> laid = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> laid = new();
 			foreach (ArcologyShape.Tower t in fallback.towers)
 			{
 				float s = t.radius / ArcologyShape.TowerRadius;
@@ -203,7 +203,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A tower at full size at its own origin: its glass, its planted terraces and its two white walls
 		private static GraphBuilder.NodeRef Tower(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { CityGraphs.Part(b, "Glass", Glass) };
+			List<GraphBuilder.NodeRef> parts = new() { CityGraphs.Part(b, "Glass", Glass) };
 			for (int i = 0; i < ArcologyShape.TerraceAt.Length; i++)
 			{
 				float y = ArcologyShape.TowerTip * ArcologyShape.TerraceAt[i];
@@ -219,7 +219,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The glass from the foot to the top between the terraces, each stretch three faceted frustums a hair apart, and a white cap
 		private static GraphBuilder.NodeRef Glass(GraphBuilder b)
 		{
-			List<GraphBuilder.NodeRef> pieces = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> pieces = new();
 			float from = 0;
 			for (int i = 0; i <= ArcologyShape.TerraceAt.Length; i++)
 			{
@@ -265,7 +265,7 @@ namespace Heliopause.GeometryNodes.Editor
 		private static List<Vector4> WallLine()
 		{
 			const float radius = ArcologyShape.TowerRadius, tip = ArcologyShape.TowerTip;
-			List<Vector4> along = new List<Vector4>();
+			List<Vector4> along = new();
 			const int steps = 44;
 			for (int i = 0; i <= steps; i++)
 			{
@@ -283,7 +283,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// inner face WallThick in, both curving in towards the axis
 		private static GraphBuilder.NodeRef WallSection(GraphBuilder b)
 		{
-			List<Vector3> section = new List<Vector3>();
+			List<Vector3> section = new();
 			for (int k = 0; k <= WallFacets; k++)
 			{
 				float a = Mathf.Lerp(-WallReach, WallReach, k / (float)WallFacets) * Mathf.Deg2Rad;

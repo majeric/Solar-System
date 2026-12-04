@@ -30,7 +30,7 @@ public struct NavPlanOutcome
 	/// Works it out from a prediction
 	public static NavPlanOutcome Of(Trajectory t)
 	{
-		NavPlanOutcome o = new NavPlanOutcome { What = Kind.None, Body = -1, From = -1, Point = -1, Encounter = -1, Periapsis = double.NaN, Apoapsis = double.NaN };
+		NavPlanOutcome o = new() { What = Kind.None, Body = -1, From = -1, Point = -1, Encounter = -1, Periapsis = double.NaN, Apoapsis = double.NaN };
 		if (t == null || t.Points.Count < 2 || t.Bodies == null || t.BodyPositions.Count < t.Points.Count * t.Bodies.Length)
 		{
 			return o;

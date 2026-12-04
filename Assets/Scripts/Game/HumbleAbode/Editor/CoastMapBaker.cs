@@ -36,7 +36,7 @@ namespace HumbleAbode
 		/// Bakes the map (and, given a path, draws its picture there); returns the log
 		public static string Bake(string picture)
 		{
-			StringBuilder log = new StringBuilder();
+			StringBuilder log = new();
 			if (!LandUseBaker.FindPlanet(out CelestialBodyShape shape, out CelestialBodyShading shading, out float radius))
 			{
 				return "Coast map: no " + LandUseBaker.BodyName + " with a shape";
@@ -91,7 +91,7 @@ namespace HumbleAbode
 				furthest = Mathf.Max(furthest, metres[c]);
 			}
 
-			CoastMap map = new CoastMap(n, cells);
+			CoastMap map = new(n, cells);
 			Directory.CreateDirectory(Path.GetDirectoryName(Output));
 			File.WriteAllBytes(Output, map.ToBytes());
 			if (!EditorApplication.isPlaying)
@@ -171,7 +171,7 @@ namespace HumbleAbode
 			const int Block = 2;
 			int side = n / Block;
 			(int column, int row)[] places = { (2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1) };
-			Texture2D texture = new Texture2D(side * 4, side * 3, TextureFormat.RGB24, false);
+			Texture2D texture = new(side * 4, side * 3, TextureFormat.RGB24, false);
 			Color32[] pixels = new Color32[texture.width * texture.height];
 			for (int f = 0; f < CubeSphereGrid.FaceCount; f++)
 			{

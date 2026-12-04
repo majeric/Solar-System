@@ -14,7 +14,7 @@ public class MoonShape : CelestialBodyShape
 
 	protected override void SetShapeData()
 	{
-		PRNG prng = new PRNG(seed);
+		PRNG prng = new(seed);
 
 		SetCraterSettings(prng, seed, randomize);
 		SetShapeNoiseSettings(prng, randomize);
@@ -27,7 +27,7 @@ public class MoonShape : CelestialBodyShape
 	{
 		if (randomizeValues)
 		{
-			Chance chance = new Chance(prng);
+			Chance chance = new(prng);
 			if (chance.Percent(70))
 			{
 				// Medium amount of mostly small to medium craters
@@ -55,8 +55,8 @@ public class MoonShape : CelestialBodyShape
 		const string suffix = "_shape";
 		if (randomizeValues)
 		{
-			Chance chance = new Chance(prng);
-			SimpleNoiseSettings randomizedShapeNoise = new SimpleNoiseSettings() { numLayers = 4, lacunarity = 2, persistence = 0.5f };
+			Chance chance = new(prng);
+			SimpleNoiseSettings randomizedShapeNoise = new() { numLayers = 4, lacunarity = 2, persistence = 0.5f };
 
 			if (chance.Percent(80))
 			{
@@ -87,12 +87,12 @@ public class MoonShape : CelestialBodyShape
 		if (randomizeValues)
 		{
 			// Randomize ridge mask
-			SimpleNoiseSettings randomizedMaskNoise = new SimpleNoiseSettings() { numLayers = 4, lacunarity = 2, persistence = 0.6f, elevation = 1 };
+			SimpleNoiseSettings randomizedMaskNoise = new() { numLayers = 4, lacunarity = 2, persistence = 0.6f, elevation = 1 };
 			randomizedMaskNoise.scale = prng.Range(0.5f, 2f);
 
 			// Randomize ridge noise
 			prng.Value(); // Drawn by a Chance that was never used; kept so each seed still makes the same moon
-			RidgeNoiseSettings randomizedRidgeNoise = new RidgeNoiseSettings() { numLayers = 4, power = 3, gain = 1, peakSmoothing = 2 };
+			RidgeNoiseSettings randomizedRidgeNoise = new() { numLayers = 4, power = 3, gain = 1, peakSmoothing = 2 };
 
 			randomizedRidgeNoise.elevation = Mathf.Lerp(1, 7, prng.ValueBiasLower(0.3f));
 			randomizedRidgeNoise.scale = prng.Range(1f, 3f);

@@ -17,7 +17,7 @@ public static class TileYardViews
 		{
 			return TileYard.Report;
 		}
-		List<string> paths = new List<string>();
+		List<string> paths = new();
 		Vector3 up = TileYard.Up;
 		void Shot(Vector3 from, Vector3 to, string name)
 		{

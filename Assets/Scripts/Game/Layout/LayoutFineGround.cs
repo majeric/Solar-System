@@ -92,10 +92,10 @@ namespace Layout
 				return;
 			}
 			Vector3 east = Vector3.Cross(Vector3.up, direction);
-			GroundEdit area = new GroundEdit
+			GroundEdit area = new()
 			{
 				name = "Layout Fine Ground", centre = direction, east = east.sqrMagnitude > 1e-6f ? east.normalized : Vector3.right, skirt = 0,
-				points = new List<Vector4> { new Vector4(-Size / 2, -Size / 2, 0, 0), new Vector4(Size / 2, Size / 2, 0, 0) },
+				points = new List<Vector4> { new(-Size / 2, -Size / 2, 0, 0), new(Size / 2, Size / 2, 0, 0) },
 			};
 			building = new GroundPatch(area, Spacing);
 			building.Begin(body, generator, false);

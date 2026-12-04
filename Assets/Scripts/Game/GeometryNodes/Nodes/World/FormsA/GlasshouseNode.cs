@@ -31,8 +31,8 @@ namespace Heliopause.GeometryNodes
 			float width = Mathf.Max(7, ctx.Float("Width"));
 			float depth = Mathf.Max(7, ctx.Float("Depth"));
 			int storeys = Mathf.Clamp(ctx.Int("Storeys"), 1, 2);
-			PrismWriter w = new PrismWriter();
-			PointCloud lamps = new PointCloud();
+			PrismWriter w = new();
+			PointCloud lamps = new();
 			Build(w, lamps, width, depth, storeys, ctx.Int("Seed"));
 			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Lamps", new Geometry { Points = lamps });
@@ -70,7 +70,7 @@ namespace Heliopause.GeometryNodes
 				for (int k = 0; k < bays; k++)
 				{
 					float a0 = Mathf.PI * 2 * k / bays, a1 = Mathf.PI * 2 * (k + 1) / bays;
-					Vector3 d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)), d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
+					Vector3 d0 = new(Mathf.Cos(a0), 0, Mathf.Sin(a0)), d1 = new(Mathf.Cos(a1), 0, Mathf.Sin(a1));
 					Vector3 mid = (d0 + d1).normalized;
 					Vector3 b0 = centre + d0 * r + Vector3.up * Plinth, b1 = centre + d1 * r + Vector3.up * Plinth;
 					Vector3 up = Vector3.up * DrumHeight;
@@ -82,7 +82,7 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			List<Vector3> floor = new List<Vector3>();
+			List<Vector3> floor = new();
 			for (int k = 0; k < 16; k++)
 			{
 				float a = Mathf.PI * 2 * k / 16;

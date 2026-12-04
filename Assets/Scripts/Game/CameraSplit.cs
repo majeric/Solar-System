@@ -86,7 +86,7 @@ public class CameraSplit : MonoBehaviour
 		}
 		_depthMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
 
-		GameObject go = new GameObject("Far Camera");
+		GameObject go = new("Far Camera");
 		go.transform.SetParent(transform, false);
 		_far = go.AddComponent<Camera>();
 		_far.CopyFrom(_near);

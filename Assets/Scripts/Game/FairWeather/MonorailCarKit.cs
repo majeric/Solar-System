@@ -75,7 +75,7 @@ namespace FairWeather
 		/// The parts of a car of a length
 		public static Parts Make(float length)
 		{
-			Parts parts = new Parts { Length = length };
+			Parts parts = new() { Length = length };
 			Material white = Lit(parts, new Color(0.93f, 0.93f, 0.91f), 0.4f);
 			Material dark = Lit(parts, new Color(0.25f, 0.27f, 0.3f), 0.35f);
 			Material seat = Lit(parts, new Color(0.30f, 0.72f, 0.82f), 0.3f);
@@ -87,14 +87,14 @@ namespace FairWeather
 			UrpMaterials.MakeTransparent(glass);
 			glass.SetFloat(CullId, 0);
 
-			Kit body = new Kit();
-			Kit panes = new Kit();
-			Kit under = new Kit();
-			Kit seats = new Kit();
-			Kit legs = new Kit();
-			Kit panels = new Kit();
-			Kit accent = new Kit();
-			Kit strips = new Kit();
+			Kit body = new();
+			Kit panes = new();
+			Kit under = new();
+			Kit seats = new();
+			Kit legs = new();
+			Kit panels = new();
+			Kit accent = new();
+			Kit strips = new();
 			Vector3 x = Vector3.right;
 			Vector3 y = Vector3.up;
 			Vector3 z = Vector3.forward;
@@ -181,13 +181,13 @@ namespace FairWeather
 			{
 				Vector2[] bow =
 				{
-					new Vector2(-w, end), new Vector2(w, end), new Vector2(w, half), new Vector2(1, half + Nose * 0.67f), new Vector2(0.4f, half + Nose),
-					new Vector2(-0.4f, half + Nose), new Vector2(-1, half + Nose * 0.67f), new Vector2(-w, half),
+					new(-w, end), new(w, end), new(w, half), new(1, half + Nose * 0.67f), new(0.4f, half + Nose),
+					new(-0.4f, half + Nose), new(-1, half + Nose * 0.67f), new(-w, half),
 				};
 				Vector2[] bumper =
 				{
-					new Vector2(-w + 0.25f, half), new Vector2(w - 0.25f, half), new Vector2(1, half + Nose * 0.67f), new Vector2(0.4f, half + Nose),
-					new Vector2(-0.4f, half + Nose), new Vector2(-1, half + Nose * 0.67f),
+					new(-w + 0.25f, half), new(w - 0.25f, half), new(1, half + Nose * 0.67f), new(0.4f, half + Nose),
+					new(-0.4f, half + Nose), new(-1, half + Nose * 0.67f),
 				};
 				Prism(body, Vector3.zero, x, z * f, y, bow, 0, Sill);
 				// The glass stands a centimetre inside the white's faces and runs a little into it above and below
@@ -221,10 +221,10 @@ namespace FairWeather
 		/// the camera, or the caller does) and the MonorailCar on its kinematic body
 		public static MonorailCar Build(string name, int layer, Parts parts, List<Light> lamps)
 		{
-			GameObject go = new GameObject(name) { layer = layer };
+			GameObject go = new(name) { layer = layer };
 			foreach ((string part, Mesh mesh, Material material, bool shadows) in parts.Pieces)
 			{
-				GameObject child = new GameObject(part) { layer = layer };
+				GameObject child = new(part) { layer = layer };
 				child.transform.SetParent(go.transform, false);
 				child.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = child.AddComponent<MeshRenderer>();
@@ -234,7 +234,7 @@ namespace FairWeather
 
 			for (int k = 0; k < parts.Lamps.Count; k++)
 			{
-				GameObject lampObject = new GameObject($"Lamp {k + 1}") { layer = layer };
+				GameObject lampObject = new($"Lamp {k + 1}") { layer = layer };
 				lampObject.transform.SetParent(go.transform, false);
 				lampObject.transform.localPosition = parts.Lamps[k];
 				Light light = lampObject.AddComponent<Light>();
@@ -282,7 +282,7 @@ namespace FairWeather
 
 		private static Material Lit(Parts parts, Color colour, float gloss, Color? glow = null)
 		{
-			Material m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
+			Material m = new(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
 			UrpMaterials.SetSmoothness(m, gloss);
 			if (glow.HasValue)
 			{

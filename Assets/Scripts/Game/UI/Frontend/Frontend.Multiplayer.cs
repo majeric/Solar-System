@@ -72,7 +72,7 @@ public partial class Frontend
 			for (int i = 0; i < SuitPalette.Count; i++)
 			{
 				int colour = i;
-				Button swatch = new Button(() => Lobby.Instance.ChooseColour(colour)) { name = "mp-colour-" + i, tooltip = SuitPalette.Names[i] };
+				Button swatch = new(() => Lobby.Instance.ChooseColour(colour)) { name = "mp-colour-" + i, tooltip = SuitPalette.Names[i] };
 				swatch.AddToClassList("fe-mp__swatch");
 				swatch.style.backgroundColor = SuitPalette.Swatch(i);
 				colours.Add(swatch);
@@ -83,7 +83,7 @@ public partial class Frontend
 			for (int i = 0; i < Lobby.Roles.Length; i++)
 			{
 				int role = i;
-				Button button = new Button(() => Lobby.Instance.ChooseRole(role)) { name = "mp-role-" + i };
+				Button button = new(() => Lobby.Instance.ChooseRole(role)) { name = "mp-role-" + i };
 				button.AddToClassList("fe-button");
 				button.AddToClassList("fe-button--compact");
 				button.AddToClassList("fe-mp__role");
@@ -183,7 +183,7 @@ public partial class Frontend
 			lan.Clear();
 			if (games.Count == 0)
 			{
-				Label none = new Label("No games hosted on this network right now") { pickingMode = PickingMode.Ignore };
+				Label none = new("No games hosted on this network right now") { pickingMode = PickingMode.Ignore };
 				none.AddToClassList("fe-hint");
 				lan.Add(none);
 			}
@@ -191,7 +191,7 @@ public partial class Frontend
 			foreach (LobbyBeacon.Heard game in games)
 			{
 				string address = game.Address;
-				Button join = new Button(() =>
+				Button join = new(() =>
 				{
 					Lobby.Instance.JoinByAddress(address);
 					ShowMultiplayer(MultiplayerView.Lobby);
@@ -214,7 +214,7 @@ public partial class Frontend
 
 			foreach ((string name, CSteamID id) in lobbies)
 			{
-				Button join = new Button(() =>
+				Button join = new(() =>
 				{
 					Lobby.Instance.Join(id);
 					ShowMultiplayer(MultiplayerView.Lobby);
@@ -234,7 +234,7 @@ public partial class Frontend
 			foreach (LobbyPlayer player in lobby.Players)
 			{
 				string role = player.Role >= 0 && player.Role < Lobby.Roles.Length ? Lobby.Roles[player.Role] : "no role yet";
-				Label row = new Label($"{player.Name}{(player.Host ? "  (host)" : "")}    {role}    {(player.Ready ? "READY" : "not ready")}") { pickingMode = PickingMode.Ignore };
+				Label row = new($"{player.Name}{(player.Host ? "  (host)" : "")}    {role}    {(player.Ready ? "READY" : "not ready")}") { pickingMode = PickingMode.Ignore };
 				row.AddToClassList("fe-mp__member");
 				row.EnableInClassList("fe-mp__member--ready", player.Ready);
 				if (player.Colour >= 0)
@@ -281,7 +281,7 @@ public partial class Frontend
 			board.Clear();
 			foreach (LobbyLine line in lobby.Board)
 			{
-				Label text = new Label(line.Name == "" ? line.Text : $"{line.Name}:  {line.Text}") { pickingMode = PickingMode.Ignore };
+				Label text = new(line.Name == "" ? line.Text : $"{line.Name}:  {line.Text}") { pickingMode = PickingMode.Ignore };
 				text.AddToClassList("fe-mp__line");
 				text.EnableInClassList("fe-mp__line--note", line.Name == "");
 				board.Add(text);

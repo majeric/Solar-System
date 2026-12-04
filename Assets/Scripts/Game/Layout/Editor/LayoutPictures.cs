@@ -24,8 +24,8 @@ namespace Layout
 	{
 		private static readonly Color[] faceColours =
 		{
-			new Color(0.85f, 0.45f, 0.35f), new Color(0.90f, 0.70f, 0.35f), new Color(0.55f, 0.75f, 0.40f), new Color(0.35f, 0.65f, 0.75f),
-			new Color(0.55f, 0.50f, 0.80f), new Color(0.80f, 0.45f, 0.65f), new Color(0.45f, 0.70f, 0.60f), new Color(0.70f, 0.65f, 0.50f),
+			new(0.85f, 0.45f, 0.35f), new(0.90f, 0.70f, 0.35f), new(0.55f, 0.75f, 0.40f), new(0.35f, 0.65f, 0.75f),
+			new(0.55f, 0.50f, 0.80f), new(0.80f, 0.45f, 0.65f), new(0.45f, 0.70f, 0.60f), new(0.70f, 0.65f, 0.50f),
 		};
 
 		/// The whole world on a coarse grid (longitude across, latitude up), beside a close-up of the planet's grid
@@ -33,7 +33,7 @@ namespace Layout
 		public static string Triangles(string path, int coarse = 7, int planet = 600, float closeUpMetres = 300, float radius = 6000)
 		{
 			const int height = 1024;
-			Texture2D picture = new Texture2D(height * 3, height, TextureFormat.RGB24, false);
+			Texture2D picture = new(height * 3, height, TextureFormat.RGB24, false);
 
 			WorldTriangles world = WorldTriangles.Grid(coarse);
 			for (int y = 0; y < height; y++)
@@ -42,7 +42,7 @@ namespace Layout
 				for (int x = 0; x < height * 2; x++)
 				{
 					float longitude = ((x + 0.5f) / (height * 2) - 0.5f) * 2 * Mathf.PI;
-					Vector3 direction = new Vector3(Mathf.Cos(latitude) * Mathf.Sin(longitude), Mathf.Sin(latitude), -Mathf.Cos(latitude) * Mathf.Cos(longitude));
+					Vector3 direction = new(Mathf.Cos(latitude) * Mathf.Sin(longitude), Mathf.Sin(latitude), -Mathf.Cos(latitude) * Mathf.Cos(longitude));
 					picture.SetPixel(x, y, Shade(world, coarse, direction, 0.04f));
 				}
 			}
@@ -117,7 +117,7 @@ namespace Layout
 				}
 			}
 
-			Texture2D picture = new Texture2D(height * 3, height, TextureFormat.RGB24, false);
+			Texture2D picture = new(height * 3, height, TextureFormat.RGB24, false);
 			float worldPixel = 2 * Mathf.PI * radius / (height * 2);
 			Paint(picture, world, 0, low, high, worldPixel * 0.05f);
 			Paint(picture, near, height * 2, nearLow, nearHigh, closeUpMetres / height);
@@ -144,7 +144,7 @@ namespace Layout
 					heights[x, y] = map.At(x, y);
 				}
 			}
-			Texture2D picture = new Texture2D(map.Width, map.Height, TextureFormat.RGB24, false);
+			Texture2D picture = new(map.Width, map.Height, TextureFormat.RGB24, false);
 			Paint(picture, heights, 0, map.Low, map.High, map.PixelMetres * 0.05f);
 			picture.Apply();
 			return picture;
@@ -164,7 +164,7 @@ namespace Layout
 			}
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
+			System.Random random = new(cells.Settings.Seed);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				colours[c] = CellColour(cells.Mean[c], seaLevel, low, high) * Vary(random);
@@ -185,7 +185,7 @@ namespace Layout
 			}
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
+			System.Random random = new(cells.Settings.Seed);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				Color colour = shore.Kinds[c] switch
@@ -207,12 +207,12 @@ namespace Layout
 		{
 			Color[] bands =
 			{
-				new Color(0.12f, 0.5f, 0.22f), new Color(0.6f, 0.62f, 0.25f), new Color(0.38f, 0.66f, 0.3f), new Color(0.2f, 0.42f, 0.36f), new Color(0.6f, 0.6f, 0.58f),
+				new(0.12f, 0.5f, 0.22f), new(0.6f, 0.62f, 0.25f), new(0.38f, 0.66f, 0.3f), new(0.2f, 0.42f, 0.36f), new(0.6f, 0.6f, 0.58f),
 			};
-			Color dry = new Color(0.86f, 0.76f, 0.52f);
+			Color dry = new(0.86f, 0.76f, 0.52f);
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
+			System.Random random = new(cells.Settings.Seed);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				Color colour;
@@ -245,10 +245,10 @@ namespace Layout
 			{
 				high = Mathf.Max(high, cells.Mean[c]);
 			}
-			Color lakeBlue = new Color(0.3f, 0.58f, 0.86f);
+			Color lakeBlue = new(0.3f, 0.58f, 0.86f);
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
+			System.Random random = new(cells.Settings.Seed);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				Color colour = shore.Kinds[c] switch
@@ -270,7 +270,7 @@ namespace Layout
 			ISurfaceGrid grid = heights.Grid;
 			int height = picture.height;
 			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
-			Color river = new Color(0.08f, 0.3f, 0.75f);
+			Color river = new(0.08f, 0.3f, 0.75f);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				if (!rivers.IsRiver(c))
@@ -294,9 +294,9 @@ namespace Layout
 
 		private static readonly Color[] regionColours =
 		{
-			new Color(0.86f, 0.52f, 0.42f), new Color(0.52f, 0.7f, 0.42f), new Color(0.46f, 0.6f, 0.84f), new Color(0.9f, 0.76f, 0.38f),
-			new Color(0.7f, 0.5f, 0.78f), new Color(0.42f, 0.74f, 0.72f), new Color(0.84f, 0.6f, 0.7f), new Color(0.66f, 0.66f, 0.4f),
-			new Color(0.56f, 0.56f, 0.74f), new Color(0.78f, 0.66f, 0.52f), new Color(0.5f, 0.78f, 0.56f), new Color(0.86f, 0.46f, 0.58f),
+			new(0.86f, 0.52f, 0.42f), new(0.52f, 0.7f, 0.42f), new(0.46f, 0.6f, 0.84f), new(0.9f, 0.76f, 0.38f),
+			new(0.7f, 0.5f, 0.78f), new(0.42f, 0.74f, 0.72f), new(0.84f, 0.6f, 0.7f), new(0.66f, 0.66f, 0.4f),
+			new(0.56f, 0.56f, 0.74f), new(0.78f, 0.66f, 0.52f), new(0.5f, 0.78f, 0.56f), new(0.86f, 0.46f, 0.58f),
 		};
 
 		/// A region's colour on the maps
@@ -306,10 +306,10 @@ namespace Layout
 		/// with their owner's colour, open sea blue, the borders drawn, and each seat marked
 		public static Texture2D RegionsMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldRegions regions, int width)
 		{
-			Color sea = new Color(0.2f, 0.34f, 0.56f);
+			Color sea = new(0.2f, 0.34f, 0.56f);
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
+			System.Random random = new(cells.Settings.Seed);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				int r = regions.Region[c];
@@ -333,10 +333,10 @@ namespace Layout
 		/// The colour of each land use on the maps, in LandUse's order (after the old world map's)
 		public static readonly Color[] LandUseColours =
 		{
-			new Color(0.82f, 0.2f, 0.22f), new Color(0.67f, 0.82f, 0.43f), new Color(0.89f, 0.81f, 0.47f), new Color(0.59f, 0.77f, 0.31f),
-			new Color(0.42f, 0.66f, 0.38f), new Color(0.76f, 0.86f, 0.6f), new Color(0.77f, 0.75f, 0.51f), new Color(0.26f, 0.47f, 0.25f),
-			new Color(0.62f, 0.62f, 0.44f), new Color(0.6f, 0.59f, 0.58f), new Color(0.93f, 0.95f, 0.97f), new Color(0.3f, 0.58f, 0.86f), new Color(0.2f, 0.33f, 0.55f),
-			new Color(0.3f, 0.8f, 0.85f), new Color(0.72f, 0.84f, 0.5f),
+			new(0.82f, 0.2f, 0.22f), new(0.67f, 0.82f, 0.43f), new(0.89f, 0.81f, 0.47f), new(0.59f, 0.77f, 0.31f),
+			new(0.42f, 0.66f, 0.38f), new(0.76f, 0.86f, 0.6f), new(0.77f, 0.75f, 0.51f), new(0.26f, 0.47f, 0.25f),
+			new(0.62f, 0.62f, 0.44f), new(0.6f, 0.59f, 0.58f), new(0.93f, 0.95f, 0.97f), new(0.3f, 0.58f, 0.86f), new(0.2f, 0.33f, 0.55f),
+			new(0.3f, 0.8f, 0.85f), new(0.72f, 0.84f, 0.5f),
 		};
 
 		/// Land use: each cell its use's colour over the ground's shading, the railways drawn over it
@@ -344,7 +344,7 @@ namespace Layout
 		{
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
+			System.Random random = new(cells.Settings.Seed);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				LandUse use = landUse.Uses[c];
@@ -379,10 +379,10 @@ namespace Layout
 		/// The colour of each cover on the maps, in Cover's order (after the old world map's)
 		public static readonly Color[] CoverColours =
 		{
-			Color.clear, new Color(0.09f, 0.39f, 0.2f), new Color(0.2f, 0.43f, 0.35f), new Color(0.35f, 0.59f, 0.16f), new Color(0.35f, 0.47f, 0.27f),
-			new Color(0.27f, 0.47f, 0.2f), new Color(0.24f, 0.43f, 0.22f), new Color(0.16f, 0.33f, 0.24f), new Color(0.43f, 0.55f, 0.39f), new Color(0.39f, 0.55f, 0.27f),
-			new Color(0.78f, 0.75f, 0.43f), new Color(0.75f, 0.67f, 0.47f), new Color(0.75f, 0.8f, 0.47f), new Color(0.59f, 0.47f, 0.51f), new Color(0.47f, 0.47f, 0.35f),
-			new Color(0.67f, 0.69f, 0.63f), new Color(0.53f, 0.49f, 0.45f), new Color(0.6f, 0.59f, 0.58f),
+			Color.clear, new(0.09f, 0.39f, 0.2f), new(0.2f, 0.43f, 0.35f), new(0.35f, 0.59f, 0.16f), new(0.35f, 0.47f, 0.27f),
+			new(0.27f, 0.47f, 0.2f), new(0.24f, 0.43f, 0.22f), new(0.16f, 0.33f, 0.24f), new(0.43f, 0.55f, 0.39f), new(0.39f, 0.55f, 0.27f),
+			new(0.78f, 0.75f, 0.43f), new(0.75f, 0.67f, 0.47f), new(0.75f, 0.8f, 0.47f), new(0.59f, 0.47f, 0.51f), new(0.47f, 0.47f, 0.35f),
+			new(0.67f, 0.69f, 0.63f), new(0.53f, 0.49f, 0.45f), new(0.6f, 0.59f, 0.58f),
 		};
 
 		/// Woods and wild: each wood, wild and rock cell its cover's colour, the rest as on the land use map, the
@@ -391,7 +391,7 @@ namespace Layout
 		{
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
+			System.Random random = new(cells.Settings.Seed);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				LandUse use = landUse.Uses[c];
@@ -408,7 +408,7 @@ namespace Layout
 		public static Texture2D SpecialPlacesMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldLandUse landUse, WorldCover cover, WorldSpecialPlaces special, int width)
 		{
 			Texture2D picture = CoverMap(heights, cells, shore, landUse, cover, width);
-			Color ring = new Color(0.1f, 0.06f, 0.08f);
+			Color ring = new(0.1f, 0.06f, 0.08f);
 			foreach (SpecialPlace place in special.Places)
 			{
 				Vector2 uv = heights.Grid.MapPosition(cells.Seeds[place.cell]);
@@ -426,12 +426,12 @@ namespace Layout
 		/// The colour of each claim on the maps, in ClaimKind's order
 		public static readonly Color[] ClaimColours =
 		{
-			Color.clear, new Color(0.15f, 0.45f, 0.9f), new Color(0.1f, 0.1f, 0.12f), new Color(0.3f, 0.3f, 0.34f), new Color(0.85f, 0.25f, 0.25f),
-			new Color(0.3f, 0.58f, 0.86f), new Color(1f, 0.8f, 0.15f), new Color(0.62f, 0.35f, 0.9f),
-			new Color(0.6f, 0.36f, 0.16f), new Color(0.9f, 0.45f, 0.1f), new Color(0.4f, 0.8f, 0.95f), new Color(0.95f, 0.85f, 0.2f),
-			new Color(0.86f, 0.74f, 0.5f), new Color(0.12f, 0.36f, 0.14f), new Color(0.55f, 0.55f, 0.52f), new Color(0.45f, 0.3f, 0.18f), new Color(1f, 1f, 1f),
-			new Color(0.75f, 0.75f, 0.8f), new Color(0.4f, 0.7f, 0.85f), new Color(0.95f, 0.95f, 1f), new Color(0.8f, 0.9f, 1f),
-			new Color(0.85f, 0.85f, 0.75f), new Color(0.95f, 0.6f, 0.2f), new Color(0.2f, 0.2f, 0.25f), new Color(0.7f, 0.5f, 0.7f), new Color(0.82f, 0.86f, 0.9f),
+			Color.clear, new(0.15f, 0.45f, 0.9f), new(0.1f, 0.1f, 0.12f), new(0.3f, 0.3f, 0.34f), new(0.85f, 0.25f, 0.25f),
+			new(0.3f, 0.58f, 0.86f), new(1f, 0.8f, 0.15f), new(0.62f, 0.35f, 0.9f),
+			new(0.6f, 0.36f, 0.16f), new(0.9f, 0.45f, 0.1f), new(0.4f, 0.8f, 0.95f), new(0.95f, 0.85f, 0.2f),
+			new(0.86f, 0.74f, 0.5f), new(0.12f, 0.36f, 0.14f), new(0.55f, 0.55f, 0.52f), new(0.45f, 0.3f, 0.18f), new(1f, 1f, 1f),
+			new(0.75f, 0.75f, 0.8f), new(0.4f, 0.7f, 0.85f), new(0.95f, 0.95f, 1f), new(0.8f, 0.9f, 1f),
+			new(0.85f, 0.85f, 0.75f), new(0.95f, 0.6f, 0.2f), new(0.2f, 0.2f, 0.25f), new(0.7f, 0.5f, 0.7f), new(0.82f, 0.86f, 0.9f),
 		};
 
 		/// The claims at a whole-world scale: each cell shaded by how much of it is still usable (white all of it, deep
@@ -467,7 +467,7 @@ namespace Layout
 			ISurfaceGrid grid = heights.Grid;
 			int height = picture.height;
 			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
-			Color lane = new Color(0.98f, 0.92f, 0.75f);
+			Color lane = new(0.98f, 0.92f, 0.75f);
 			foreach (CellEdge edge in lanes.Edges)
 			{
 				if (edge.kind != EdgeKind.Lane)
@@ -492,10 +492,10 @@ namespace Layout
 		/// neighbouring ground pale. North up, the seed in the middle
 		public static Texture2D CellFromPlan(CellPlan plan, float metres, int size, LaneSettings laneWidths, CellLayers layers = CellLayers.All)
 		{
-			Texture2D picture = new Texture2D(size, size, TextureFormat.RGB24, false);
+			Texture2D picture = new(size, size, TextureFormat.RGB24, false);
 			Color[] pixels = new Color[size * size];
 			Color ground = plan.cover != Cover.None ? CoverColours[(int)plan.cover] : LandUseColours[(int)plan.use];
-			Color outside = new Color(0.93f, 0.93f, 0.9f);
+			Color outside = new(0.93f, 0.93f, 0.9f);
 			float pixel = metres / size;
 			float lowBench = float.PositiveInfinity;
 			float highBench = float.NegativeInfinity;
@@ -504,13 +504,13 @@ namespace Layout
 				lowBench = Mathf.Min(lowBench, bench.level);
 				highBench = Mathf.Max(highBench, bench.level);
 			}
-			Color plotCore = new Color(0.62f, 0.30f, 0.22f);
-			Color plotOuter = new Color(0.93f, 0.86f, 0.72f);
+			Color plotCore = new(0.62f, 0.30f, 0.22f);
+			Color plotOuter = new(0.93f, 0.86f, 0.72f);
 			System.Threading.Tasks.Parallel.For(0, size, y =>
 			{
 				for (int x = 0; x < size; x++)
 				{
-					Vector2 p = new Vector2((x + 0.5f - size / 2f) * pixel, (y + 0.5f - size / 2f) * pixel);
+					Vector2 p = new((x + 0.5f - size / 2f) * pixel, (y + 0.5f - size / 2f) * pixel);
 					bool inside = Inside(plan.corners, p);
 					Color colour = inside ? plan.station ? ClaimColours[(int)ClaimKind.Station] : ground : outside;
 					if ((layers & CellLayers.Benches) != 0 && !plan.station)
@@ -649,13 +649,13 @@ namespace Layout
 			Vector3 north = Vector3.Cross(up, east);
 			List<(LineEdit piece, int line, int first)>[] byCell = edits.ByCell(cells);
 			List<PadEdit>[] pads = edits.PadsByCell(cells);
-			List<PadEdit> noPads = new List<PadEdit>();
+			List<PadEdit> noPads = new();
 			List<Bench>[] benches = streets.BenchesByCell(cells);
 			float[,] before = new float[size, size];
 			float[,] after = new float[size, size];
 			System.Threading.Tasks.Parallel.For(0, size, y =>
 			{
-				List<LineEdit> lines = new List<LineEdit>();
+				List<LineEdit> lines = new();
 				for (int x = 0; x < size; x++)
 				{
 					Vector3 point = (up + (east * ((x + 0.5f) / size - 0.5f) + north * ((y + 0.5f) / size - 0.5f)) * (metres / radius)).normalized * radius;
@@ -686,7 +686,7 @@ namespace Layout
 				low = Mathf.Min(low, h);
 				high = Mathf.Max(high, h);
 			}
-			Texture2D picture = new Texture2D(size * 2, size, TextureFormat.RGB24, false);
+			Texture2D picture = new(size * 2, size, TextureFormat.RGB24, false);
 			float pixel = metres / size;
 			Paint(picture, before, 0, low, Mathf.Max(high, low + 1), pixel * 0.5f);
 			Paint(picture, after, size, low, Mathf.Max(high, low + 1), pixel * 0.5f);
@@ -738,9 +738,9 @@ namespace Layout
 				Vector3 d = p.normalized * radius - up * radius;
 				return new Vector2(Vector3.Dot(d, east) / pixel + size / 2f, Vector3.Dot(d, north) / pixel + size / 2f);
 			}
-			Color core = new Color(0.62f, 0.30f, 0.22f);
-			Color outer = new Color(0.93f, 0.86f, 0.72f);
-			Color outline = new Color(0.12f, 0.1f, 0.1f);
+			Color core = new(0.62f, 0.30f, 0.22f);
+			Color outer = new(0.93f, 0.86f, 0.72f);
+			Color outline = new(0.12f, 0.1f, 0.1f);
 			foreach (Plot plot in streets.Plots)
 			{
 				if (plot.settlement != settlement)
@@ -748,8 +748,8 @@ namespace Layout
 					continue;
 				}
 				Vector2[] corners = new Vector2[plot.corners.Length];
-				Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
-				Vector2 max = new Vector2(float.MinValue, float.MinValue);
+				Vector2 min = new(float.MaxValue, float.MaxValue);
+				Vector2 max = new(float.MinValue, float.MinValue);
 				for (int k = 0; k < corners.Length; k++)
 				{
 					corners[k] = ToPixel(plot.corners[k]);
@@ -761,7 +761,7 @@ namespace Layout
 				{
 					for (int x = Mathf.Max(0, (int)min.x); x <= Mathf.Min(size - 1, (int)max.x + 1); x++)
 					{
-						Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+						Vector2 p = new(x + 0.5f, y + 0.5f);
 						if (!Inside(corners, p))
 						{
 							continue;
@@ -780,7 +780,7 @@ namespace Layout
 			if (claims != null)
 			{
 				claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
-				List<int> none = new List<int>();
+				List<int> none = new();
 				Color[] pixels = picture.GetPixels();
 				System.Threading.Tasks.Parallel.For(0, size, y =>
 				{
@@ -827,7 +827,7 @@ namespace Layout
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{
-			new Color(0.62f, 0.05f, 0.12f), new Color(0.85f, 0.18f, 0.2f), new Color(0.95f, 0.5f, 0.2f), new Color(0.96f, 0.76f, 0.25f), new Color(0.9f, 0.3f, 0.7f),
+			new(0.62f, 0.05f, 0.12f), new(0.85f, 0.18f, 0.2f), new(0.95f, 0.5f, 0.2f), new(0.96f, 0.76f, 0.25f), new(0.9f, 0.3f, 0.7f),
 		};
 
 		/// The railways over the settlements: main lines thick, branches thin, plain track and earthworks dark, viaducts
@@ -838,9 +838,9 @@ namespace Layout
 			ISurfaceGrid grid = heights.Grid;
 			int height = picture.height;
 			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
-			Color dark = new Color(0.08f, 0.08f, 0.1f);
-			Color brown = new Color(0.55f, 0.3f, 0.12f);
-			Color cyan = new Color(0.1f, 0.85f, 0.95f);
+			Color dark = new(0.08f, 0.08f, 0.1f);
+			Color brown = new(0.55f, 0.3f, 0.12f);
+			Color cyan = new(0.1f, 0.85f, 0.95f);
 			foreach (Route route in routes.Routes)
 			{
 				float radius = route.main ? 2.6f : 1.5f;
@@ -890,7 +890,7 @@ namespace Layout
 		/// sea blue; each centre a dot, the planet's capital a large ringed one
 		public static Texture2D SettlementsMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldRegions regions, WorldSettlements settlements, int width)
 		{
-			Color sea = new Color(0.22f, 0.36f, 0.58f);
+			Color sea = new(0.22f, 0.36f, 0.58f);
 			Color[] colours = new Color[cells.Count];
 			bool[] shaded = new bool[cells.Count];
 			for (int c = 0; c < cells.Count; c++)
@@ -966,7 +966,7 @@ namespace Layout
 
 			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
 			Vector3 light = new Vector3(-1, 1, 1.2f).normalized;
-			Color line = new Color(0.1f, 0.1f, 0.12f);
+			Color line = new(0.1f, 0.1f, 0.12f);
 			Color32[] pixels = new Color32[width * height];
 			System.Threading.Tasks.Parallel.For(0, height, y =>
 			{
@@ -1008,7 +1008,7 @@ namespace Layout
 					pixels[y * width + x] = colour;
 				}
 			});
-			Texture2D picture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+			Texture2D picture = new(width, height, TextureFormat.RGBA32, false);
 			picture.SetPixels32(pixels);
 			picture.Apply();
 			return picture;
@@ -1022,7 +1022,7 @@ namespace Layout
 				float depth = Mathf.InverseLerp(seaLevel, low, mean);
 				return Color.Lerp(new Color(0.42f, 0.62f, 0.82f), new Color(0.12f, 0.24f, 0.45f), Mathf.Sqrt(depth));
 			}
-			Color[] land = { new Color(0.55f, 0.72f, 0.38f), new Color(0.45f, 0.62f, 0.32f), new Color(0.62f, 0.6f, 0.38f), new Color(0.55f, 0.47f, 0.38f), new Color(0.72f, 0.7f, 0.68f), new Color(0.93f, 0.94f, 0.95f) };
+			Color[] land = { new(0.55f, 0.72f, 0.38f), new(0.45f, 0.62f, 0.32f), new(0.62f, 0.6f, 0.38f), new(0.55f, 0.47f, 0.38f), new(0.72f, 0.7f, 0.68f), new(0.93f, 0.94f, 0.95f) };
 			float t = Mathf.InverseLerp(seaLevel, high, mean) * (land.Length - 1);
 			int k = Mathf.Min((int)t, land.Length - 2);
 			return Color.Lerp(land[k], land[k + 1], t - k);
@@ -1038,7 +1038,7 @@ namespace Layout
 			{
 				claims.Candidates(cells, out lineCandidates, out spotCandidates);
 			}
-			List<int> none = new List<int>();
+			List<int> none = new();
 			ClaimKind[,] claimed = new ClaimKind[size, size];
 			float radius = ((SphereGrid)heights.Grid).Radius;
 			Vector3 up = centre.normalized;
@@ -1072,9 +1072,9 @@ namespace Layout
 				low = Mathf.Min(low, h);
 				high = Mathf.Max(high, h);
 			}
-			Texture2D picture = new Texture2D(size, size, TextureFormat.RGB24, false);
+			Texture2D picture = new(size, size, TextureFormat.RGB24, false);
 			Paint(picture, ground, 0, low, Mathf.Max(high, low + 1), pixel * 0.5f);
-			Color line = new Color(0.08f, 0.08f, 0.1f);
+			Color line = new(0.08f, 0.08f, 0.1f);
 			for (int y = 0; y < size; y++)
 			{
 				for (int x = 0; x < size; x++)
@@ -1102,7 +1102,7 @@ namespace Layout
 		/// Heights into a panel: a dark-blue to yellow ramp from low to high, lit from the north-west
 		private static void Paint(Texture2D picture, float[,] heights, int left, float low, float high, float pixelMetres)
 		{
-			Color[] ramp = { new Color(0.18f, 0.10f, 0.35f), new Color(0.15f, 0.40f, 0.55f), new Color(0.20f, 0.65f, 0.50f), new Color(0.70f, 0.80f, 0.30f), new Color(0.98f, 0.92f, 0.55f) };
+			Color[] ramp = { new(0.18f, 0.10f, 0.35f), new(0.15f, 0.40f, 0.55f), new(0.20f, 0.65f, 0.50f), new(0.70f, 0.80f, 0.30f), new(0.98f, 0.92f, 0.55f) };
 			int width = heights.GetLength(0);
 			int rows = heights.GetLength(1);
 			Vector3 light = new Vector3(-1, 1, 1.2f).normalized;

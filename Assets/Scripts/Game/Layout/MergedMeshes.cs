@@ -13,7 +13,7 @@ namespace Layout
 		/// Spare meshes kept for reuse; more than this are destroyed
 		private const int KeptSpare = 64;
 
-		private readonly Stack<Mesh> spare = new Stack<Mesh>();
+		private readonly Stack<Mesh> spare = new();
 
 		/// Meshes made, and meshes reshaped from the spares, for the report
 		public int Made { get; private set; }
@@ -23,8 +23,8 @@ namespace Layout
 		/// detail) into new objects under root, one per material and shadow setting, on a layer; returns the merged meshes
 		public List<Mesh> Merge(Transform root, System.Func<Transform, bool> skip, int layer)
 		{
-			Dictionary<(Material, ShadowCastingMode), List<CombineInstance>> groups = new Dictionary<(Material, ShadowCastingMode), List<CombineInstance>>();
-			List<MeshRenderer> merged = new List<MeshRenderer>();
+			Dictionary<(Material, ShadowCastingMode), List<CombineInstance>> groups = new();
+			List<MeshRenderer> merged = new();
 			Matrix4x4 toRoot = root.worldToLocalMatrix;
 			foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
 			{
@@ -53,7 +53,7 @@ namespace Layout
 				merged.Add(renderer);
 			}
 
-			List<Mesh> made = new List<Mesh>();
+			List<Mesh> made = new();
 			foreach (KeyValuePair<(Material, ShadowCastingMode), List<CombineInstance>> group in groups)
 			{
 				Mesh mesh;
@@ -71,7 +71,7 @@ namespace Layout
 				string name = $"Merged {(group.Key.Item1 ? group.Key.Item1.name : "Unlit")}" + (group.Key.Item2 == ShadowCastingMode.Off ? "" : " (shadows)");
 				mesh.name = name;
 				mesh.CombineMeshes(group.Value.ToArray(), true, true);
-				GameObject go = new GameObject(name) { layer = layer };
+				GameObject go = new(name) { layer = layer };
 				go.transform.SetParent(root, false);
 				go.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = go.AddComponent<MeshRenderer>();

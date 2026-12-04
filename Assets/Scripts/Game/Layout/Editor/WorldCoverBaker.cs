@@ -35,7 +35,7 @@ namespace Layout
 		public static string Summary(WorldCover cover)
 		{
 			int[] counts = cover.Counts();
-			System.Text.StringBuilder parts = new System.Text.StringBuilder();
+			System.Text.StringBuilder parts = new();
 			foreach (Cover kind in System.Enum.GetValues(typeof(Cover)))
 			{
 				if (kind == Cover.None || counts[(int)kind] == 0)

@@ -72,11 +72,11 @@ namespace Heliopause.GeometryNodes
 		/// A flat outline that may be concave (a stepped gable), ear-clipped, facing the way given
 		public static void Fill(PrismWriter w, List<Vector3> points, Vector3 facing, Color c)
 		{
-			MeshData temp = new MeshData();
+			MeshData temp = new();
 			FillCurveNode.Fill(temp, points);
 			for (int f = 0; f < temp.FaceCount; f++)
 			{
-				List<Vector3> face = new List<Vector3>();
+				List<Vector3> face = new();
 				for (int i = 0; i < temp.FaceSize[f]; i++)
 				{
 					face.Add(temp.Positions[temp.Corner(f, i)]);
@@ -232,7 +232,7 @@ namespace Heliopause.GeometryNodes
 		{
 			float r = width / 2;
 			float spring = height - r;
-			List<Vector3> pts = new List<Vector3> { V(cx - r, y0, z), V(cx + r, y0, z) };
+			List<Vector3> pts = new() { V(cx - r, y0, z), V(cx + r, y0, z) };
 			for (int i = 0; i <= steps; i++)
 			{
 				float a = Mathf.PI * i / steps;
@@ -290,7 +290,7 @@ namespace Heliopause.GeometryNodes
 		/// house style, which has no pitched roofs (Majeric, 2026-11-21: "no pitched roofs at all"; docs/solarpunk-building-review.md)
 		public static List<Vector3> Rounded(float x0, float x1, float z0, float z1, float y, float r)
 		{
-			List<Vector3> points = new List<Vector3>();
+			List<Vector3> points = new();
 			(float cx, float cz, float a0)[] corners = { (x1 - r, z0 + r, -90), (x1 - r, z1 - r, 0), (x0 + r, z1 - r, 90), (x0 + r, z0 + r, 180) };
 			foreach ((float cx, float cz, float a0) in corners)
 			{
@@ -326,7 +326,7 @@ namespace Heliopause.GeometryNodes
 				return V(cx + Mathf.Cos(a) * half, y + Mathf.Sin(a) * rise, z);
 			}
 
-			List<Vector3> front = new List<Vector3>(), back = new List<Vector3>();
+			List<Vector3> front = new(), back = new();
 			FormMesh.Begin(w);
 			for (int k = 0; k <= segments; k++)
 			{

@@ -24,7 +24,7 @@ public static class UrpLookSetup
 		AssetDatabase.AddObjectToAsset(feature, renderer);
 		renderer.rendererFeatures.Add(feature);
 
-		SerializedObject settings = new SerializedObject(feature);
+		SerializedObject settings = new(feature);
 		SerializedProperty s = settings.FindProperty("m_Settings");
 		s.FindPropertyRelative("Source").enumValueIndex = 0;
 		s.FindPropertyRelative("AfterOpaque").boolValue = true;
@@ -34,7 +34,7 @@ public static class UrpLookSetup
 		s.FindPropertyRelative("Samples").enumValueIndex = 1;
 		settings.ApplyModifiedPropertiesWithoutUndo();
 
-		SerializedObject so = new SerializedObject(renderer);
+		SerializedObject so = new(renderer);
 		SerializedProperty map = so.FindProperty("m_RendererFeatureMap");
 		map.arraySize = renderer.rendererFeatures.Count;
 		for (int i = 0; i < map.arraySize; i++)

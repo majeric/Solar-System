@@ -291,7 +291,7 @@ namespace Heliopause.GeometryNodes
 		{
 			float hx = f.Width / 2, hz = f.Depth / 2;
 			float rise = Mathf.Min(hx, hz) * climate.Pitch(0.8f);
-			List<Vector3[]> rings = new List<Vector3[]>();
+			List<Vector3[]> rings = new();
 			const int Bands = 6;
 			for (int k = 0; k <= Bands; k++)
 			{
@@ -378,7 +378,7 @@ namespace Heliopause.GeometryNodes
 				return origin + across * (c * half) + Vector3.up * (s * rise) + along * t;
 			}
 
-			List<Vector3> start = new List<Vector3>(), end = new List<Vector3>();
+			List<Vector3> start = new(), end = new();
 			FormMesh.Begin(w);
 			for (int k = 0; k <= segments; k++)
 			{

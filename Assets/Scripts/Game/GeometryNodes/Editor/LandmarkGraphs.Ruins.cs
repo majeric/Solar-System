@@ -30,7 +30,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static Dictionary<string, GeometryGraph> CreateRuins()
 		{
 			Directory.CreateDirectory(RuinsFolder);
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Viaduct"] = SaveRuin("Viaduct", Viaduct),
 				["Sea Lighthouse"] = SaveRuin("Sea Lighthouse", SeaLighthouse),

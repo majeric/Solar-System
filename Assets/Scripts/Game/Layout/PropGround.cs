@@ -83,7 +83,7 @@ namespace Layout
 		/// Every kind: each cell feature kind once (by name), the kits' kinds, the layout's own
 		public static List<GroundKind> All(List<string> unnamed)
 		{
-			Dictionary<string, GroundKind> found = new Dictionary<string, GroundKind>();
+			Dictionary<string, GroundKind> found = new();
 			foreach (CellFeatureKind kind in System.Enum.GetValues(typeof(CellFeatureKind)))
 			{
 				int species = kind == CellFeatureKind.WildPlant ? 19 : 0;
@@ -113,11 +113,11 @@ namespace Layout
 		/// its summary line
 		public static string Report()
 		{
-			List<string> unnamed = new List<string>();
+			List<string> unnamed = new();
 			List<GroundKind> kinds = All(unnamed);
 			List<GroundKind> worry = kinds.Where(k => k.Meeting == GroundMeeting.None || k.Steepest < Worry).OrderBy(k => k.Steepest).ToList();
 			List<GroundKind> fine = kinds.Except(worry).OrderBy(k => k.Name).ToList();
-			StringBuilder s = new StringBuilder();
+			StringBuilder s = new();
 			string summary = $"{kinds.Count} kinds: {kinds.Count(k => k.Meeting == GroundMeeting.None)} with no strategy, {worry.Count} under {Worry} degrees or none, " +
 			                 $"{unnamed.Count} feature kinds unnamed{(unnamed.Count > 0 ? " (" + string.Join(", ", unnamed) + ")" : "")}";
 			s.AppendLine("Props and the ground (Layout.PropGround.Report), " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"));

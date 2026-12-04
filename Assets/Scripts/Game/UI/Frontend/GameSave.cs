@@ -133,7 +133,7 @@ public static class GameSave
 	// =================================================================== capture
 	public static SaveData Capture(Ship ship, PlayerController player)
 	{
-		SaveData data = new SaveData
+		SaveData data = new()
 		{
 			savedAt = DateTime.Now.ToString("o", CultureInfo.InvariantCulture),
 			scene = SceneManager.GetActiveScene().name,
@@ -148,7 +148,7 @@ public static class GameSave
 				continue;
 			}
 
-			SavedBody saved = new SavedBody
+			SavedBody saved = new()
 			{
 				name = body.bodyName,
 				position = Format(body.SimPosition),
@@ -226,7 +226,7 @@ public static class GameSave
 
 		// ---- the bodies, matched by name (in order, should two share one)
 		CelestialBody[] bodies = NBodySimulation.Bodies;
-		HashSet<CelestialBody> used = new HashSet<CelestialBody>();
+		HashSet<CelestialBody> used = new();
 		foreach (SavedBody saved in data.bodies)
 		{
 			CelestialBody body = null;

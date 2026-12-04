@@ -38,7 +38,7 @@ namespace Heliopause.GeometryNodes
 		/// The face a direction (need not be normalised) passes through, and where on it (s and t from -1 to 1)
 		public static int Locate(Vector3 direction, out float s, out float t)
 		{
-			Vector3 a = new Vector3(Mathf.Abs(direction.x), Mathf.Abs(direction.y), Mathf.Abs(direction.z));
+			Vector3 a = new(Mathf.Abs(direction.x), Mathf.Abs(direction.y), Mathf.Abs(direction.z));
 			int face = a.x >= a.y && a.x >= a.z ? (direction.x >= 0 ? 0 : 1) : a.y >= a.z ? (direction.y >= 0 ? 2 : 3) : direction.z >= 0 ? 4 : 5;
 			(Vector3 normal, Vector3 u, Vector3 v) = Faces[face];
 			float across = Vector3.Dot(direction, normal);

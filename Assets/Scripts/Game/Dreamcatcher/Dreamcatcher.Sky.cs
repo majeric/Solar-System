@@ -87,7 +87,7 @@ public partial class Dreamcatcher
 	/// bottom and a beacon on top; a simple convex collider of its shape
 	private Group Envelope(Transform parent, string name, Vector3 centre, float radius, float height, int lon, int lat)
 	{
-		Group g = new Group(this, name, parent);
+		Group g = new(this, name, parent);
 		Kit goresA = g.K("Gores", _m.GoreA);
 		Kit goresB = g.K("Lavender Gores", _m.GoreB);
 		Kit tapes = g.K("Load Tapes", _m.White);
@@ -119,7 +119,7 @@ public partial class Dreamcatcher
 		Lamp(g, "Beacon Light", top + Vector3.up * 0.6f, new Color(1f, 0.25f, 0.2f), 10, 1.2f, _nightLamps);
 
 		// A convex collider of the envelope's shape, coarser than the drawn one
-		Kit hull = new Kit();
+		Kit hull = new();
 		const int cLon = 10, cLat = 6;
 		for (int i = 0; i < cLat; i++)
 		{
@@ -129,7 +129,7 @@ public partial class Dreamcatcher
 				hull.Quad(Q(i, j), Q(i, j + 1), Q(i + 1, j + 1), Q(i + 1, j), (Q(i, j) + Q(i + 1, j + 1)) / 2 - centre);
 			}
 		}
-		GameObject go = new GameObject("Envelope Collider") { layer = gameObject.layer };
+		GameObject go = new("Envelope Collider") { layer = gameObject.layer };
 		go.transform.SetParent(g.Root, false);
 		MeshCollider collider = go.AddComponent<MeshCollider>();
 		collider.sharedMesh = hull.Mesh($"{name} Collider");
@@ -141,7 +141,7 @@ public partial class Dreamcatcher
 	/// down; and two on the atrium's roof shining up onto the great envelope
 	private void FloodLights()
 	{
-		Group g = new Group(this, "Flood Lights", transform);
+		Group g = new(this, "Flood Lights", transform);
 		foreach (float sx in new[] { 1f, -1f })
 		{
 			foreach (float sz in new[] { 1f, -1f })
@@ -155,7 +155,7 @@ public partial class Dreamcatcher
 		FloodLight(g, new Vector3(IntakeWest - 0.4f, keelY, 0), new Vector3(-0.45f, -0.9f, 0), 70, 500);
 		foreach (float s in new[] { 1f, -1f })
 		{
-			Vector3 at = new Vector3(s * (AtriumR + T + 0.45f), AtriumH + 0.5f, 0);
+			Vector3 at = new(s * (AtriumR + T + 0.45f), AtriumH + 0.5f, 0);
 			FloodLight(g, at, MainEnvelope - Vector3.up * 4 - at, 40, 120);
 		}
 		g.Flush();

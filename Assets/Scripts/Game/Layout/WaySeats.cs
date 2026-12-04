@@ -176,11 +176,11 @@ namespace Layout
 		/// patches lie on a river's banks
 		public static WaySeats Work(CellPack.Reader reader, WorldHeights heights)
 		{
-			List<WaySeat> seats = new List<WaySeat>();
+			List<WaySeat> seats = new();
 			// (kept apart by kind: a stretch of way whose middle fell on a bridge's middle took the bridge's key, and the bridge was
 			// left without its approaches or its open span)
-			HashSet<Vector3Int> done = new HashSet<Vector3Int>(), crossed = new HashSet<Vector3Int>();
-			Dictionary<int, CellPlan> read = new Dictionary<int, CellPlan>();
+			HashSet<Vector3Int> done = new(), crossed = new();
+			Dictionary<int, CellPlan> read = new();
 			bool Fresh(Vector3 a, Vector3 b) => done.Add(Vector3Int.RoundToInt((a + b) * 2));
 			bool FreshCrossing(Vector3 a, Vector3 b) => crossed.Add(Vector3Int.RoundToInt((a + b) * 2));
 			for (int c = 0; c < reader.Count; c++)
@@ -355,7 +355,7 @@ namespace Layout
 		/// stepping between their two levels
 		private static void OnApproaches(List<WaySeat> seats)
 		{
-			List<WaySeat> approaches = new List<WaySeat>();
+			List<WaySeat> approaches = new();
 			foreach (WaySeat seat in seats)
 			{
 				if (seat.firm && seat.flatOn == Vector3.zero && seat.a != seat.b)
@@ -406,7 +406,7 @@ namespace Layout
 			}
 			if (kind.Channel == null)
 			{
-				List<(Vector3 from, Vector3 outward)> rim = new List<(Vector3, Vector3)>();
+				List<(Vector3 from, Vector3 outward)> rim = new();
 				Vector3 right = Vector3.Cross(surface.Up(tile.at), tile.forward);
 				for (int i = 0; i < 16; i++)
 				{
@@ -484,8 +484,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(Seats.Length);
@@ -513,8 +513,8 @@ namespace Layout
 
 		public static WaySeats FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			int version = reader.ReadInt32() == Magic ? reader.ReadInt32() : -1;
 			if (version != Version && version != 3)
 			{

@@ -168,9 +168,9 @@ namespace World
 		/// The edits as the compute shader reads them (see GroundEdits.compute): the live ones, then the permanent ones
 		private static void Pack(GroundEdits live, GroundEdits kept, float radius, out Vector4[] editData, out Vector4[] pointData)
 		{
-			List<Vector4> e = new List<Vector4>();
-			List<Vector4> p = new List<Vector4>();
-			List<GroundEdit> all = new List<GroundEdit>();
+			List<Vector4> e = new();
+			List<Vector4> p = new();
+			List<GroundEdit> all = new();
 			if (live != null)
 			{
 				all.AddRange(live.edits);
@@ -250,7 +250,7 @@ namespace World
 		/// Flat at a level inside a polygon (map points), easing back to the ground over the skirt
 		public static GroundEdit Level(string name, Vector3 centre, Vector3 east, IReadOnlyList<Vector2> polygon, float level, float skirt)
 		{
-			GroundEdit edit = new GroundEdit { name = name, kind = GroundEditKind.Level, centre = centre, east = east, skirt = skirt };
+			GroundEdit edit = new() { name = name, kind = GroundEditKind.Level, centre = centre, east = east, skirt = skirt };
 			foreach (Vector2 q in polygon)
 			{
 				edit.points.Add(new Vector4(q.x, q.y, level, 0));
@@ -261,7 +261,7 @@ namespace World
 		/// Flat at a level inside a disc about a map point
 		public static GroundEdit LevelDisc(string name, Vector3 centre, Vector3 east, Vector2 at, float discRadius, float level, float skirt)
 		{
-			GroundEdit edit = new GroundEdit { name = name, kind = GroundEditKind.Level, centre = centre, east = east, skirt = skirt };
+			GroundEdit edit = new() { name = name, kind = GroundEditKind.Level, centre = centre, east = east, skirt = skirt };
 			edit.points.Add(new Vector4(at.x, at.y, level, discRadius));
 			return edit;
 		}
@@ -306,7 +306,7 @@ namespace World
 				probes[i * 3 + 2] = dense[i] - side * w;
 			}
 			float[] heights = ground(probes);
-			GroundEdit edit = new GroundEdit { name = name, kind = GroundEditKind.Channel, centre = centre, east = east, skirt = skirt, depth = depth };
+			GroundEdit edit = new() { name = name, kind = GroundEditKind.Channel, centre = centre, east = east, skirt = skirt, depth = depth };
 			float bed = float.MaxValue;
 			for (int i = 0; i < dense.Count; i++)
 			{
@@ -365,7 +365,7 @@ namespace World
 				float most = maxGradient * (along[i + 1] - along[i]);
 				bed[i] = Mathf.Clamp(bed[i], bed[i + 1] - most, bed[i + 1] + most);
 			}
-			GroundEdit edit = new GroundEdit { name = name, kind = GroundEditKind.Grade, centre = centre, east = east, skirt = reach, slope = sideSlope };
+			GroundEdit edit = new() { name = name, kind = GroundEditKind.Grade, centre = centre, east = east, skirt = reach, slope = sideSlope };
 			for (int i = 0; i < n; i++)
 			{
 				edit.points.Add(new Vector4(dense[i].x, dense[i].y, bed[i], halfWidth));
@@ -376,7 +376,7 @@ namespace World
 		/// A line with points no more than spacing apart
 		private static List<Vector2> Densify(IReadOnlyList<Vector2> line, float spacing)
 		{
-			List<Vector2> dense = new List<Vector2> { line[0] };
+			List<Vector2> dense = new() { line[0] };
 			for (int i = 1; i < line.Count; i++)
 			{
 				int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(line[i - 1], line[i]) / spacing));
@@ -390,7 +390,7 @@ namespace World
 
 		private static List<float> Along(List<Vector2> line)
 		{
-			List<float> along = new List<float> { 0 };
+			List<float> along = new() { 0 };
 			for (int i = 1; i < line.Count; i++)
 			{
 				along.Add(along[i - 1] + Vector2.Distance(line[i - 1], line[i]));

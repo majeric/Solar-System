@@ -59,10 +59,10 @@ public static class FairWeatherHubPictures
 		}
 
 		Directory.CreateDirectory(folder);
-		List<string> written = new List<string>();
+		List<string> written = new();
 		// The copy hangs from a pivot: the bench's camera takes its up from the model it is handed, so the copy is turned
 		// under the pivot to give the picture the up wanted
-		GameObject pivot = new GameObject("Fair Weather (pictures)") { hideFlags = HideFlags.DontSave };
+		GameObject pivot = new("Fair Weather (pictures)") { hideFlags = HideFlags.DontSave };
 		pivot.transform.position = Vector3.up * Lift;
 		GameObject copy = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), pivot.transform, false);
 		copy.hideFlags = HideFlags.DontSave;
@@ -70,8 +70,8 @@ public static class FairWeatherHubPictures
 		try
 		{
 			hub = FairWeatherHub.Preview(copy.GetComponent<SpinHabitat>(), lit);
-			Vector3 d = new Vector3(Mathf.Cos(FairWeatherHub.SpokeDirection(0)), 0, Mathf.Sin(FairWeatherHub.SpokeDirection(0)));
-			Vector3 t = new Vector3(-d.z, 0, d.x);
+			Vector3 d = new(Mathf.Cos(FairWeatherHub.SpokeDirection(0)), 0, Mathf.Sin(FairWeatherHub.SpokeDirection(0)));
+			Vector3 t = new(-d.z, 0, d.x);
 			float f = hub.TerminalFloor(0);
 			written.Add($"spoke 1's terminal floor: {f:F1} m from the axis");
 			foreach ((string name, bool axisUp, View view) in Views)

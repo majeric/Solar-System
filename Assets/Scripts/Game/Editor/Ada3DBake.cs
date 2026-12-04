@@ -28,23 +28,23 @@ public static class Ada3DBake
 	/// One run of a graph, flat shaded, in Unity's frame
 	public sealed class Baked
 	{
-		public readonly List<Vector3> Positions = new List<Vector3>();
-		public readonly List<Vector3> Normals = new List<Vector3>();
-		public readonly List<Color32> Colours = new List<Color32>();
+		public readonly List<Vector3> Positions = new();
+		public readonly List<Vector3> Normals = new();
+		public readonly List<Color32> Colours = new();
 		/// The triangles of each material slot in use, in slot order
-		public readonly List<List<int>> Submeshes = new List<List<int>>();
+		public readonly List<List<int>> Submeshes = new();
 		/// The material's name for each submesh ("slot 1" where the graph named none)
-		public readonly List<string> SlotNames = new List<string>();
+		public readonly List<string> SlotNames = new();
 		public string Problem;
 		public int Triangles, OpenEdges, DistinctColours;
 		/// Each vertex's ground mark (Ada3DGroundMarks: the anchor's x and z, and the mode), and how many carry one
-		public readonly List<Vector4> Ground = new List<Vector4>();
+		public readonly List<Vector4> Ground = new();
 		public int GroundVertices;
 		public Bounds Bounds;
 
 		public Mesh ToMesh(string name)
 		{
-			Mesh mesh = new Mesh { name = name, indexFormat = Positions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+			Mesh mesh = new() { name = name, indexFormat = Positions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
 			mesh.SetVertices(Positions);
 			mesh.SetNormals(Normals);
 			mesh.SetColors(Colours);
@@ -109,7 +109,7 @@ public static class Ada3DBake
 			return $"Ada3D bake: no models yet. Put .ada3d documents in {ModelsFolder}, or use Tools > Ada3D > Bring in and bake a model file.";
 		}
 
-		StringBuilder report = new StringBuilder();
+		StringBuilder report = new();
 		foreach (string file in Directory.GetFiles(ModelsFolder, "*.ada3d", SearchOption.AllDirectories))
 		{
 			report.AppendLine(BakeDocument(file.Replace('\\', '/')));
@@ -186,7 +186,7 @@ public static class Ada3DBake
 	{
 		string json = File.ReadAllText(documentPath);
 		List<string> objects = ObjectsWithGraphs(json);
-		StringBuilder report = new StringBuilder($"Ada3D bake: {documentPath}");
+		StringBuilder report = new($"Ada3D bake: {documentPath}");
 		if (objects.Count == 0)
 		{
 			return report.Append(": no object in it carries exactly one Geometry Nodes modifier").ToString();
@@ -252,7 +252,7 @@ public static class Ada3DBake
 	/// A graph asset (.ada3dgraph text) run once with its own values, or with the inputs given
 	public static Baked Run(string graphAsset, params (string name, float value)[] inputs)
 	{
-		List<(string, object)> values = new List<(string, object)>();
+		List<(string, object)> values = new();
 		foreach ((string name, float value) in inputs)
 		{
 			values.Add((name, value));
@@ -265,11 +265,11 @@ public static class Ada3DBake
 	/// hasn't got is passed over, as the game's own graphs pass over an input they don't declare
 	public static Baked Run(string graphAsset, List<(string name, object value)> inputs)
 	{
-		Baked baked = new Baked();
+		Baked baked = new();
 		List<MeshPrimitive> runs;
 		GraphAsset asset;
 		// The ground mark of each face the graph's marked nodes made, by the face's id (Ada3DGroundMarks)
-		Dictionary<int, (int Mode, string Piece)> markOfFace = new Dictionary<int, (int, string)>();
+		Dictionary<int, (int Mode, string Piece)> markOfFace = new();
 		try
 		{
 			asset = GraphAsset.Read(graphAsset);
@@ -340,7 +340,7 @@ public static class Ada3DBake
 			highest = Mathf.Max(highest, run.MaterialSlot);
 		}
 
-		Dictionary<int, int> submeshOf = new Dictionary<int, int>();
+		Dictionary<int, int> submeshOf = new();
 		for (int slot = 0; slot <= highest; slot++)
 		{
 			submeshOf[slot] = baked.Submeshes.Count;
@@ -349,11 +349,11 @@ public static class Ada3DBake
 			baked.SlotNames.Add(string.IsNullOrEmpty(named) ? $"slot {slot}" : named);
 		}
 
-		Dictionary<(int Run, int Face, int Vertex), int> corners = new Dictionary<(int, int, int), int>();
-		Dictionary<(int Run, int Face), Vector3> normalOf = new Dictionary<(int, int), Vector3>();
-		List<(int Run, int Face)> faceOf = new List<(int, int)>();
-		List<string> pieces = new List<string>();
-		HashSet<Color32> colours = new HashSet<Color32>();
+		Dictionary<(int Run, int Face, int Vertex), int> corners = new();
+		Dictionary<(int Run, int Face), Vector3> normalOf = new();
+		List<(int Run, int Face)> faceOf = new();
+		List<string> pieces = new();
+		HashSet<Color32> colours = new();
 		for (int r = 0; r < runs.Count; r++)
 		{
 			MeshPrimitive run = runs[r];
@@ -402,7 +402,7 @@ public static class Ada3DBake
 		baked.OpenEdges = OpenEdges(baked);
 		if (baked.Positions.Count > 0)
 		{
-			Bounds bounds = new Bounds(baked.Positions[0], Vector3.zero);
+			Bounds bounds = new(baked.Positions[0], Vector3.zero);
 			foreach (Vector3 p in baked.Positions)
 			{
 				bounds.Encapsulate(p);
@@ -414,7 +414,7 @@ public static class Ada3DBake
 		return baked;
 	}
 
-	private static Vector3 Point(MeshPrimitive run, int i) => new Vector3(run.Positions[i * 3], run.Positions[i * 3 + 1], -run.Positions[i * 3 + 2]);
+	private static Vector3 Point(MeshPrimitive run, int i) => new(run.Positions[i * 3], run.Positions[i * 3 + 1], -run.Positions[i * 3 + 2]);
 
 	private static GraphAssetMaterial MaterialOf(int slot, GraphAsset asset)
 	{
@@ -451,12 +451,12 @@ public static class Ada3DBake
 	/// tools/manifold-report.py stays the check before a commit
 	private static int OpenEdges(Baked baked)
 	{
-		Dictionary<Vector3Int, int> welded = new Dictionary<Vector3Int, int>();
+		Dictionary<Vector3Int, int> welded = new();
 		int[] weld = new int[baked.Positions.Count];
 		for (int i = 0; i < weld.Length; i++)
 		{
 			Vector3 p = baked.Positions[i] * 10000f;
-			Vector3Int key = new Vector3Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
+			Vector3Int key = new(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
 			if (!welded.TryGetValue(key, out int id))
 			{
 				id = welded.Count;
@@ -466,7 +466,7 @@ public static class Ada3DBake
 			weld[i] = id;
 		}
 
-		Dictionary<(int, int), int> uses = new Dictionary<(int, int), int>();
+		Dictionary<(int, int), int> uses = new();
 		foreach (List<int> submesh in baked.Submeshes)
 		{
 			for (int t = 0; t + 2 < submesh.Count; t += 3)
@@ -497,7 +497,7 @@ public static class Ada3DBake
 	internal static string Describe(Baked baked)
 	{
 		Vector3 size = baked.Bounds.size, centre = baked.Bounds.center;
-		List<string> slots = new List<string>();
+		List<string> slots = new();
 		for (int s = 0; s < baked.Submeshes.Count; s++)
 		{
 			slots.Add($"{baked.SlotNames[s]} {baked.Submeshes[s].Count / 3}");
@@ -546,13 +546,13 @@ public static class Ada3DBake
 	/// the area of each colour (#rrggbbaa, m2), with the values it was built with, and what the bake measured beside it.
 	/// A bake job writes them to Temp/ada3d-bake/reference.json, so Ada3D's own checks can hold a graph's result against
 	/// Heliopause's without the Unity editor
-	private static readonly JsonArray References = new JsonArray();
+	private static readonly JsonArray References = new();
 
 	/// The variants listed for a graph (its path under Assets/GeometryNodes without ".asset"): each one's file name, its
 	/// values, and whether it is also given geometry, which a bake cannot take
 	private static List<(string File, List<(string, object)> Values, bool Geometry)> VariantsOf(string graph)
 	{
-		List<(string, List<(string, object)>, bool)> found = new List<(string, List<(string, object)>, bool)>();
+		List<(string, List<(string, object)>, bool)> found = new();
 		const string list = "Assets/Ada3D/Models/variants.json";
 		if (variantList == null && File.Exists(list))
 		{
@@ -566,7 +566,7 @@ public static class Ada3DBake
 
 		foreach (JsonNode variant in variants)
 		{
-			List<(string, object)> values = new List<(string, object)>();
+			List<(string, object)> values = new();
 			bool geometry = false;
 			foreach (KeyValuePair<string, JsonNode> input in variant["inputs"].AsObject())
 			{
@@ -620,7 +620,7 @@ public static class Ada3DBake
 		bool any = false;
 		Bounds bounds = default;
 		// (a graph's node groups hand their faces out as named parts, apart from the loose meshes)
-		List<global::GeometryNodes.GeometryOutput.MeshPart> parts = new List<global::GeometryNodes.GeometryOutput.MeshPart>(output.Meshes);
+		List<global::GeometryNodes.GeometryOutput.MeshPart> parts = new(output.Meshes);
 		foreach ((string Name, List<global::GeometryNodes.GeometryOutput.MeshPart> Meshes) named in output.Parts)
 		{
 			parts.AddRange(named.Meshes);
@@ -656,7 +656,7 @@ public static class Ada3DBake
 		}
 
 		// How much of each colour there is, the surest quick sign that a copy is painted as its original
-		Dictionary<Color32, float> was = new Dictionary<Color32, float>(), now = new Dictionary<Color32, float>();
+		Dictionary<Color32, float> was = new(), now = new();
 		foreach (global::GeometryNodes.GeometryOutput.MeshPart part in parts)
 		{
 			if (part.Mesh != null && part.Level == 0)
@@ -670,7 +670,7 @@ public static class Ada3DBake
 			AddAreas(now, baked.Positions, baked.Colours, submesh);
 		}
 
-		List<string> colours = new List<string>();
+		List<string> colours = new();
 		foreach (Color32 colour in new HashSet<Color32>(was.Keys.Concat(now.Keys)))
 		{
 			was.TryGetValue(colour, out float before);
@@ -682,13 +682,13 @@ public static class Ada3DBake
 		}
 
 		// What the original measures, kept for Ada3D's own checks to hold its results against without Unity (References)
-		JsonObject areas = new JsonObject();
+		JsonObject areas = new();
 		foreach (KeyValuePair<Color32, float> area in was.OrderBy(a => a.Key.r << 16 | a.Key.g << 8 | a.Key.b))
 		{
 			areas[$"#{area.Key.r:x2}{area.Key.g:x2}{area.Key.b:x2}{area.Key.a:x2}"] = Mathf.Round(area.Value * 1000f) / 1000f;
 		}
 
-		JsonObject values = new JsonObject();
+		JsonObject values = new();
 		foreach ((string name, object value) in inputs ?? new List<(string, object)>())
 		{
 			values[name] = value switch
@@ -753,7 +753,7 @@ public static class Ada3DBake
 	/// The names of a document's objects that carry exactly one Geometry Nodes modifier, in the scene's order
 	internal static List<string> ObjectsWithGraphs(string documentJson)
 	{
-		List<string> names = new List<string>();
+		List<string> names = new();
 		Walk(JsonNode.Parse(documentJson)?["scene"]?["rootNodes"] as JsonArray, names);
 		return names;
 	}

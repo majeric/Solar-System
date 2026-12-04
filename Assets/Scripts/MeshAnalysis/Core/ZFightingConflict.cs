@@ -70,7 +70,7 @@ namespace Heliopause.MeshAnalysis
 	{
 		public int SourceA, SourceB;
 		public ConflictKind Kind;
-		public readonly List<int> Members = new List<int>();
+		public readonly List<int> Members = new();
 		public double TotalArea, MeanSeparation, MaxAngleDegrees;
 		public Double3 Min, Max;
 
@@ -81,8 +81,8 @@ namespace Heliopause.MeshAnalysis
 
 	public sealed class ZFightingReport
 	{
-		public readonly List<ZFightingConflict> Conflicts = new List<ZFightingConflict>();
-		public readonly List<ZFightingGroup> Groups = new List<ZFightingGroup>();
+		public readonly List<ZFightingConflict> Conflicts = new();
+		public readonly List<ZFightingGroup> Groups = new();
 		public ZFightingSettings Settings;
 		public int Triangles, Degenerate, CandidatePairs;
 		/// Conflicts found beyond Settings.MaxConflicts and not kept
@@ -107,7 +107,7 @@ namespace Heliopause.MeshAnalysis
 		public void Group(TriangleSet set)
 		{
 			Groups.Clear();
-			Dictionary<(int, int, ConflictKind), ZFightingGroup> byKey = new Dictionary<(int, int, ConflictKind), ZFightingGroup>();
+			Dictionary<(int, int, ConflictKind), ZFightingGroup> byKey = new();
 			for (int i = 0; i < Conflicts.Count; i++)
 			{
 				ZFightingConflict conflict = Conflicts[i];

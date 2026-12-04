@@ -20,7 +20,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The cob shell's wall profile (VillageGraphs' WallProfile): how far in from the foot the wall stands (m, at the kit's size) at
 		/// shares of its height, for laying glass along it
-		private static readonly Vector2[] Profile = { new Vector2(0, 0), new Vector2(0.052f, 0.17f), new Vector2(0.39f, 0.62f), new Vector2(0.832f, 0.89f), new Vector2(1.3f, 1) };
+		private static readonly Vector2[] Profile = { new(0, 0), new(0.052f, 0.17f), new(0.39f, 0.62f), new(0.832f, 0.89f), new(1.3f, 1) };
 
 		/// How far in from its foot a shell's wall stands at a share of its height, at the kit's size (m)
 		public static float Inset(float share)
@@ -59,7 +59,7 @@ namespace Heliopause.GeometryNodes
 		};
 
 		/// The tall buildings' parts among the earthen ones (TowerParts), by the part each is
-		public static readonly Dictionary<string, TowerParts.Part> TowerPart = new Dictionary<string, TowerParts.Part>
+		public static readonly Dictionary<string, TowerParts.Part> TowerPart = new()
 		{
 			{ "Storey", TowerParts.Part.Storey }, { "Round Storey", TowerParts.Part.RoundStorey }, { "Ledge", TowerParts.Part.Ledge }, { "Terrace", TowerParts.Part.Terrace },
 			{ "Round Ledge", TowerParts.Part.RoundLedge }, { "Tray", TowerParts.Part.Tray }, { "Platform", TowerParts.Part.Platform }, { "Tower Roof", TowerParts.Part.Roof },
@@ -71,7 +71,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The city's terraces' parts made in every earth (TerraceParts), and the street's furniture made once, each with its part; after the
 		/// rest, so no earlier part's number moves
-		public static readonly Dictionary<string, TerraceParts.Part> TerracePart = new Dictionary<string, TerraceParts.Part>
+		public static readonly Dictionary<string, TerraceParts.Part> TerracePart = new()
 		{
 			{ "Bay Storey", TerraceParts.Part.BayStorey }, { "Bay Band", TerraceParts.Part.BayBand }, { "Bay Roof", TerraceParts.Part.BayRoof },
 			{ "End Storey", TerraceParts.Part.EndStorey }, { "End Band", TerraceParts.Part.EndBand }, { "End Roof", TerraceParts.Part.EndRoof },
@@ -120,7 +120,7 @@ namespace Heliopause.GeometryNodes
 		{
 			if (_groundStanding == null)
 			{
-				HashSet<int> parts = new HashSet<int>();
+				HashSet<int> parts = new();
 				foreach (string name in GroundStanding)
 				{
 					parts.Add(Of(name));
@@ -396,7 +396,7 @@ namespace Heliopause.GeometryNodes
 		/// A shell and its planted roof on a footprint w by d, centred at x, z
 		private static void Shell(List<TownPiece> into, int shell, int roof, float x, float z, float w, float d, float h, float lift)
 		{
-			Vector3 scale = new Vector3(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
+			Vector3 scale = new(w / VillageKit.ShellWidth, h / VillageKit.ShellHeight, d / VillageKit.ShellDepth);
 			into.Add(new TownPiece(shell, new Vector3(x, lift, z), 0, scale));
 			into.Add(new TownPiece(roof, new Vector3(x, lift, z), 0, scale));
 		}
@@ -414,7 +414,7 @@ namespace Heliopause.GeometryNodes
 			{
 				float a = k * Mathf.PI * 2 / Samples;
 				float c = Mathf.Cos(a), s = Mathf.Sin(a);
-				Vector3 p = new Vector3(Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2 / Exponent) * halfW, 0, Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2 / Exponent) * halfD);
+				Vector3 p = new(Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2 / Exponent) * halfW, 0, Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2 / Exponent) * halfD);
 				if (p.z > frontFrom || (p - last).magnitude < 0.75f)
 				{
 					continue;

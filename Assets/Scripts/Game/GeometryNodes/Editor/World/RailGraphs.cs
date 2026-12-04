@@ -130,7 +130,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Points on an arc about (cx, cy), angles in degrees, both ends included
 		private static List<Vector2> Arc(float cx, float cy, float radius, float from, float to, int steps)
 		{
-			List<Vector2> points = new List<Vector2>();
+			List<Vector2> points = new();
 			for (int i = 0; i <= steps; i++)
 			{
 				float a = Mathf.Lerp(from, to, i / (float)steps) * Mathf.Deg2Rad;
@@ -183,12 +183,12 @@ namespace Heliopause.GeometryNodes.Editor
 		/// run from inner to outer off the path, away from centre
 		private static GraphBuilder.NodeRef Bands(GraphBuilder b, IReadOnlyList<Vector2> path, Vector2 centre, float inner, float outer)
 		{
-			List<GraphBuilder.NodeRef> strips = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> strips = new();
 			for (int i = 0; i + 1 < path.Count; i++)
 			{
 				Vector2 along = (path[i + 1] - path[i]).normalized;
 				Vector2 a = path[i] + along * Apart, c = path[i + 1] - along * Apart;
-				Vector2 normal = new Vector2(-along.y, along.x);
+				Vector2 normal = new(-along.y, along.x);
 				normal = Vector2.Dot(normal, (a + c) / 2 - centre) < 0 ? -normal : normal;
 				Vector2[] quad = { a + normal * inner, c + normal * inner, c + normal * outer, a + normal * outer };
 				float area = 0;
@@ -209,7 +209,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// face (which looks towards -z at z = 0), lying in the portal's frame
 		private static GraphBuilder.NodeRef WallWithOpening(GraphBuilder b, List<Vector2> opening, float bottom, float halfWidth, float top, float thickness, Color colour)
 		{
-			List<Vector3> outline = new List<Vector3>
+			List<Vector3> outline = new()
 			{
 				new(-halfWidth, 0, bottom), new(opening[0].x, 0, bottom),
 			};
@@ -477,7 +477,7 @@ namespace Heliopause.GeometryNodes.Editor
 			List<Vector3> Rib(float x)
 			{
 				float crown = -DeckDepth - 0.4f;
-				List<Vector3> points = new List<Vector3>();
+				List<Vector3> points = new();
 				foreach (Vector2 p in Arc(0, 0, 1, 0, 180, 12))
 				{
 					points.Add(new Vector3(x, crown - ArchRise + ArchRise * p.y, ArchHalfSpan * p.x));
@@ -496,7 +496,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The inside of the bore, left wall base up over the crown to the right: a horseshoe 6.6 m wide and 5.2 m high
 		private static List<Vector2> Horseshoe(float halfWidth, float spring, int steps)
 		{
-			List<Vector2> points = new List<Vector2> { new(-halfWidth, -0.05f) };
+			List<Vector2> points = new() { new(-halfWidth, -0.05f) };
 			points.AddRange(Arc(0, spring, halfWidth, 180, 0, steps));
 			points.Add(new Vector2(halfWidth, -0.05f));
 			return points;

@@ -48,7 +48,7 @@ namespace World
 				return GroundEdits.Sample(shape, _body.radius, directions);
 			}
 
-			GroundEdits set = new GroundEdits();
+			GroundEdits set = new();
 			// A plot 44 by 30 m, turned a little off the map, at the mean of the ground under it
 			List<Vector2> plot = Rectangle(PlotCentre, new Vector2(22, 15), 20);
 			float plotLevel = Mean(Ground(plot.ToArray()));
@@ -67,11 +67,11 @@ namespace World
 			GroundEdits.Install(shape, _body.radius, set);
 			long installMs = timer.ElapsedMilliseconds - planMs;
 
-			List<TerrainHoles.Hole> holes = new List<TerrainHoles.Hole>();
-			List<string> reports = new List<string>();
+			List<TerrainHoles.Hole> holes = new();
+			List<string> reports = new();
 			foreach (GroundEdit edit in set.edits)
 			{
-				GroundPatch patch = new GroundPatch(edit);
+				GroundPatch patch = new(edit);
 				if (!patch.Build(_body, _generator, false))
 				{
 					reports.Add(patch.Report);
@@ -94,7 +94,7 @@ namespace World
 		{
 			if (_body && Patches.Count > 0)
 			{
-				List<TerrainHoles.Hole> holes = new List<TerrainHoles.Hole>();
+				List<TerrainHoles.Hole> holes = new();
 				foreach (GroundPatch patch in Patches)
 				{
 					if (patch.Hole != null)
@@ -222,8 +222,8 @@ namespace World
 		private static List<Vector2> Rectangle(Vector2 centre, Vector2 half, float degrees)
 		{
 			float a = degrees * Mathf.Deg2Rad;
-			Vector2 u = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-			Vector2 v = new Vector2(-u.y, u.x);
+			Vector2 u = new(Mathf.Cos(a), Mathf.Sin(a));
+			Vector2 v = new(-u.y, u.x);
 			return new List<Vector2>
 			{
 				centre - u * half.x - v * half.y,

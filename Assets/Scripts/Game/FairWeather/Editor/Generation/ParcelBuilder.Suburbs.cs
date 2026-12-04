@@ -26,7 +26,7 @@ namespace FairWeather.Generation
 						{
 							Vector3 p0 = route.points[k - 1];
 							Vector3 p1 = route.points[k];
-							Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+							Vector2 step = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 							float length = step.magnitude;
 							if (length < 0.01f)
 							{
@@ -37,7 +37,7 @@ namespace FairWeather.Generation
 							while (travelled < total + length)
 							{
 								float t = (travelled - total) / length;
-								Vector2 at = new Vector2(p0.x + step.x * t, p0.y + step.y * t);
+								Vector2 at = new(p0.x + step.x * t, p0.y + step.y * t);
 								// Tighter near the town (more terraces), looser and greener further out
 								float fromTown = Mathf.Clamp01(_land.cities.Min(c => Mathf.Abs(Space.Delta(c.s, at.x))) / 500f);
 								bool terrace = !close && Chance(_set.terraceShare * (1.6f - 1.2f * fromTown));
@@ -87,7 +87,7 @@ namespace FairWeather.Generation
 					foreach (float turn in new[] { -70f, 0f, 70f })
 					{
 						float angle = (baseYaw + turn) * Mathf.Deg2Rad;
-						Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+						Vector2 dir = new(Mathf.Cos(angle), Mathf.Sin(angle));
 						float depth = Range(_set.villaDepth);
 						Vector2 centre = new Vector2(end.x, end.y) + dir * (route.endCircle + _set.frontGarden + depth / 2);
 						TryPlace(Plot(Kind.Villa, centre.x, centre.y, Range(_set.villaLength), depth, baseYaw + turn + 90), 1.5f, 3, null, 0.85f, 2);

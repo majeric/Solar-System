@@ -73,7 +73,7 @@ namespace FairWeather
 			float h = Range(24, 36);
 			Vector3 lean = -_y * 0.35f;
 			Vector3 up = (_z + lean).normalized;
-			Color pale = new Color(0.74f, 0.75f, 0.77f);
+			Color pale = new(0.74f, 0.75f, 0.77f);
 			_kit.Box(P(0, -hy * 0.3f, h / 2 - 2), _x * hx * 0.45f, up * h / 2, Vector3.Cross(up, _x).normalized * hy * 0.3f, pale);
 			for (int k = 1; k < 5; k++)
 			{

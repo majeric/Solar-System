@@ -55,7 +55,7 @@ public class TextureViewer : MonoBehaviour
 			RenderTexture renderTexture = generator.GenerateTexture();
 			RenderTexture oldRT = RenderTexture.active;
 
-			Texture2D tex2D = new Texture2D(renderTexture.width, renderTexture.height);
+			Texture2D tex2D = new(renderTexture.width, renderTexture.height);
 			RenderTexture.active = renderTexture;
 			tex2D.ReadPixels(new Rect(0, 0, renderTexture.width, renderTexture.height), 0, 0);
 			tex2D.Apply();

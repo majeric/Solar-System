@@ -11,17 +11,17 @@ namespace Visualization.MeshGeneration
 		{
 			float headLength = Mathf.Min(length / 2, headRadius * 2.5f);
 
-			List<Vector3> bottomVerts = new List<Vector3>();
-			List<int> bottomTris = new List<int>();
-			List<Vector3> topVerts = new List<Vector3>();
+			List<Vector3> bottomVerts = new();
+			List<int> bottomTris = new();
+			List<Vector3> topVerts = new();
 
-			List<Vector3> sideVerts = new List<Vector3>();
-			List<int> sideTris = new List<int>();
+			List<Vector3> sideVerts = new();
+			List<int> sideTris = new();
 
-			List<Vector3> headBaseVerts = new List<Vector3>();
-			List<int> headBaseTris = new List<int>();
-			List<Vector3> headConeVerts = new List<Vector3>();
-			List<int> headConeTris = new List<int>();
+			List<Vector3> headBaseVerts = new();
+			List<int> headBaseTris = new();
+			List<Vector3> headConeVerts = new();
+			List<int> headConeTris = new();
 
 			// Top/bottom face
 			Vector3 bottomCentre = Vector3.zero;
@@ -30,7 +30,7 @@ namespace Visualization.MeshGeneration
 			for (int i = 0; i < resolution; i++)
 			{
 				float angle = i / (float)resolution * Mathf.PI * 2;
-				Vector3 offsetDir = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle));
+				Vector3 offsetDir = new(Mathf.Sin(angle), 0, Mathf.Cos(angle));
 				bottomVerts.Add(bottomCentre + offsetDir * lineRadius);
 				bottomTris.AddRange(new[] { resolution, (i + 1) % resolution, i % resolution });
 				topVerts.Add(topCentre + offsetDir * lineRadius);

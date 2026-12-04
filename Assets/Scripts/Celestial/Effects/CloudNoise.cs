@@ -103,7 +103,7 @@ public static class CloudNoise
 
 	private static RenderTexture Generate(ComputeShader compute, int resolution, Layer[] layers, string name)
 	{
-		RenderTexture texture = new RenderTexture(resolution, resolution, 0)
+		RenderTexture texture = new(resolution, resolution, 0)
 		{
 			graphicsFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_UNorm,
 			dimension = UnityEngine.Rendering.TextureDimension.Tex3D,
@@ -120,9 +120,9 @@ public static class CloudNoise
 		for (int channel = 0; channel < layers.Length; channel++)
 		{
 			Layer layer = layers[channel];
-			Vector4 mask = new Vector4(channel == 0 ? 1 : 0, channel == 1 ? 1 : 0, channel == 2 ? 1 : 0, 0);
-			List<ComputeBuffer> buffers = new List<ComputeBuffer>();
-			Random prng = new Random(layer.seed);
+			Vector4 mask = new(channel == 0 ? 1 : 0, channel == 1 ? 1 : 0, channel == 2 ? 1 : 0, 0);
+			List<ComputeBuffer> buffers = new();
+			Random prng = new(layer.seed);
 
 			compute.SetFloat(PersistenceId, layer.persistence);
 			compute.SetInt(ResolutionId, resolution);
@@ -138,7 +138,7 @@ public static class CloudNoise
 			compute.SetInt(NumCellsBId, layer.cellsB);
 			compute.SetInt(NumCellsCId, layer.cellsC);
 
-			ComputeBuffer minMax = new ComputeBuffer(2, sizeof(int));
+			ComputeBuffer minMax = new(2, sizeof(int));
 			minMax.SetData(new[] { int.MaxValue, 0 });
 			buffers.Add(minMax);
 			compute.SetBuffer(0, MinMaxId, minMax);
@@ -175,7 +175,7 @@ public static class CloudNoise
 		}
 		}
 
-		ComputeBuffer buffer = new ComputeBuffer(points.Length, sizeof(float) * 3);
+		ComputeBuffer buffer = new(points.Length, sizeof(float) * 3);
 		buffer.SetData(points);
 		compute.SetBuffer(0, name, buffer);
 		return buffer;

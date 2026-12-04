@@ -136,7 +136,7 @@ namespace Heliopause.GeometryNodes
 			for (int i = 0; i < TowerKit.RailLengths; i++)
 			{
 				float a = 2 * Mathf.PI * i / TowerKit.RailLengths;
-				Vector3 at = new Vector3(x + Mathf.Cos(a) * rail, y, z + Mathf.Sin(a) * rail);
+				Vector3 at = new(x + Mathf.Cos(a) * rail, y, z + Mathf.Sin(a) * rail);
 				if (at.z > 0 && Mathf.Abs(at.x) < 0.6f + length / 2)
 				{
 					continue;

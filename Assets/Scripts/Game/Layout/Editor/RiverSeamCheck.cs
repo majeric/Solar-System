@@ -28,8 +28,8 @@ namespace Layout
 		private class Tally
 		{
 			public int stations, runs;
-			public readonly Dictionary<string, int> count = new Dictionary<string, int>();
-			public readonly Dictionary<string, Dictionary<int, float>> worst = new Dictionary<string, Dictionary<int, float>>();
+			public readonly Dictionary<string, int> count = new();
+			public readonly Dictionary<string, Dictionary<int, float>> worst = new();
 
 			/// Where each was found, when only a few cells are looked at
 			public List<string> notes;
@@ -51,9 +51,9 @@ namespace Layout
 		{
 			private readonly CellPlan plan;
 			private readonly System.Func<Vector3[], float[]> edited;
-			private readonly Dictionary<long, float> known = new Dictionary<long, float>();
-			private readonly HashSet<long> wanted = new HashSet<long>();
-			private static readonly Vector2 E1 = new Vector2(Lattice, 0), E2 = new Vector2(Lattice / 2, Lattice * 0.8660254f);
+			private readonly Dictionary<long, float> known = new();
+			private readonly HashSet<long> wanted = new();
+			private static readonly Vector2 E1 = new(Lattice, 0), E2 = new(Lattice / 2, Lattice * 0.8660254f);
 
 			public LatticeGround(CellPlan plan, System.Func<Vector3[], float[]> edited)
 			{
@@ -163,16 +163,16 @@ namespace Layout
 				}
 				return h;
 			}
-			Tally tally = new Tally { notes = only != null ? new List<string>() : null };
-			List<End> ends = new List<End>();
-			List<(int cell, Vector3 at)> confluences = new List<(int, Vector3)>();
+			Tally tally = new() { notes = only != null ? new List<string>() : null };
+			List<End> ends = new();
+			List<(int cell, Vector3 at)> confluences = new();
 			bool was = LayoutRivers.FitToGround;
 			LayoutRivers.FitToGround = fitted;
-			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor(body), surface);
+			using CellPack.Reader reader = new(CellPackBaker.PathFor(body), surface);
 			try
 			{
 				IEnumerable<int> cells = only != null ? WithNeighbours(reader, only) : Every(reader.Count);
-				Dictionary<int, List<Vector3>> laidWays = new Dictionary<int, List<Vector3>>();
+				Dictionary<int, List<Vector3>> laidWays = new();
 				foreach (int c in cells)
 				{
 					CellPlan plan = reader.Read(c);
@@ -192,8 +192,8 @@ namespace Layout
 					{
 						continue;
 					}
-					LatticeGround drawn = new LatticeGround(plan, Edited);
-					List<Vector3> wayPoints = new List<Vector3>(WaysOf(reader, c, laidWays));
+					LatticeGround drawn = new(plan, Edited);
+					List<Vector3> wayPoints = new(WaysOf(reader, c, laidWays));
 					foreach (int n in plan.neighbours)
 					{
 						if (n >= 0)
@@ -240,7 +240,7 @@ namespace Layout
 			}
 
 			// The runs' ends: each matched with another cell's at the same place, else what it ends at
-			Dictionary<Vector3Int, List<int>> byPlace = new Dictionary<Vector3Int, List<int>>();
+			Dictionary<Vector3Int, List<int>> byPlace = new();
 			for (int i = 0; i < ends.Count; i++)
 			{
 				Vector3Int key = Vector3Int.RoundToInt(ends[i].at * 20);
@@ -303,13 +303,13 @@ namespace Layout
 				tally.Add("confluence: two sheets overlap", cell, 0);
 			}
 
-			System.Text.StringBuilder text = new System.Text.StringBuilder();
+			System.Text.StringBuilder text = new();
 			text.Append($"{body}{(fitted ? ", water fitted to the ground" : ", water as laid before")}: {tally.runs} runs, {tally.stations} stations");
-			List<string> kinds = new List<string>(tally.count.Keys);
+			List<string> kinds = new(tally.count.Keys);
 			kinds.Sort();
 			foreach (string kind in kinds)
 			{
-				List<KeyValuePair<int, float>> cells = new List<KeyValuePair<int, float>>(tally.worst[kind]);
+				List<KeyValuePair<int, float>> cells = new(tally.worst[kind]);
 				cells.Sort((a, b) => b.Value.CompareTo(a.Value));
 				string shown = string.Join(" ", cells.GetRange(0, Mathf.Min(worstShown, cells.Count)).ConvertAll(p => p.Value > 0 ? $"{p.Key} ({p.Value:0.00} m)" : $"{p.Key}"));
 				text.Append($"\n  {kind}: {tally.count[kind]} in {cells.Count} cells; worst {shown}");
@@ -425,7 +425,7 @@ namespace Layout
 		/// The cells to look at and those next to them, so each run's ends meet the next cell's
 		private static IEnumerable<int> WithNeighbours(CellPack.Reader reader, int[] only)
 		{
-			SortedSet<int> all = new SortedSet<int>(only);
+			SortedSet<int> all = new(only);
 			foreach (int c in only)
 			{
 				foreach (int n in reader.Read(c).neighbours)

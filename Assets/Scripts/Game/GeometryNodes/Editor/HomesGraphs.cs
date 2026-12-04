@@ -71,7 +71,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				Directory.CreateDirectory(Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			_shrub = all["Roof Shrub"] = Save("Roof Shrub", RoofShrub);
 			// The crowns' trees are the tree species' graphs (TreeGraphs); a shrub stands in if they haven't been made
 			_tree = AssetDatabase.LoadAssetAtPath<GeometryGraph>(global::GeometryNodes.GraphFolders.Resolve("Assets/GeometryNodes/Trees/Oak.asset"));
@@ -219,7 +219,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef lower = Footprint(b, "Superellipse", w, d).Set("Resolution", 24).From(Rnd(b, 1, 2.3f, 3.6f), "Value", "Exponent").Label("Ground floor");
 			(GraphBuilder.NodeRef foundation, GraphBuilder.NodeRef lift) = Stand(b, frame, lower, "Curve", 0.4f);
 			GraphBuilder.NodeRef tint = Tint(b, Rnd(b, 2, 0, 1));
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> parts = new()
 			{
 				Prism(b, lower, "Curve", lift, 0f, 0.9f, tint, inset: 0.1f).Label("White base"),
 				Prism(b, lower, "Curve", lift, 0.9f, 1.7f, Glass, inset: 0.25f).Label("Ground floor glass"),
@@ -480,7 +480,7 @@ namespace Heliopause.GeometryNodes.Editor
 			// door at the back
 			if (wall >= 2.2f)
 			{
-				List<GraphBuilder.NodeRef> faces = new List<GraphBuilder.NodeRef> { slot };
+				List<GraphBuilder.NodeRef> faces = new() { slot };
 				foreach (float side in new[] { -1f, 1f })
 				{
 					foreach (float t in new[] { -0.3f, 0f, 0.3f })
@@ -721,7 +721,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
@@ -748,16 +748,16 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A plot as For Each Region hands it over: the face and its outline, width along x, depth along z, at c
 		public static Geometry Plot(Vector3 c, float width, float depth)
 		{
-			List<Vector3> corners = new List<Vector3>
+			List<Vector3> corners = new()
 			{
 				c + new Vector3(-width / 2, 0, -depth / 2), c + new Vector3(width / 2, 0, -depth / 2),
 				c + new Vector3(width / 2, 0, depth / 2), c + new Vector3(-width / 2, 0, depth / 2),
 			};
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int[] ids = corners.Select(mesh.AddPoint).ToArray();
 			// Facing up: the corners run clockwise seen from above
 			mesh.AddFace(ids[3], ids[2], ids[1], ids[0]);
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(corners, true);
 			return new Geometry { Mesh = mesh, Curves = curves };
 		}
@@ -765,7 +765,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A straight path centre line from a to b
 		public static Geometry PathLine(Vector3 a, Vector3 b)
 		{
-			CurveData curves = new CurveData();
+			CurveData curves = new();
 			curves.AddSpline(new List<Vector3> { a, b }, false);
 			return new Geometry { Curves = curves };
 		}
@@ -782,7 +782,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
 			List<string> names = PlotSizes.Keys.ToList();
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			// The open scenes' own suns light everything, however far off: switched off for the render, then back
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
@@ -793,7 +793,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject Make(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -804,9 +804,9 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(40, 30, 0);
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
-				Color grass = new Color(0.46f, 0.60f, 0.30f);
+				Color grass = new(0.46f, 0.60f, 0.30f);
 				const float g = 300;
 				ground.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
@@ -827,19 +827,19 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 1000;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				const int across = 4;
 				int tiles = names.Count * 2;
 				int rows = (tiles + across - 1) / across;
-				Texture2D sheet = new Texture2D(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
+				Texture2D sheet = new(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
 				int i = 0;
 				foreach (string name in names)
 				{
 					Vector2 size = PlotSizes[name];
 					for (int seed = 1; seed <= 2; seed++, i++)
 					{
-						Dictionary<string, object> parameters = new Dictionary<string, object>
+						Dictionary<string, object> parameters = new()
 						{
 							["Region"] = Plot(Far, size.x, size.y), ["Seed"] = seed,
 							["Paths"] = PathLine(Far + new Vector3(-80, 0, -size.y / 2 - 1.5f), Far + new Vector3(80, 0, -size.y / 2 - 1.5f)),
@@ -851,7 +851,7 @@ namespace Heliopause.GeometryNodes.Editor
 						}
 						GameObject holder = Make(name + " " + seed);
 						output.Build(holder.transform, null, colliders: false);
-						Bounds bounds = new Bounds(Far, Vector3.one);
+						Bounds bounds = new(Far, Vector3.one);
 						foreach (Renderer r in holder.GetComponentsInChildren<Renderer>())
 						{
 							bounds.Encapsulate(r.bounds);

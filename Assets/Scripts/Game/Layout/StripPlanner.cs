@@ -45,8 +45,8 @@ namespace Layout
 		{
 			float walkway = space.PathOuter - space.CanalHalfWidth;
 			float walkwayMiddle = (space.PathOuter + space.CanalHalfWidth) / 2;
-			List<LineClaim> reachOut = new List<LineClaim>();
-			List<LineClaim> lines = new List<LineClaim>
+			List<LineClaim> reachOut = new();
+			List<LineClaim> lines = new()
 			{
 				Round(space, 0, 2 * space.CanalHalfWidth, ClaimKind.River),
 				Round(space, -walkwayMiddle, walkway, ClaimKind.Spine),

@@ -26,13 +26,13 @@ public static class Ada3DGroundMarks
 	/// feeding them. Empty for a graph with no marks
 	public static Dictionary<string, int> Marked(string assetJson)
 	{
-		Dictionary<string, int> modes = new Dictionary<string, int>();
+		Dictionary<string, int> modes = new();
 		if (JsonNode.Parse(assetJson)?["settings"]?["graph"] is not JsonObject graph || graph["nodes"] is not JsonArray nodes)
 		{
 			return modes;
 		}
 
-		Dictionary<string, List<string>> feeding = new Dictionary<string, List<string>>();
+		Dictionary<string, List<string>> feeding = new();
 		foreach (JsonNode link in graph["links"] as JsonArray ?? new JsonArray())
 		{
 			string to = (string)link?["to"]?["node"], from = (string)link?["from"]?["node"];
@@ -58,7 +58,7 @@ public static class Ada3DGroundMarks
 				continue;
 			}
 
-			Stack<string> open = new Stack<string>();
+			Stack<string> open = new();
 			open.Push(id);
 			while (open.Count > 0)
 			{
@@ -90,7 +90,7 @@ public static class Ada3DGroundMarks
 	{
 		int marked = 0;
 		int[] parent = new int[positions.Count];
-		Dictionary<(string, Vector3Int), int> welded = new Dictionary<(string, Vector3Int), int>();
+		Dictionary<(string, Vector3Int), int> welded = new();
 		for (int i = 0; i < parent.Length; i++)
 		{
 			parent[i] = i;
@@ -141,7 +141,7 @@ public static class Ada3DGroundMarks
 			}
 		}
 
-		Dictionary<int, (string Piece, Rect Plan)> shells = new Dictionary<int, (string, Rect)>();
+		Dictionary<int, (string Piece, Rect Plan)> shells = new();
 		for (int i = 0; i < parent.Length; i++)
 		{
 			if (pieces[i] == null)
@@ -150,14 +150,14 @@ public static class Ada3DGroundMarks
 			}
 
 			int root = Find(i);
-			Vector2 at = new Vector2(positions[i].x, positions[i].z);
+			Vector2 at = new(positions[i].x, positions[i].z);
 			shells[root] = shells.TryGetValue(root, out (string Piece, Rect Plan) shell)
 				? (shell.Piece, Rect.MinMaxRect(Mathf.Min(shell.Plan.xMin, at.x), Mathf.Min(shell.Plan.yMin, at.y), Mathf.Max(shell.Plan.xMax, at.x), Mathf.Max(shell.Plan.yMax, at.y)))
 				: (pieces[i], new Rect(at, Vector2.zero));
 		}
 
 		// Shells of one node that overlap in plan are one piece
-		List<int> roots = new List<int>(shells.Keys);
+		List<int> roots = new(shells.Keys);
 		bool merged = true;
 		while (merged)
 		{

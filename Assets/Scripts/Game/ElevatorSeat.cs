@@ -137,8 +137,8 @@ public class ElevatorSeat : Interactable
 		}
 		// Look around from the seat (no smoothing: the seat's view is steady)
 		float sensitivity = (_rider.inputSettings ? _rider.inputSettings.mouseSensitivity : 100) / 10 * _rider.mouseSensitivityMultiplier;
-		_yaw = Mathf.Clamp(_yaw + Input.GetAxisRaw("Mouse X") * sensitivity, -160, 160);
-		_pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * sensitivity, -85, 85);
+		_yaw = Mathf.Clamp(_yaw + GameInput.Look.x * sensitivity, -160, 160);
+		_pitch = Mathf.Clamp(_pitch - GameInput.Look.y * sensitivity, -85, 85);
 		eye.localRotation = Quaternion.Euler(_pitch, _yaw, 0);
 	}
 

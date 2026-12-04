@@ -75,7 +75,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				EnsureFolder(Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Tram"] = Make(Folder, "Tram", Tram),
 				["Tram Track"] = Make(Folder, "Tram Track", TramTrack),
@@ -151,7 +151,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 			GraphBuilder.NodeRef Train(int sections)
 			{
-				List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> parts = new();
 				const float pitch = SectionLength + SectionGap;
 				float half = (sections * SectionLength + (sections - 1) * SectionGap) / 2;
 				for (int k = 0; k < sections; k++)
@@ -445,12 +445,12 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef lamp = Group(b, PropGraphs.Load("Lamp"), "Lamp");
 			GraphBuilder.NodeRef pink = Group(b, pinkTree, "Blossom Tree").FromInput("Seed", "Seed");
 			GraphBuilder.NodeRef white = Group(b, whiteTree, "White Blossom Tree").FromInput("Seed", "Seed");
-			List<GraphBuilder.NodeRef> round = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> round = new();
 			for (int k = 0; k < 6; k++)
 			{
 				// Benches front +z: turned to face the middle
 				float a = k * Mathf.PI / 3;
-				Vector3 at = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+				Vector3 at = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 				round.Add(Move(b, bench, at * 9 + Vector3.up * 0.08f, null, new Vector3(0, Mathf.Atan2(-at.x, -at.z) * Mathf.Rad2Deg, 0)));
 				if (k % 3 != 0)
 				{
@@ -536,15 +536,15 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Inputs that show a graph in isolation: a garden region, roof planting spots; null when it needs none
 		public static Dictionary<string, object> SampleInputs(string name, int seed)
 		{
-			Dictionary<string, object> p = new Dictionary<string, object> { ["Seed"] = seed };
+			Dictionary<string, object> p = new() { ["Seed"] = seed };
 			if (name == "Garden Gone Wild")
 			{
 				p["Region"] = CivicGraphs.Plot(Vector3.zero, 14, 10);
 			}
 			if (name == "Roof Planting")
 			{
-				PointCloud cloud = new PointCloud();
-				List<float> sizes = new List<float>();
+				PointCloud cloud = new();
+				List<float> sizes = new();
 				for (int k = 0; k < 9; k++)
 				{
 					int row = k / 3;
@@ -642,7 +642,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef made = build(inner);
 			inner.Output(made, Out(made));
 			int inputId = inner.Input.Data.id;
-			List<string> used = new List<string>();
+			List<string> used = new();
 			foreach (LinkData l in inner.Graph.links)
 			{
 				if (l.fromNode == inputId && !used.Contains(l.fromPort))
@@ -764,7 +764,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				List<GraphBuilder.NodeRef> groups = new();
 				for (int i = 0; i < parts.Length; i += 8)
 				{
 					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
@@ -903,14 +903,14 @@ namespace Heliopause.GeometryNodes.Editor
 			int tileHeight = 440)
 		{
 			List<string> names = graphs.Keys.ToList();
-			List<Material> materials = new List<Material>
+			List<Material> materials = new()
 			{
 				null,
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"),
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Earth.mat"),
 			};
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
@@ -920,7 +920,7 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 				GameObject MakeObject(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -931,9 +931,9 @@ namespace Heliopause.GeometryNodes.Editor
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(40, 30, 0);
 
-				Mesh ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new() { name = "Sheet ground" };
 				meshes.Add(ground);
-				Color grass = new Color(0.46f, 0.60f, 0.30f);
+				Color grass = new(0.46f, 0.60f, 0.30f);
 				const float g = 300;
 				ground.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
@@ -954,12 +954,12 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 1500;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				const int across = 4;
 				int tiles = names.Count * 2;
 				int rows = (tiles + across - 1) / across;
-				Texture2D sheet = new Texture2D(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
+				Texture2D sheet = new(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
 				int i = 0;
 				foreach (string name in names)
 				{

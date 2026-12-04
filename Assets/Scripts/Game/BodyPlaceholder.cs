@@ -28,7 +28,7 @@ public class BodyPlaceholder : MonoBehaviour
 				mesh.Clear();
 			}
 
-			SphereMesh s = new SphereMesh(terrainResolution);
+			SphereMesh s = new(terrainResolution);
 			mesh.vertices = s.Vertices;
 			mesh.triangles = s.Triangles;
 			mesh.RecalculateBounds();

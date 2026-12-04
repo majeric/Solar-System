@@ -16,7 +16,7 @@ public class CustomPostProcessing : MonoBehaviour
 	// Helper function for blitting a list of materials
 	public static void RenderMaterials(RenderTexture source, RenderTexture destination, List<Material> materials)
 	{
-		List<RenderTexture> temporaryTextures = new List<RenderTexture>();
+		List<RenderTexture> temporaryTextures = new();
 
 		RenderTexture currentSource = source;
 		RenderTexture currentDestination = null;

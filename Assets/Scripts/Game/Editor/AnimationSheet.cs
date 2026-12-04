@@ -48,7 +48,7 @@ public static class AnimationSheet
 		/// hand bone's own space
 		public Vector3 LocalAlong, LocalAcross;
 		/// Each finger's bones from the hand to the tip; the last three segments are the phalanges
-		public List<Transform[]> Fingers = new List<Transform[]>();
+		public List<Transform[]> Fingers = new();
 		public string[] FingerNames;
 		/// Per finger: the least and most curl (the phalanges' bends toward the palm added up) and the most backward
 		/// single joint, over the clip
@@ -99,7 +99,7 @@ public static class AnimationSheet
 
 		public string Report()
 		{
-			StringBuilder s = new StringBuilder($"  {Side} hand curl");
+			StringBuilder s = new($"  {Side} hand curl");
 			for (int f = 0; f < Fingers.Count; f++)
 			{
 				s.Append($" {FingerNames[f]} {CurlLow[f]:F0}..{CurlHigh[f]:F0} (joint {Backward[f]:F0})");
@@ -139,7 +139,7 @@ public static class AnimationSheet
 		bool footIK = false)
 	{
 		Directory.CreateDirectory(outDir);
-		Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
+		Dictionary<string, AnimationClip> clips = new();
 		foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(clipAsset))
 		{
 			if (o is AnimationClip c && !c.name.StartsWith("__preview"))
@@ -148,9 +148,9 @@ public static class AnimationSheet
 			}
 		}
 
-		StringBuilder report = new StringBuilder();
+		StringBuilder report = new();
 		Scene scene = EditorSceneManager.NewPreviewScene();
-		List<Object> made = new List<Object>();
+		List<Object> made = new();
 		try
 		{
 			GameObject model = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
@@ -166,7 +166,7 @@ public static class AnimationSheet
 			// The skins are hidden behind their stand-ins, and an animator culled with them wouldn't pose its bones
 			animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 			List<(SkinnedMeshRenderer skin, Transform standIn, Mesh mesh)> skins = StandIns(model, scene, made);
-			List<HandFrame> hands = new List<HandFrame>();
+			List<HandFrame> hands = new();
 			if (Hands)
 			{
 				foreach (string side in new[] { "L", "R" })
@@ -188,7 +188,7 @@ public static class AnimationSheet
 			camera.fieldOfView = 30;
 			camera.cullingMask = ~(1 << HiddenLayer);
 			camera.nearClipPlane = 0.05f;
-			RenderTexture target = new RenderTexture(512, Hands ? 512 : 640, 24) { antiAliasing = 4 };
+			RenderTexture target = new(512, Hands ? 512 : 640, 24) { antiAliasing = 4 };
 			made.Add(target);
 			camera.targetTexture = target;
 
@@ -326,8 +326,8 @@ public static class AnimationSheet
 		{
 			return null;
 		}
-		HandFrame frame = new HandFrame { Side = side, Hand = hand };
-		List<string> names = new List<string>();
+		HandFrame frame = new() { Side = side, Hand = hand };
+		List<string> names = new();
 		foreach ((string finger, string match) in new[] { ("index", "index"), ("middle", "middle"), ("ring", "ring"), ("little", "pinky|little") })
 		{
 			Transform tip = null;
@@ -353,7 +353,7 @@ public static class AnimationSheet
 			{
 				continue;
 			}
-			List<Transform> chain = new List<Transform>();
+			List<Transform> chain = new();
 			for (Transform p = tip; p != hand; p = p.parent)
 			{
 				chain.Insert(0, p);
@@ -419,7 +419,7 @@ public static class AnimationSheet
 	private static List<GameObject> Crop(List<(SkinnedMeshRenderer skin, Transform standIn, Mesh mesh)> skins,
 		Vector3 centre, float radius)
 	{
-		List<GameObject> crops = new List<GameObject>();
+		List<GameObject> crops = new();
 		foreach ((SkinnedMeshRenderer _, Transform standIn, Mesh mesh) in skins)
 		{
 			Vector3[] vertices = mesh.vertices;
@@ -432,7 +432,7 @@ public static class AnimationSheet
 			for (int sub = 0; sub < mesh.subMeshCount; sub++)
 			{
 				int[] triangles = mesh.GetTriangles(sub);
-				List<int> kept = new List<int>();
+				List<int> kept = new();
 				for (int t = 0; t < triangles.Length; t += 3)
 				{
 					if (near[triangles[t]] && near[triangles[t + 1]] && near[triangles[t + 2]])
@@ -444,14 +444,14 @@ public static class AnimationSheet
 				}
 				crop.SetTriangles(kept, sub);
 			}
-			GameObject go = new GameObject("Hand Crop");
+			GameObject go = new("Hand Crop");
 			SceneManager.MoveGameObjectToScene(go, standIn.gameObject.scene);
 			go.layer = HandLayer;
 			go.transform.SetPositionAndRotation(standIn.position, standIn.rotation);
 			go.AddComponent<MeshFilter>().sharedMesh = crop;
 			MeshRenderer source = standIn.GetComponent<MeshRenderer>(), renderer = go.AddComponent<MeshRenderer>();
 			renderer.sharedMaterials = source.sharedMaterials;
-			MaterialPropertyBlock block = new MaterialPropertyBlock();
+			MaterialPropertyBlock block = new();
 			source.GetPropertyBlock(block);
 			renderer.SetPropertyBlock(block);
 			crops.Add(go);
@@ -525,17 +525,17 @@ public static class AnimationSheet
 	private static List<(SkinnedMeshRenderer skin, Transform standIn, Mesh mesh)> StandIns(GameObject model, Scene scene,
 		List<Object> made)
 	{
-		List<(SkinnedMeshRenderer, Transform, Mesh)> list = new List<(SkinnedMeshRenderer, Transform, Mesh)>();
+		List<(SkinnedMeshRenderer, Transform, Mesh)> list = new();
 		foreach (SkinnedMeshRenderer skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
 		{
-			GameObject standIn = new GameObject("Baked " + skin.name);
+			GameObject standIn = new("Baked " + skin.name);
 			SceneManager.MoveGameObjectToScene(standIn, scene);
-			Mesh mesh = new Mesh();
+			Mesh mesh = new();
 			made.Add(mesh);
 			standIn.AddComponent<MeshFilter>().sharedMesh = mesh;
 			MeshRenderer renderer = standIn.AddComponent<MeshRenderer>();
 			renderer.sharedMaterials = skin.sharedMaterials;
-			MaterialPropertyBlock block = new MaterialPropertyBlock();
+			MaterialPropertyBlock block = new();
 			skin.GetPropertyBlock(block);
 			renderer.SetPropertyBlock(block);
 			// Hidden from the sheet's camera, not switched off: a switched-off skin bakes nothing
@@ -566,7 +566,7 @@ public static class AnimationSheet
 		camera.Render();
 		RenderTexture previous = RenderTexture.active;
 		RenderTexture.active = target;
-		Texture2D image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+		Texture2D image = new(target.width, target.height, TextureFormat.RGB24, false);
 		image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
 		RenderTexture.active = previous;
 		File.WriteAllBytes(path, image.EncodeToPNG());
@@ -581,10 +581,10 @@ public static class AnimationSheet
 		SceneManager.MoveGameObjectToScene(floor, scene);
 		floor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(90, 0, 0));
 		floor.transform.localScale = new Vector3(12, 12, 1);
-		Texture2D chequers = new Texture2D(2, 2) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
+		Texture2D chequers = new(2, 2) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
 		chequers.SetPixels(new[] { new Color(0.62f, 0.62f, 0.6f), new Color(0.48f, 0.48f, 0.47f), new Color(0.48f, 0.48f, 0.47f), new Color(0.62f, 0.62f, 0.6f) });
 		chequers.Apply();
-		Material material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { mainTexture = chequers, mainTextureScale = new Vector2(6, 6) };
+		Material material = new(Shader.Find("Universal Render Pipeline/Lit")) { mainTexture = chequers, mainTextureScale = new Vector2(6, 6) };
 		material.SetFloat(GlossinessId, 0.1f);
 		floor.GetComponent<MeshRenderer>().sharedMaterial = material;
 		Object.DestroyImmediate(floor.GetComponent<Collider>());

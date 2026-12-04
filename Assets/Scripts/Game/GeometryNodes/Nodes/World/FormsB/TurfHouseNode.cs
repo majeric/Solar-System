@@ -61,7 +61,7 @@ namespace Heliopause.GeometryNodes
 		private static void Roof(PrismWriter roof, float ux, float hz, float y, float rise)
 		{
 			float x0 = -ux - 0.35f, x1 = ux + 0.35f;
-			List<Vector3> right = new List<Vector3>(), left = new List<Vector3>();
+			List<Vector3> right = new(), left = new();
 			FormMesh.Begin(roof);
 			for (int k = 0; k <= Segments; k++)
 			{

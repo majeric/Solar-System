@@ -77,10 +77,10 @@ namespace FairWeather.Generation
 				int staleTotal = stale.Count(x => x);
 				using (new EditorGUILayout.HorizontalScope())
 				{
-					GUIContent label = new GUIContent($"{new string(' ', node.Level * 2)}{node.Id}", node.Description);
+					GUIContent label = new($"{new string(' ', node.Level * 2)}{node.Id}", node.Description);
 					EditorGUILayout.LabelField(label, GUILayout.MinWidth(160));
 					string status = staleTotal == 0 ? "up to date" : $"stale: {staleInScope} here, {staleTotal} in all";
-					GUIStyle style = new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = staleTotal == 0 ? new Color(0.4f, 0.8f, 0.4f) : new Color(0.95f, 0.7f, 0.3f) } };
+					GUIStyle style = new(EditorStyles.miniLabel) { normal = { textColor = staleTotal == 0 ? new Color(0.4f, 0.8f, 0.4f) : new Color(0.95f, 0.7f, 0.3f) } };
 					EditorGUILayout.LabelField(status, style, GUILayout.Width(170));
 					if (GUILayout.Button(new GUIContent("Run", "Run this node over the scope"), GUILayout.Width(44)))
 					{

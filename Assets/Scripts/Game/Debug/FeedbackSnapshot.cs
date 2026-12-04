@@ -193,7 +193,7 @@ public class FeedbackSnapshot : MonoBehaviour
 		_noteStyle ??= new GUIStyle(GUI.skin.textArea) { wordWrap = true, fontSize = 18, padding = new RectOffset(8, 8, 8, 8) };
 		_labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 16 };
 		float width = Mathf.Min(640, Screen.width - 40), height = 200;
-		Rect box = new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height);
+		Rect box = new((Screen.width - width) / 2, (Screen.height - height) / 2, width, height);
 		// (twice: the skin's box is half clear, and the note has to be read over any ground)
 		GUI.Box(box, GUIContent.none);
 		GUI.Box(box, GUIContent.none);

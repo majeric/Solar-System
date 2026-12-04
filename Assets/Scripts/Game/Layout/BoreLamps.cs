@@ -33,9 +33,9 @@ namespace Layout
 			public bool drawn = true;
 		}
 
-		private readonly List<Entry> entries = new List<Entry>();
-		private readonly HashSet<Transform> held = new HashSet<Transform>();
-		private readonly List<(float distance, Light light)> near = new List<(float, Light)>();
+		private readonly List<Entry> entries = new();
+		private readonly HashSet<Transform> held = new();
+		private readonly List<(float distance, Light light)> near = new();
 		private readonly Light[] sent = new Light[MostLamps];
 		private readonly Vector4[] places = new Vector4[MostLamps];
 		private int count;

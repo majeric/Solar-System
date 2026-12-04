@@ -46,7 +46,7 @@ namespace FairWeather.Generation
 		public override void Run(GenContext context, GenScope scope)
 		{
 			LandUse land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
-			Builder builder = new Builder(context, land);
+			Builder builder = new(context, land);
 			Networks networks = builder.Build();
 			File.WriteAllText(JsonPath, networks.ToJson());
 			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
@@ -295,7 +295,7 @@ namespace FairWeather.Generation
 
 			public Networks Build()
 			{
-				HashSet<string> done = new HashSet<string>();
+				HashSet<string> done = new();
 				foreach ((string id, string[] needs, Action run) in Layers)
 				{
 					List<string> missing = needs.Where(n => !done.Contains(n)).ToList();
@@ -323,7 +323,7 @@ namespace FairWeather.Generation
 				{
 					LandUse.Place port = _land.spaceports[k];
 					float keep = (k == 0 ? _context.Settings.terrain.padClearing * 0.75f : port.radius + 12) + width / 2;
-					Vector2 d = new Vector2(Space.Delta(port.s, p.x), p.y - port.a);
+					Vector2 d = new(Space.Delta(port.s, p.x), p.y - port.a);
 					if (d.magnitude >= keep)
 					{
 						continue;
@@ -342,7 +342,7 @@ namespace FairWeather.Generation
 
 			private Networks.Route Add(Kind kind, string name, float width, IEnumerable<Vector2> points, int cell = -1, bool loop = false)
 			{
-				Networks.Route route = new Networks.Route { kind = kind, name = name, width = width, cell = cell, loop = loop };
+				Networks.Route route = new() { kind = kind, name = name, width = width, cell = cell, loop = loop };
 				foreach (Vector2 raw in points)
 				{
 					Vector2 p = ClearOfPads(raw, width, kind);
@@ -358,7 +358,7 @@ namespace FairWeather.Generation
 
 			private Networks.Route AddElevated(Kind kind, string name, float width, IEnumerable<Vector3> points, bool loop = false)
 			{
-				Networks.Route route = new Networks.Route { kind = kind, name = name, width = width, elevated = true, loop = loop, points = points.ToList() };
+				Networks.Route route = new() { kind = kind, name = name, width = width, elevated = true, loop = loop, points = points.ToList() };
 				if (kind == Kind.Skywalk)
 				{
 					for (int k = 0; k < route.points.Count; k++)
@@ -379,7 +379,7 @@ namespace FairWeather.Generation
 			/// A quadratic curve through three points, stopping where it would get its feet wet
 			private void Curve(Kind kind, string name, float width, Vector2 p0, Vector2 p1, Vector2 p2, int cell = -1)
 			{
-				List<Vector2> points = new List<Vector2>();
+				List<Vector2> points = new();
 				int steps = Mathf.Max(4, Mathf.CeilToInt(((p1 - p0).magnitude + (p2 - p1).magnitude) / 5));
 				for (int k = 0; k <= steps; k++)
 				{
@@ -416,7 +416,7 @@ namespace FairWeather.Generation
 					return;
 				}
 
-				List<Vector2> run = new List<Vector2>();
+				List<Vector2> run = new();
 				for (int m = 1; m <= points.Count; m++)
 				{
 					Vector2 p = points[(bad + m) % points.Count];
@@ -443,7 +443,7 @@ namespace FairWeather.Generation
 			{
 				for (int it = 0; it < iterations; it++)
 				{
-					List<Vector2> next = new List<Vector2>();
+					List<Vector2> next = new();
 					int count = closed ? points.Count : points.Count - 1;
 					if (!closed)
 					{
@@ -537,7 +537,7 @@ namespace FairWeather.Generation
 				}
 				cost[start] = 0;
 				came[start] = -1;
-				Heap heap = new Heap();
+				Heap heap = new();
 				int gi = goal / na;
 				int gj = goal % na;
 				heap.Push(start, 0);
@@ -599,7 +599,7 @@ namespace FairWeather.Generation
 				{
 					return null;
 				}
-				List<Vector2> path = new List<Vector2>();
+				List<Vector2> path = new();
 				for (int k = goal; k >= 0; k = came[k])
 				{
 					path.Add(new Vector2(Space.Wrap(S(k / na)), A(k % na)));

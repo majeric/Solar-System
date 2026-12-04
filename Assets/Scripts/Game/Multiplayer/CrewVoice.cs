@@ -36,8 +36,6 @@ public class CrewVoice : MonoBehaviour
 	public static int Id => Instance && Instance._session != null ? Instance._session.Client.ID : -1;
 	public static int Peers => Instance && Instance._session != null ? Instance._session.Client.PeerIDs.Count : 0;
 
-	[Tooltip("Hold to talk")]
-	public KeyCode talkKey = KeyCode.B;
 	[Tooltip("In the cabin, a voice is full up to this far (m) and fades out by maxDistance")]
 	public float minDistance = 1.5f;
 	public float maxDistance = 18;
@@ -54,7 +52,7 @@ public class CrewVoice : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Crew Voice");
+		GameObject go = new("Crew Voice");
 		DontDestroyOnLoad(go);
 		Instance = go.AddComponent<CrewVoice>();
 	}
@@ -102,7 +100,7 @@ public class CrewVoice : MonoBehaviour
 
 		// In menus, paused and on the loading screen too (Majeric, 2026-10-04: "you can't continue to talk when the game
 		// level is loading" is what they've always hated in other games): this object outlives the scenes
-		Talking = connected && Application.isFocused && Input.GetKey(talkKey);
+		Talking = connected && Application.isFocused && GameInput.Talk.IsPressed();
 		_session.InputEnabled = Talking;
 		foreach (KeyValuePair<int, IAudioOutput> pair in _session.PeerOutputs)
 		{
@@ -113,7 +111,7 @@ public class CrewVoice : MonoBehaviour
 	private void SetUp()
 	{
 		_server = new FishNetServer();
-		FishNetClient client = new FishNetClient();
+		FishNetClient client = new();
 		client.OnPeerJoined += id => GameConsole.Log("Voice", $"crewmate {id} joined the voice chat");
 		client.OnPeerLeft += id => GameConsole.Log("Voice", $"crewmate {id} left the voice chat");
 		IAudioInput input;

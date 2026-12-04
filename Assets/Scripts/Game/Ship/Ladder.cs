@@ -256,11 +256,11 @@ public class Ladder : Climbable
 		_sections = new Transform[sectionCount];
 		for (int k = 0; k < sectionCount; k++)
 		{
-			GameObject section = new GameObject("Section " + k) { layer = gameObject.layer };
+			GameObject section = new("Section " + k) { layer = gameObject.layer };
 			section.transform.SetParent(transform, false);
 			_sections[k] = section.transform;
-			SpaceElevator.Kit rails = new SpaceElevator.Kit();
-			SpaceElevator.Kit rungs = new SpaceElevator.Kit();
+			SpaceElevator.Kit rails = new();
+			SpaceElevator.Kit rungs = new();
 			float tx = 0.035f - 0.004f * k;
 			float tz = 0.03f - 0.003f * k;
 			foreach (float side in new[] { -1f, 1f })
@@ -294,10 +294,10 @@ public class Ladder : Climbable
 	/// The foot's control panel, on an outrigger off the last section's right rail, facing the climber's side
 	private void BuildPanel(Transform last)
 	{
-		SpaceElevator.Kit arm = new SpaceElevator.Kit();
+		SpaceElevator.Kit arm = new();
 		arm.Box(new Vector3(width / 2 + 0.09f, -0.4f, 0), Vector3.right * 0.09f, Vector3.up * 0.015f, Vector3.forward * 0.015f);
 		Part(last, "Panel Arm", arm, railMaterial);
-		GameObject panel = new GameObject("Door Panel") { layer = gameObject.layer };
+		GameObject panel = new("Door Panel") { layer = gameObject.layer };
 		panel.transform.SetParent(last, false);
 		panel.transform.localPosition = new Vector3(width / 2 + 0.19f, -0.4f, 0);
 		panel.transform.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
@@ -308,7 +308,7 @@ public class Ladder : Climbable
 
 	private void Part(Transform parent, string name, SpaceElevator.Kit kit, Material material)
 	{
-		GameObject go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new(name) { layer = gameObject.layer };
 		go.transform.SetParent(parent, false);
 		go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh("Ladder " + name);
 		go.AddComponent<MeshRenderer>().sharedMaterial = material;

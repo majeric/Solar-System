@@ -296,7 +296,7 @@ namespace Heliopause.GeometryNodes
 		/// The iris's opening in the transom, design units: around + 1 points from its right round, as Ring's are
 		private static string DoorCircle(float along, int around)
 		{
-			StringBuilder ring = new StringBuilder();
+			StringBuilder ring = new();
 			float radius = DoorRadius / Scale;
 			for (int i = 0; i <= around; i++)
 			{
@@ -389,11 +389,11 @@ namespace Heliopause.GeometryNodes
 			{
 				Quaternion turn = Quaternion.Euler(0, yaw, 0);
 				Vector3 Along(float across, float up, float forward) => at + turn * new Vector3(across, up, forward);
-				Vector3 lean = new Vector3(tilt, yaw, 0);
+				Vector3 lean = new(tilt, yaw, 0);
 				// The face's own frame: across it, up its slope (towards the far edge) and out of it
 				Quaternion face = Quaternion.Euler(lean);
 				Vector3 OnFace(float across, float upSlope, float lift) => Along(0, top + 0.02f - at.y, 0) + face * new Vector3(across, lift, upSlope);
-				System.Collections.Generic.List<GraphBuilder.NodeRef> parts = new System.Collections.Generic.List<GraphBuilder.NodeRef>
+				System.Collections.Generic.List<GraphBuilder.NodeRef> parts = new()
 				{
 					Box(b, new Vector3(width, top - FloorY, 0.3f), Along(0, (top + FloorY) / 2 - at.y, 0), Console, new Vector3(0, yaw, 0)).Label("Pedestal"),
 					Box(b, new Vector3(width + 0.04f, 0.03f, 0.38f), OnFace(0, 0, 0), Console, lean).Label("Top"),
@@ -420,7 +420,7 @@ namespace Heliopause.GeometryNodes
 		/// the last column repeats the first, closing the seam; or, lowerHalf, a trough from waist to waist)
 		private static GraphBuilder.NodeRef Loft(GraphBuilder b, Section[] sections, int rings, int around, bool lowerHalf)
 		{
-			StringBuilder points = new StringBuilder();
+			StringBuilder points = new();
 			for (int j = 0; j < rings; j++)
 			{
 				float z = Mathf.Lerp(sections[0].Along, sections[^1].Along, j / (rings - 1f));
@@ -453,7 +453,7 @@ namespace Heliopause.GeometryNodes
 		/// flat, around points laid in the XZ plane as (x, 0, y) for Fill Curve
 		private static string Ring(Section s, int around, bool flat)
 		{
-			StringBuilder ring = new StringBuilder();
+			StringBuilder ring = new();
 			int count = flat ? around : around + 1;
 			for (int i = 0; i < count; i++)
 			{
@@ -470,7 +470,7 @@ namespace Heliopause.GeometryNodes
 		/// A section's lower half, from the waist on one side round the bottom to the other: around / 2 + 1 points
 		private static string LowerHalf(Section s, int around)
 		{
-			StringBuilder ring = new StringBuilder();
+			StringBuilder ring = new();
 			int half = around / 2;
 			for (int i = 0; i <= half; i++)
 			{
@@ -498,7 +498,7 @@ namespace Heliopause.GeometryNodes
 			{
 				GraphBuilder.NodeRef wing = Moved(p, Plate(p, WingOutline, thickness, "Hull Colour"), new Vector3(0, y, 0), Vector3.zero).Label("Wing");
 				GraphBuilder.NodeRef panel = Moved(p, Plate(p, PanelOutline, 0.02f, Cells), new Vector3(0, y + thickness, 0), Vector3.zero).Label("Solar panel");
-				Vector3 at = new Vector3(1.12f, -0.1f, -0.2f);
+				Vector3 at = new(1.12f, -0.1f, -0.2f);
 				GraphBuilder.NodeRef cowl = Ring(p, 0.25f, 0.05f, 0.5f, at, "Hull Colour").Label("Intake cowl");
 				GraphBuilder.NodeRef throat = Cyl(p, 12, 0.2f, 0.04f, at + new Vector3(0, 0, 0.1f), Dark).Label("Intake throat");
 				return Join(p, wing, panel, cowl, throat).Label("Wing, its panel and intake");
@@ -511,7 +511,7 @@ namespace Heliopause.GeometryNodes
 		/// 2026-10-06: the line rising towards the back), and one along each wing's leading edge
 		private static GraphBuilder.NodeRef Trim(GraphBuilder b)
 		{
-			StringBuilder chine = new StringBuilder();
+			StringBuilder chine = new();
 			for (float z = 1.6f; z >= -1.9f; z -= 0.15f)
 			{
 				Section at = At(CanopySections, z);
@@ -539,7 +539,7 @@ namespace Heliopause.GeometryNodes
 		/// spinner a little inside the front, a metal cone in the exhaust; and above each a fin canted outwards
 		private static GraphBuilder.NodeRef Engines(GraphBuilder b)
 		{
-			Vector3 at = new Vector3(1.2f, 0.75f, -2.4f);
+			Vector3 at = new(1.2f, 0.75f, -2.4f);
 			const float length = 1.6f;
 			GraphBuilder.NodeRef side = Part(b, "Engine", e =>
 			{
@@ -602,7 +602,7 @@ namespace Heliopause.GeometryNodes
 			float back = TransomZ * Scale - ShipGraph.RingDepth;
 			const float ground = -AxisHeight, half = 0.42f, run = 0.7f;
 			float sillHeight = DoorCentre.y - DoorRadius - ground;
-			Vector3 sill = new Vector3(0, DoorCentre.y - DoorRadius, back);
+			Vector3 sill = new(0, DoorCentre.y - DoorRadius, back);
 			float slope = Mathf.Atan2(sillHeight, run) * Mathf.Rad2Deg;
 			float length = Mathf.Sqrt(sillHeight * sillHeight + run * run);
 			// Down the stair from the sill, up out of its surface, and back up it (all about the sill)
@@ -625,7 +625,7 @@ namespace Heliopause.GeometryNodes
 				return p.Node("Geometry/Transform").From(part, "Geometry", "Geometry").From(offset, "Vector", "Translation");
 			}
 
-			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
+			List<GraphBuilder.NodeRef> parts = new();
 			// The stringers, about the sill: three sections each, nested (the lower inside the upper), which telescope up
 			// into the top one; the top one reaches a little into the sill
 			(float from, float to, float width, float depth, string name)[] sections =
@@ -637,7 +637,7 @@ namespace Heliopause.GeometryNodes
 				float slideBy = from - sections[0].from - (from > 0 ? 0.02f : 0);
 				parts.Add(Part(b, name, p =>
 				{
-					List<GraphBuilder.NodeRef> pair = new List<GraphBuilder.NodeRef>();
+					List<GraphBuilder.NodeRef> pair = new();
 					foreach (float side in new[] { -1f, 1f })
 					{
 						Vector3 middle = new Vector3(side * half, 0, 0) + down * ((from + to) / 2) + surface * 0.04f;
@@ -677,7 +677,7 @@ namespace Heliopause.GeometryNodes
 
 			GraphBuilder.NodeRef Leg(GraphBuilder b, float hipX, float hipY, float footX, float z)
 			{
-				Vector3 foot = new Vector3(footX, sole + 0.14f, z);
+				Vector3 foot = new(footX, sole + 0.14f, z);
 				GraphBuilder.NodeRef front = Strut(b, new Vector3(hipX, hipY, z + 0.35f), foot);
 				GraphBuilder.NodeRef back = Strut(b, new Vector3(hipX, hipY, z - 0.35f), foot);
 				GraphBuilder.NodeRef sled = Box(b, new Vector3(0.36f, 0.12f, 1.0f), new Vector3(footX, sole + 0.06f, z), Dark).Label("Sled foot");

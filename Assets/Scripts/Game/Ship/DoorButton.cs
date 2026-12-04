@@ -4,7 +4,6 @@ using UnityEngine;
 /// ladder. Replaces HatchButton (kept for the old ship prefab).
 public class DoorButton : Interactable
 {
-	private const KeyCode LadderKey = KeyCode.P;
 	private Ship _ship;
 	private Ladder _ladder;
 
@@ -16,7 +15,7 @@ public class DoorButton : Interactable
 	protected override void Update()
 	{
 		base.Update();
-		if (!playerInInteractionZone || Aimed != this || !Input.GetKeyDown(LadderKey))
+		if (!playerInInteractionZone || Aimed != this || !GameInput.Ladder.WasPressedThisFrame())
 		{
 			return;
 		}

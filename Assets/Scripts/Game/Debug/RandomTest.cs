@@ -18,7 +18,7 @@ public class RandomTest : MonoBehaviour
 	private void Update()
 	{
 		int[] buckets = new int[numBuckets];
-		PRNG random = new PRNG(seed);
+		PRNG random = new(seed);
 		for (int i = 0; i < numSamples; i++)
 		{
 			float value = 0;
@@ -61,9 +61,9 @@ public class RandomTest : MonoBehaviour
 			float w = width / numBuckets;
 			float hw = w / 2;
 			float v = flatBottom ? 0 : 1;
-			Material mat = new Material(Shader.Find("Unlit/Color"));
+			Material mat = new(Shader.Find("Unlit/Color"));
 			mat.color = Color.white;
-			Mesh mesh = new Mesh();
+			Mesh mesh = new();
 			mesh.vertices = new[] { up * height / 2 + left * hw, up * height / 2 + right * hw, down * v * height / 2 + left * hw, down * v * height / 2 + right * hw };
 
 			mesh.triangles = new[] { 0, 1, 2, 1, 3, 2 };

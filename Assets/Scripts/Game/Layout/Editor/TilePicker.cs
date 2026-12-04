@@ -9,25 +9,25 @@ namespace Layout
 	/// lane, the nodes whose patch they replace and the lanes' ends they gave up, with the counts Majeric asked for
 	public class TilePicks
 	{
-		public readonly List<CellTile> Tiles = new List<CellTile>();
+		public readonly List<CellTile> Tiles = new();
 
 		/// The lanes' cuts, by the plan and edge that lays each lane
-		public readonly List<(int cell, CellWayGap gap)> Gaps = new List<(int, CellWayGap)>();
+		public readonly List<(int cell, CellWayGap gap)> Gaps = new();
 
 		/// The nodes (as CellPackBaker.NodeKey) that take a tile instead of a patch
-		public readonly HashSet<Vector3Int> Tiled = new HashSet<Vector3Int>();
+		public readonly HashSet<Vector3Int> Tiled = new();
 
 		/// The lanes' ends left out of what meets at a node: (the corner it was at, the corner at its other end)
-		public readonly HashSet<(int corner, int other)> Dropped = new HashSet<(int, int)>();
+		public readonly HashSet<(int corner, int other)> Dropped = new();
 
 		/// The crossings a tile or a dead end took over, gone from the plan
-		public readonly List<(int cell, CellCrossing crossing)> Crossings = new List<(int, CellCrossing)>();
+		public readonly List<(int cell, CellCrossing crossing)> Crossings = new();
 
-		public readonly SortedDictionary<int, SortedDictionary<string, int>> Counts = new SortedDictionary<int, SortedDictionary<string, int>>();
+		public readonly SortedDictionary<int, SortedDictionary<string, int>> Counts = new();
 
 		/// The short stretches the stub rule took out (TilePicker.StubRule): the cell of the way's end, the way's type and the stretch's
 		/// length back to its junction (m)
-		public readonly List<(int cell, string kind, float length)> Stubs = new List<(int, string, float)>();
+		public readonly List<(int cell, string kind, float length)> Stubs = new();
 
 		public void Count(int region, string what, int by = 1)
 		{
@@ -42,7 +42,7 @@ namespace Layout
 
 		public string Report(int region)
 		{
-			StringBuilder text = new StringBuilder($"province {region}:");
+			StringBuilder text = new($"province {region}:");
 			if (Counts.TryGetValue(region, out SortedDictionary<string, int> row))
 			{
 				foreach (KeyValuePair<string, int> entry in row)
@@ -160,13 +160,13 @@ namespace Layout
 
 			/// Too close to what's next along a lane: stays today's patch, so the lane still joins
 			public bool patch;
-			public readonly List<(Way way, bool atA)> arms = new List<(Way, bool)>();
+			public readonly List<(Way way, bool atA)> arms = new();
 
 			// What was decided
 			public TileDefinition tile;
 			public Vector3 forward;
 			public float level;
-			public readonly Dictionary<Way, (int side, float ease)> arrivals = new Dictionary<Way, (int, float)>();
+			public readonly Dictionary<Way, (int side, float ease)> arrivals = new();
 			public string why;
 
 			/// Where its tile stands: at the node, or a way's end slid back along its way to clear ground (its arrival's ease is then how
@@ -187,8 +187,8 @@ namespace Layout
 			public Vector3 a, b;
 			public float total;
 			public Node nodeA, nodeB;
-			public readonly List<Item> items = new List<Item>();
-			public readonly List<DeadEnd> deadEnds = new List<DeadEnd>();
+			public readonly List<Item> items = new();
+			public readonly List<DeadEnd> deadEnds = new();
 			public bool lostA, lostB, gone;
 			public (float start, float end)[] refused = new (float, float)[0];
 
@@ -196,10 +196,10 @@ namespace Layout
 			/// that copy runs from b to a
 			public bool town;
 			public PathKind kind;
-			public readonly List<(CellPath path, bool flipped)> copies = new List<(CellPath, bool)>();
+			public readonly List<(CellPath path, bool flipped)> copies = new();
 
 			/// The plan holding each copy, for taking a stub out
-			public readonly List<int> copyCells = new List<int>();
+			public readonly List<int> copyCells = new();
 		}
 
 		private readonly List<CellPlan> plans;
@@ -209,8 +209,8 @@ namespace Layout
 		private readonly ClaimRules rules;
 		private readonly float laneWidth, squareSine;
 		private readonly Dictionary<(int corner, int other), float> townTrims;
-		private readonly List<Way> ways = new List<Way>();
-		private readonly Dictionary<Vector3Int, Node> nodes = new Dictionary<Vector3Int, Node>();
+		private readonly List<Way> ways = new();
+		private readonly Dictionary<Vector3Int, Node> nodes = new();
 		private int province;
 
 		public TilePicker(List<CellPlan> plans, WorldCells cells, WorldLanes lanes, WorldHeights heights, ClaimRules rules, LaneSettings settings, Dictionary<(int corner, int other), float> townTrims)
@@ -250,7 +250,7 @@ namespace Layout
 				}
 			}
 			Separate();
-			TilePicks stubs = new TilePicks();
+			TilePicks stubs = new();
 			Prune(stubs);
 			TilePicks picks = Finish();
 			picks.Stubs.AddRange(stubs.Stubs);
@@ -300,7 +300,7 @@ namespace Layout
 					continue;
 				}
 				int cornerA = cells.CellCorners[cells.Start[cell] + k], cornerB = cells.CellCorners[cells.Start[cell] + (k + 1) % plan.corners.Length];
-				Way way = new Way { cell = cell, k = k, cornerA = cornerA, cornerB = cornerB, a = plan.ToWorld(plan.NodeAt(k)), b = plan.ToWorld(plan.NodeAt((k + 1) % plan.corners.Length)) };
+				Way way = new() { cell = cell, k = k, cornerA = cornerA, cornerB = cornerB, a = plan.ToWorld(plan.NodeAt(k)), b = plan.ToWorld(plan.NodeAt((k + 1) % plan.corners.Length)) };
 				way.total = Junctions.Distance(cells.Surface, way.a, way.b);
 				way.nodeA = NodeOf(cornerA, way, true, cornerB);
 				way.nodeB = NodeOf(cornerB, way, false, cornerA);
@@ -308,7 +308,7 @@ namespace Layout
 			}
 			// The towns' ways too, each once by its two nodes with every plan's copy of it (Majeric, 2026-11-05: town junctions
 			// take tiles, "A")
-			Dictionary<(Vector3Int, Vector3Int), Way> townWays = new Dictionary<(Vector3Int, Vector3Int), Way>();
+			Dictionary<(Vector3Int, Vector3Int), Way> townWays = new();
 			for (int c = 0; c < plans.Count && Towns; c++)
 			{
 				CellPlan plan = plans[c];
@@ -326,7 +326,7 @@ namespace Layout
 						known.copyCells.Add(c);
 						continue;
 					}
-					Way way = new Way { cell = c, k = -1, town = true, kind = path.kind, a = a, b = b };
+					Way way = new() { cell = c, k = -1, town = true, kind = path.kind, a = a, b = b };
 					way.total = Junctions.Distance(cells.Surface, a, b);
 					way.copies.Add((path, false));
 					way.copyCells.Add(c);
@@ -340,7 +340,7 @@ namespace Layout
 
 		/// Each node's key as first met. A point read back from another cell's frame lands a few millimetres off, which can round to
 		/// the next centimetre (CellPackBaker.NodeKey), so a key a centimetre from one already known is that one
-		private readonly Dictionary<Vector3Int, Vector3Int> keys = new Dictionary<Vector3Int, Vector3Int>();
+		private readonly Dictionary<Vector3Int, Vector3Int> keys = new();
 
 		private Vector3Int KeyOf(Vector3 at)
 		{
@@ -415,7 +415,7 @@ namespace Layout
 					}
 					Vector3 centre = plan.ToWorld(crossing.centre);
 					float s = Vector2.Dot(cells.Surface.ToLocal(way.a, centre), cells.Surface.ToLocal(way.a, way.b).normalized);
-					Item item = new Item { crossing = crossing, laneKind = crossing.kind, region = plan.region, s = s, span = crossing.span, at = centre };
+					Item item = new() { crossing = crossing, laneKind = crossing.kind, region = plan.region, s = s, span = crossing.span, at = centre };
 					way.items.Add(item);
 					switch (crossing.kind)
 					{
@@ -512,7 +512,7 @@ namespace Layout
 		private static float Ease(float apothem, float cosine, int tight, float shortest = ShortestEase)
 		{
 			float sine = Mathf.Sqrt(Mathf.Max(0, 1 - cosine * cosine));
-			Vector2 line = new Vector2(Mathf.Abs(cosine), sine), socket = Vector2.right * apothem;
+			Vector2 line = new(Mathf.Abs(cosine), sine), socket = Vector2.right * apothem;
 			float ease = shortest;
 			while (ease < LongestEase && Junctions.EaseBend(line * (apothem + ease), -line, socket, Vector2.right) < Bends[tight])
 			{
@@ -546,7 +546,7 @@ namespace Layout
 
 		private static List<(Way way, bool atA)> Arms(Node node)
 		{
-			List<(Way, bool)> arms = new List<(Way, bool)>();
+			List<(Way, bool)> arms = new();
 			foreach ((Way way, bool atA) in node.arms)
 			{
 				if (!way.gone && !(atA ? way.lostA : way.lostB))
@@ -604,7 +604,7 @@ namespace Layout
 				StandEnd(node, arms[0].way, arms[0].atA, first);
 				return;
 			}
-			List<(float angle, Way way, Vector3 d)> round = new List<(float, Way, Vector3)>();
+			List<(float angle, Way way, Vector3 d)> round = new();
 			foreach ((Way way, bool atA) in arms)
 			{
 				Vector3 d = Arm(node, way, atA);
@@ -1117,7 +1117,7 @@ namespace Layout
 		{
 			bool changed = false;
 			float apothem = TileKit.DeadEnd.Shape.Apothem;
-			List<(float start, float end)> refused = new List<(float, float)>();
+			List<(float start, float end)> refused = new();
 			foreach (Item item in way.items)
 			{
 				if (item.kind == ItemKind.Refused)
@@ -1192,7 +1192,7 @@ namespace Layout
 		/// octagons missed each other overlapped where the ways eased onto them (docs/intersections-kit.md, the Separate fix)
 		private void Separate()
 		{
-			List<(Vector3 at, float clear)> placed = new List<(Vector3, float)>();
+			List<(Vector3 at, float clear)> placed = new();
 			foreach (Way way in ways)
 			{
 				foreach (Item item in way.items)
@@ -1260,7 +1260,7 @@ namespace Layout
 			{
 				return;
 			}
-			HashSet<Node> junctions = new HashSet<Node>();
+			HashSet<Node> junctions = new();
 			foreach (Node node in nodes.Values)
 			{
 				if (!Mine(node.region))
@@ -1412,7 +1412,7 @@ namespace Layout
 
 		private TilePicks Finish()
 		{
-			TilePicks picks = new TilePicks();
+			TilePicks picks = new();
 			foreach (Node node in nodes.Values)
 			{
 				if (!Mine(node.region))
@@ -1518,8 +1518,8 @@ namespace Layout
 				picks.Gaps.Add((way.cell, new CellWayGap { edge = (byte)way.k, start = -Past, end = Past }));
 				return;
 			}
-			List<CellWayGap> cuts = new List<CellWayGap>();
-			CellWayGap Cut(float start, float end) => new CellWayGap { edge = (byte)way.k, start = start, end = end };
+			List<CellWayGap> cuts = new();
+			CellWayGap Cut(float start, float end) => new() { edge = (byte)way.k, start = start, end = end };
 			Node a = way.nodeA, b = way.nodeB;
 			if (a.tile != null && a.arrivals.TryGetValue(way, out (int side, float ease) atA))
 			{
@@ -1640,7 +1640,7 @@ namespace Layout
 		private int Splay(Node node, out int gone)
 		{
 			(HashSet<int> _, Vector2[] octagon) = Footprint(node);
-			List<Vector2[]> taken = new List<Vector2[]> { octagon };
+			List<Vector2[]> taken = new() { octagon };
 			float reach = node.tile.Shape.Radius;
 			foreach (KeyValuePair<Way, (int side, float ease)> arrival in node.arrivals)
 			{
@@ -1731,7 +1731,7 @@ namespace Layout
 		/// The part of a polygon on the outward side of a line (Sutherland and Hodgman's clip against one edge)
 		private static List<Vector2> Beyond(Vector2[] polygon, Vector2 on, Vector2 outward)
 		{
-			List<Vector2> kept = new List<Vector2>();
+			List<Vector2> kept = new();
 			for (int i = 0; i < polygon.Length; i++)
 			{
 				Vector2 p = polygon[i], q = polygon[(i + 1) % polygon.Length];
@@ -1811,7 +1811,7 @@ namespace Layout
 		{
 			foreach ((string label, bool tiled) in new[] { ("reach a settlement today", false), ("reach a settlement with tiles", true) })
 			{
-				Dictionary<Node, Node> parent = new Dictionary<Node, Node>();
+				Dictionary<Node, Node> parent = new();
 				Node Find(Node x)
 				{
 					while (parent.TryGetValue(x, out Node p) && p != x)
@@ -1837,7 +1837,7 @@ namespace Layout
 						parent[a] = b;
 					}
 				}
-				HashSet<Node> withTown = new HashSet<Node>();
+				HashSet<Node> withTown = new();
 				foreach (Node node in nodes.Values)
 				{
 					if (node.town)

@@ -9,8 +9,8 @@ namespace Layout
 	/// back is simply lost to the collector, which is safe
 	public static class Lent<T>
 	{
-		private static readonly Stack<List<T>> Lists = new Stack<List<T>>();
-		private static readonly List<T[]> Arrays = new List<T[]>();
+		private static readonly Stack<List<T>> Lists = new();
+		private static readonly List<T[]> Arrays = new();
 
 		/// How many of each are kept between uses, and the longest kept (a rare huge one is let go)
 		private const int Kept = 24, LongestKept = 1 << 20;

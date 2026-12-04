@@ -35,7 +35,7 @@ namespace FairWeather.Generation
 			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
 
 			RingGrid grid = context.Store.Grid(CellGrid);
-			CellLookup sites = new CellLookup(Space, land.cells.Select(c => new Vector2(c.siteS, c.siteA)).ToList());
+			CellLookup sites = new(Space, land.cells.Select(c => new Vector2(c.siteS, c.siteA)).ToList());
 			foreach (int chunk in scope.Each())
 			{
 				for (int i = 0; i < RingGrid.VertsAlong; i++)
@@ -150,8 +150,8 @@ namespace FairWeather.Generation
 			/// Cells within some steps of a set, by breadth-first search over the adjacency graph
 			public Dictionary<int, int> Steps(IEnumerable<int> from, int reach)
 			{
-				Dictionary<int, int> depth = new Dictionary<int, int>();
-				Queue<int> queue = new Queue<int>();
+				Dictionary<int, int> depth = new();
+				Queue<int> queue = new();
 				foreach (int c in from)
 				{
 					depth[c] = 0;
@@ -182,7 +182,7 @@ namespace FairWeather.Generation
 
 		public LandUse Generate(GenContext context)
 		{
-			Work w = new Work
+			Work w = new()
 			{
 				Space = Space,
 				Inputs = context.Plan.landUse,
@@ -217,7 +217,7 @@ namespace FairWeather.Generation
 			int free = Mathf.Max(4, w.Inputs.cells - pins.Count);
 			int rows = Mathf.Max(1, Mathf.RoundToInt(Mathf.Sqrt(free * 2 * Space.HalfWidth / Space.Length)));
 			int cols = Mathf.CeilToInt((float)free / rows);
-			List<Vector2> points = new List<Vector2>();
+			List<Vector2> points = new();
 			int fixedCount = pins.Count;
 			foreach (FairWeatherPlan.Pin pin in pins)
 			{
@@ -232,7 +232,7 @@ namespace FairWeather.Generation
 				points.Add(new Vector2(Space.Wrap(s), a));
 			}
 
-			Raster raster = new Raster(w.Space, w.Settings.rasterStep);
+			Raster raster = new(w.Space, w.Settings.rasterStep);
 			for (int pass = 0; pass <= w.Settings.lloydIterations; pass++)
 			{
 				raster.Label(new CellLookup(Space, points));
@@ -272,7 +272,7 @@ namespace FairWeather.Generation
 			double[] sS = new double[n];
 			double[] sA = new double[n];
 			int[] cnt = new int[n];
-			HashSet<(int, int)> links = new HashSet<(int, int)>();
+			HashSet<(int, int)> links = new();
 			for (int i = 0; i < raster.Along; i++)
 			{
 				for (int j = 0; j < raster.Across; j++)
@@ -366,7 +366,7 @@ namespace FairWeather.Generation
 						.OrderBy(c => Space.Distance(c.siteS, c.siteA, s, 0)).First().id;
 				}
 
-				LandUse.City city = new LandUse.City { population = population, s = s, centre = centre };
+				LandUse.City city = new() { population = population, s = s, centre = centre };
 				w.Land.cities.Add(city);
 				w.Claim(centre, Use.City, k);
 
@@ -434,7 +434,7 @@ namespace FairWeather.Generation
 		private void PlaceMountains(Work w)
 		{
 			List<int> order = Enumerable.Range(0, w.Land.cities.Count).OrderBy(k => w.Land.cities[k].s).ToList();
-			List<(float mid, float span, int a, int b)> gaps = new List<(float mid, float span, int a, int b)>();
+			List<(float mid, float span, int a, int b)> gaps = new();
 			for (int k = 0; k < order.Count; k++)
 			{
 				int a = order[k];
@@ -479,7 +479,7 @@ namespace FairWeather.Generation
 		{
 			LandUse.Cell cell = w[first];
 			int side = cell.a >= 0 ? 1 : -1;
-			List<int> cells = new List<int> { first };
+			List<int> cells = new() { first };
 			for (int k = 1; k < w.Settings.cellsPerMassif; k++)
 			{
 				int next = w.FreeAround(cells).Where(c => w.TouchesWall[c] && Mathf.Sign(w[c].a) == side)
@@ -598,7 +598,7 @@ namespace FairWeather.Generation
 				s = Space.Wrap(under.s + along * (under.radius * under.stretch * 0.75f + radius * stretch));
 			}
 
-			LandUse.Place lake = new LandUse.Place
+			LandUse.Place lake = new()
 			{
 				s = s,
 				a = a,
@@ -619,7 +619,7 @@ namespace FairWeather.Generation
 			float length = Mathf.Sqrt(dirS * dirS + dirA * dirA);
 			dirS /= length;
 			dirA /= length;
-			Vector2 toLake = new Vector2(dirS, dirA);
+			Vector2 toLake = new(dirS, dirA);
 			float up = under.Reach(toLake) * 0.45f;
 			float down = lake.Reach(-toLake) * 0.85f;
 			w.Land.falls.Add(new LandUse.Fall
@@ -852,7 +852,7 @@ namespace FairWeather.Generation
 			LandUse land = w.Land;
 			string CityName(int k) => k >= 0 ? land.cities[k].name : "the ring";
 			string Cities(IEnumerable<int> ks) => Join(ks.Distinct().Select(CityName).ToList());
-			Random rng = new Random(GenContext.Hash(cell.name));
+			Random rng = new(GenContext.Hash(cell.name));
 
 			switch (cell.use)
 			{
@@ -1169,7 +1169,7 @@ namespace FairWeather.Generation
 			}
 
 			Save:
-			Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+			Texture2D texture = new(width, height, TextureFormat.RGBA32, false);
 			texture.SetPixels32(pixels);
 			texture.Apply();
 			File.WriteAllBytes(path, texture.EncodeToPNG());

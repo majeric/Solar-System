@@ -24,7 +24,7 @@ namespace Layout
 		public static bool Installed => installed.Count > 0;
 
 		/// Each body's edits: every body with a layout has its own
-		private static readonly Dictionary<CelestialBody, LayoutGround> installed = new Dictionary<CelestialBody, LayoutGround>();
+		private static readonly Dictionary<CelestialBody, LayoutGround> installed = new();
 
 		private CelestialBodyShape shape;
 		private float radius;
@@ -86,7 +86,7 @@ namespace Layout
 		/// A body's edits read from its layout's files, or null if they aren't there
 		public static LayoutGround Read(string bodyName, float radius)
 		{
-			LayoutGround ground = new LayoutGround { radius = radius };
+			LayoutGround ground = new() { radius = radius };
 			return ground.Load(bodyName) ? ground : null;
 		}
 
@@ -126,7 +126,7 @@ namespace Layout
 			string packPath = $"{Folder}/{bodyName} Cells Plan.pack";
 			if (System.IO.File.Exists(packPath))
 			{
-				using CellPack.Reader reader = new CellPack.Reader(packPath, cells.Surface);
+				using CellPack.Reader reader = new(packPath, cells.Surface);
 				// (the farmyards and the ancient sites, planned as the game reads their cells)
 				List<PadEdit> planned = FarmPlanner.YardPads(reader, cells.Surface, edits.Settings.PadFlat);
 				planned.AddRange(AncientSites.Pads(reader, cells.Surface, bodyName));
@@ -263,8 +263,8 @@ namespace Layout
 				return 0;
 			}
 			float baseLevel = cells.Surface.Level(cells.Seeds[0]);
-			List<PadEdit> noPads = new List<PadEdit>();
-			List<LineEdit> noLines = new List<LineEdit>();
+			List<PadEdit> noPads = new();
+			List<LineEdit> noLines = new();
 			int changed = 0;
 			System.Threading.Tasks.Parallel.For(0, directions.Length, () => 0, (i, _, count) =>
 			{

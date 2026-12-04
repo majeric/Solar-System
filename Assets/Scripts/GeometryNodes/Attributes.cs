@@ -98,7 +98,7 @@ namespace GeometryNodes
 		{
 			int oldCount = Count;
 			Count += otherCount;
-			HashSet<string> names = new HashSet<string>(_attrs.Keys);
+			HashSet<string> names = new(_attrs.Keys);
 			names.UnionWith(other._attrs.Keys);
 			foreach (string name in names)
 			{
@@ -131,8 +131,8 @@ namespace GeometryNodes
 			{
 				Count += count;
 			}
-			Dictionary<string, ValueKind> kinds = new Dictionary<string, ValueKind>();
-			List<string> order = new List<string>();
+			Dictionary<string, ValueKind> kinds = new();
+			List<string> order = new();
 			foreach ((AttributeSet set, int _) in parts)
 			{
 				foreach (KeyValuePair<string, Attribute> kv in set._attrs)

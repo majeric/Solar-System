@@ -32,7 +32,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Makes (or remakes, keeping their asset ids) every copy; returns them by name
 		public static Dictionary<string, GeometryGraph> CreateAll()
 		{
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Civic Hall"] = GeometryNodesExamples.CreateGraphAt($"{Folder}/Buildings/Civic/Civic Hall.asset", CivicHall),
 			};
@@ -63,7 +63,7 @@ namespace Heliopause.GeometryNodes.Editor
 			const float r = 5;
 			NodeRef columns = b.Node("Group/Node Group").Set("Graph", Group("Columns", g =>
 			{
-				List<NodeRef> all = new List<NodeRef>();
+				List<NodeRef> all = new();
 				for (int k = 0; k < 8; k++)
 				{
 					float a = (k + 0.5f) * Mathf.PI / 4;
@@ -88,7 +88,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			b.Parameter("Colour", ValueKind.Color, CivicGraphs.White);
 			const float sink = 0.01f;
-			List<string> points = new List<string> { Fmt(0, -sink, 0) };
+			List<string> points = new() { Fmt(0, -sink, 0) };
 			for (int j = 0; j <= 4; j++)
 			{
 				points.Add(Fmt(Mathf.Cos(j * Mathf.PI / 8), Mathf.Sin(j * Mathf.PI / 8) - sink, 0));
@@ -163,7 +163,7 @@ namespace Heliopause.GeometryNodes.Editor
 		// into one node, so changing a section in Ada3D changes that part's shape there
 
 		private const float KitStorey = HumanScale.Storey, KitCorner = TownKit.CornerRadius;
-		private static readonly Color KitWash = new Color(0.96f, 0.90f, 0.79f), KitLime = new Color(0.95f, 0.93f, 0.87f), KitRailGlass = new Color(0.66f, 0.82f, 0.88f, 0.05f);
+		private static readonly Color KitWash = new(0.96f, 0.90f, 0.79f), KitLime = new(0.95f, 0.93f, 0.87f), KitRailGlass = new(0.66f, 0.82f, 0.88f, 0.05f);
 		private static readonly Color KitWhite = FloorsNode.White, KitGlass = FormKit.Glass;
 
 		/// How far a swept part runs past each of its ends, as the kit's own parts do, so neighbours lap and no crack shows between them
@@ -326,7 +326,7 @@ namespace Heliopause.GeometryNodes.Editor
 			NodeRef clerestory = Use(b, slab, "Clerestory", ("Width", 23.4f), ("Depth", 6f), ("Sag", "Sag"), ("Bottom", HallTop), ("Top", RoofLow), ("Forward", HallBack),
 				("Colour", CivicGraphs.DarkGlass), ("Top Colour", CivicGraphs.DarkGlass));
 			NodeRef door = b.Node("Group/Node Group").Set("Graph", Group("Door", g => Door(g, 2.6f, 3.2f))).Label("Door");
-			List<NodeRef> doors = new List<NodeRef>();
+			List<NodeRef> doors = new();
 			foreach (float t in new[] { -0.6f, 0, 0.6f })
 			{
 				doors.Add(Use(b, onBand, "Door on the front", ("Geometry", door), ("Width", HallWidth), ("Depth", HallDepth), ("Sag", "Sag"), ("T", t), ("Out", 0.4f), ("Height", Base),
@@ -344,7 +344,7 @@ namespace Heliopause.GeometryNodes.Editor
 			NodeRef plinth = Use(b, slab, "Terrace plinth", ("Width", 26.5f), ("Depth", 8f), ("Sag", "Sag"), ("Bottom", 0f), ("Top", Base), ("Forward", 4f), ("Colour", "Colour"),
 				("Top Colour", CivicGraphs.WarmWhite));
 			NodeRef planter = b.Node("Group/Node Group").Set("Graph", bush).Set("Colour", CivicGraphs.Garden).Label("Bush");
-			List<NodeRef> planters = new List<NodeRef>();
+			List<NodeRef> planters = new();
 			foreach (float t in new[] { -0.8f, -0.4f, 0.4f, 0.8f })
 			{
 				planters.Add(Use(b, crescent, "Planter", ("Geometry", planter), ("Sag", "Sag"), ("T", t), ("Half Width", 13.25f), ("Forward", 6.8f), ("Height", Base), ("Scale", 1.6f)));
@@ -361,7 +361,7 @@ namespace Heliopause.GeometryNodes.Editor
 			NodeRef roof = Use(b, slab, "Sweeping roof", ("Width", 29f), ("Depth", 17f), ("Sag", "Sag"), ("Bottom", RoofLow), ("Top", RoofHigh), ("Forward", 0f), ("Colour", "Colour"),
 				("Top Colour", CivicGraphs.Garden));
 			NodeRef column = Paint(b, b.Node("Mesh/Cylinder").Set("Vertices", 8).Set("Radius", 0.25f).Set("Depth", RoofLow - Base).Label("Column"), "Colour");
-			List<NodeRef> columns = new List<NodeRef>();
+			List<NodeRef> columns = new();
 			foreach (float t in new[] { -0.92f, -0.46f, 0, 0.46f, 0.92f })
 			{
 				columns.Add(Use(b, crescent, "Column", ("Geometry", column), ("Sag", "Sag"), ("T", t), ("Half Width", 13f), ("Forward", 7.5f), ("Height", (Base + RoofLow) / 2), ("Scale", 1f)));
@@ -554,12 +554,12 @@ namespace Heliopause.GeometryNodes.Editor
 				_port = port;
 			}
 
-			public static implicit operator V(float f) => new V(f, null, default, null);
-			public static implicit operator V(int i) => new V(i, null, default, null);
-			public static implicit operator V(Color c) => new V(c, null, default, null);
-			public static implicit operator V(string input) => new V(null, input, default, null);
-			public static implicit operator V(NodeRef n) => new V(null, null, n, GeoOrValue(n));
-			public static V Of(NodeRef n, string port) => new V(null, null, n, port);
+			public static implicit operator V(float f) => new(f, null, default, null);
+			public static implicit operator V(int i) => new(i, null, default, null);
+			public static implicit operator V(Color c) => new(c, null, default, null);
+			public static implicit operator V(string input) => new(null, input, default, null);
+			public static implicit operator V(NodeRef n) => new(null, null, n, GeoOrValue(n));
+			public static V Of(NodeRef n, string port) => new(null, null, n, port);
 
 			public NodeRef To(NodeRef target, string port)
 			{

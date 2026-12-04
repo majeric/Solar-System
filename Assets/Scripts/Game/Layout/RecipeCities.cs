@@ -13,7 +13,7 @@ namespace Layout
 		private const int Salt = 900;
 
 		private static readonly Dictionary<(ISurface, int), (int stamp, RecipeBook book, List<CellFeature> features)> Known =
-			new Dictionary<(ISurface, int), (int, RecipeBook, List<CellFeature>)>();
+			new();
 
 		/// What one cell is being worked out with
 		private sealed class Work
@@ -25,7 +25,7 @@ namespace Layout
 			public ClaimRules rules;
 			public int province;
 			public float warmth, wetness;
-			public readonly List<(Vector2 at, float radius)> taken = new List<(Vector2, float)>();
+			public readonly List<(Vector2 at, float radius)> taken = new();
 		}
 
 		/// The cell's buildings and planting among its features, if it's a cell of a city laid out by role; false otherwise
@@ -74,7 +74,7 @@ namespace Layout
 				return;
 			}
 			bool family = city.HasFamily(province);
-			Work work = new Work
+			Work work = new()
 			{
 				plan = plan, book = book, city = city, role = recipe, rules = FarmPlanner.RulesFor(plan.surface), province = index, warmth = RecipeTowns.Warmth(plan),
 				wetness = RecipeTowns.Wetness(plan),
@@ -114,7 +114,7 @@ namespace Layout
 
 		private static CellFeature Building(Work work, Vector2 at, Vector2 front, Vector3 size, int seed, float scale = 1)
 		{
-			CellFeature feature = new CellFeature
+			CellFeature feature = new()
 			{
 				kind = CellFeatureKind.VillageBuilding, at = at, facing = Mathf.Atan2(front.y, front.x), species = (byte)work.province, size = size, seed = (byte)(seed % 251),
 				warmth = work.warmth, wetness = work.wetness, scale = scale,
@@ -140,7 +140,7 @@ namespace Layout
 			{
 				middle += corner / plan.corners.Length;
 			}
-			List<Vector2> spots = new List<Vector2>();
+			List<Vector2> spots = new();
 			Vector2 low = plan.corners[0], high = plan.corners[0];
 			foreach (Vector2 corner in plan.corners)
 			{
@@ -151,7 +151,7 @@ namespace Layout
 			{
 				for (float y = low.y; y <= high.y; y += towers.step)
 				{
-					Vector2 at = new Vector2(x, y);
+					Vector2 at = new(x, y);
 					if (CityPlanner.Room(plan, work.rules, at, radius) && CityPlanner.OffPaths(plan, at, radius + towers.pathClear))
 					{
 						spots.Add(at);
@@ -185,7 +185,7 @@ namespace Layout
 			HallRecipe hallRecipe = work.city.hall;
 			bool built = work.role.built;
 			QuarterCharacter character = CharacterOf(work);
-			List<Vector2[]> placed = new List<Vector2[]>();
+			List<Vector2[]> placed = new();
 			int first = plan.features.Count;
 			Vector2 hall = work.role.hall ? Hall(work, placed) : new Vector2(float.NaN, float.NaN);
 			Vector2 allotment = CityComposer.Least(CityComposer.Form.Allotment);
@@ -273,7 +273,7 @@ namespace Layout
 			{
 				return new Vector2(float.NaN, float.NaN);
 			}
-			Vector2 middle = (square.a + square.b) / 2, along = (square.b - square.a).normalized, across = new Vector2(-along.y, along.x);
+			Vector2 middle = (square.a + square.b) / 2, along = (square.b - square.a).normalized, across = new(-along.y, along.x);
 			foreach (float side in new[] { 1f, -1f })
 			{
 				Vector2 at = middle + across * side * (square.width / 2 + recipe.gap + recipe.size / 2);
@@ -439,7 +439,7 @@ namespace Layout
 				return;
 			}
 			Vector2 middle = (square.a + square.b) / 2;
-			Vector2 along = (square.b - square.a).normalized, across = new Vector2(-along.y, along.x);
+			Vector2 along = (square.b - square.a).normalized, across = new(-along.y, along.x);
 			// (its furnishing: lamp posts round it, planters at its corners, a fountain in a large one. Not a building of the province's
 			// climate: it carries neither warmth nor wetness)
 			plan.features.Add(new CellFeature
@@ -542,7 +542,7 @@ namespace Layout
 			foreach (CellPath path in plan.paths)
 			{
 				float length = (path.b - path.a).magnitude;
-				Vector2 along = (path.b - path.a) / Mathf.Max(length, 0.01f), side = new Vector2(-along.y, along.x);
+				Vector2 along = (path.b - path.a) / Mathf.Max(length, 0.01f), side = new(-along.y, along.x);
 				for (float d = recipe.benchFirst; d < length - 10 && benches < recipe.mostBenches; d += recipe.benchEvery)
 				{
 					Vector2 at = path.a + along * d + side * (path.width / 2 + 1.2f);
@@ -571,7 +571,7 @@ namespace Layout
 				{
 					Vector2 a = piece.points[k], b = piece.points[k + 1];
 					float length = (b - a).magnitude;
-					Vector2 along = (b - a) / Mathf.Max(length, 0.01f), side = new Vector2(-along.y, along.x);
+					Vector2 along = (b - a) / Mathf.Max(length, 0.01f), side = new(-along.y, along.x);
 					for (float d = 0; d < length; d += recipe.reedStep)
 					{
 						n++;
@@ -609,7 +609,7 @@ namespace Layout
 				int key = Mathf.RoundToInt(wa.x + wb.x) * 73856093 ^ Mathf.RoundToInt(wa.y + wb.y) * 19349663 ^ Mathf.RoundToInt(wa.z + wb.z) * 83492791;
 				byte species = PlantPalette.Tree(PlantPalette.Setting.Street, plan.band, plan.wetness, WoodStands.Hash(key, Salt + 10, 0));
 				float length = (path.b - path.a).magnitude;
-				Vector2 along = (path.b - path.a) / Mathf.Max(length, 0.01f), side = new Vector2(-along.y, along.x);
+				Vector2 along = (path.b - path.a) / Mathf.Max(length, 0.01f), side = new(-along.y, along.x);
 				for (float d = recipe.avenueFirst; d < length - recipe.avenueLast; d += recipe.avenueStep)
 				{
 					foreach (float s in new[] { -1f, 1f })
@@ -637,7 +637,7 @@ namespace Layout
 				{
 					continue;
 				}
-				Vector2 front = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing)), side = new Vector2(-front.y, front.x);
+				Vector2 front = new(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing)), side = new(-front.y, front.x);
 				bool allotment = (int)feature.size.y - 2 == (int)CityComposer.Form.Allotment;
 				List<Vector2> spots = allotment
 					? new List<Vector2> { feature.at + side * (feature.size.x / 2 + recipe.besideAllotment), feature.at - side * (feature.size.x / 2 + recipe.besideAllotment) }

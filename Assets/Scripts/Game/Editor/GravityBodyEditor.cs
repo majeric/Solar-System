@@ -46,7 +46,7 @@ public class GravityBodyEditor : Editor
 		Vector3 totalAcc = Vector3.zero;
 
 		// gravity
-		List<FloatAndString> forceAndName = new List<FloatAndString>();
+		List<FloatAndString> forceAndName = new();
 		foreach (CelestialBody body in bodies)
 		{
 			if (body != ignore)

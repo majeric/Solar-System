@@ -72,7 +72,8 @@ namespace Heliopause.GeometryNodes.Editor
 			("Proud", ValueKind.Float, 0.22f, "How far a floor's rim stands proud"),
 			("Balconies", ValueKind.Bool, false, "The newer homes have them"),
 			("Plinth Height", ValueKind.Float, 0.5f, "The stone course under it"),
-			("Shuttered", ValueKind.Float, 0f, "The share of shop bays with a panel instead of glass"),
+			("Shuttered", ValueKind.Float, 0f, "The share of shop bays with a panel instead of glass"),
+
 			("Sign", ValueKind.Float, 0f, "A shop in use hangs a board out over the way"),
 			("Crown", ValueKind.Int, 0, "A tower's top: 0 disc, 1 planted, 2 rings"),
 			("Colour", ValueKind.Color, White, "The wall colour, from the settlement's tier"),
@@ -93,7 +94,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// what the tests do. Returns them by name.
 		public static Dictionary<string, GeometryGraph> CreateAll(bool save = true)
 		{
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
+			Dictionary<string, GeometryGraph> all = new()
 			{
 				["Block"] = Make(save, "Block", Block),
 				["Row Unit"] = Make(save, "Row Unit", RowUnit),
@@ -422,7 +423,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			GraphBuilder.NodeRef made = build(inner);
 			inner.Output(made, Out(made));
-			List<string> used = new List<string>();
+			List<string> used = new();
 			foreach (LinkData l in inner.Graph.links)
 			{
 				if (l.fromNode == inner.Input.Data.id && !used.Contains(l.fromPort))

@@ -52,7 +52,7 @@ namespace Heliopause.GeometryNodes
 		public const float Ledge = 0.2f, Terrace = 0.65f, TrayLong = 7.4f, TrayShort = 4.9f, PlatformRadius = 8.6f;
 
 		/// What the parts are made of: material slots (the kit's: 0 plain, 1 planting, 2 stucco), glass and timber
-		internal static readonly Color Glass = new Color(0.28f, 0.42f, 0.58f, 0f), Timber = new Color(0.33f, 0.23f, 0.15f), Moss = new Color(0.42f, 0.55f, 0.25f);
+		internal static readonly Color Glass = new(0.28f, 0.42f, 0.58f, 0f), Timber = new(0.33f, 0.23f, 0.15f), Moss = new(0.42f, 0.55f, 0.25f);
 
 		internal const int Plain = 0, Planting = 1, Stucco = 2;
 
@@ -63,7 +63,7 @@ namespace Heliopause.GeometryNodes
 		/// A part, in the earth given, at the resolution given (fewer points for a far stand-in, and no windows when it's few)
 		public static MeshData Build(Part part, Color earth, int resolution = 28)
 		{
-			Writer w = new Writer();
+			Writer w = new();
 			bool round = part is Part.RoundStorey or Part.RoundLedge or Part.RoundRoof or Part.Tray or Part.Platform;
 			List<Vector2> outline = Outline(round, resolution);
 			switch (part)
@@ -138,7 +138,7 @@ namespace Heliopause.GeometryNodes
 		/// An underside from an outline at y0 out to a rim at y1, bending at a share of the way out and of the way up, so it curves
 		internal static void Soffit(Writer w, List<Vector2> from, float y0, List<Vector2> to, float y1, Color earth, float across, float up)
 		{
-			List<Vector2> bend = new List<Vector2>(from.Count);
+			List<Vector2> bend = new(from.Count);
 			for (int i = 0; i < from.Count; i++)
 			{
 				bend.Add(Vector2.Lerp(from[i], to[i], across));
@@ -178,7 +178,7 @@ namespace Heliopause.GeometryNodes
 						continue;
 					}
 					Vector2 along = (b - a) / edge, middle = a + along * at;
-					Vector2 out1 = new Vector2(along.y, -along.x);
+					Vector2 out1 = new(along.y, -along.x);
 					w.Box(middle, along, out1, 0.04f, 0.85f, 0.75f, 2.35f, 0.03f, Glass, Plain);
 					w.Box(middle, along, out1, 0.07f, 0.97f, 2.35f, 2.47f, 0.06f, Timber, Plain);
 					w.Box(middle, along, out1, 0.07f, 0.97f, 0.63f, 0.75f, 0.09f, Timber, Plain);
@@ -190,8 +190,8 @@ namespace Heliopause.GeometryNodes
 		/// The parts' faces with their colours and material slots
 		internal sealed class Writer
 		{
-			private readonly PrismWriter prisms = new PrismWriter();
-			private readonly List<int> slots = new List<int>();
+			private readonly PrismWriter prisms = new();
+			private readonly List<int> slots = new();
 
 			private void Slot(int slot, int faces)
 			{
@@ -252,7 +252,7 @@ namespace Heliopause.GeometryNodes
 			public void Box(Vector2 middle, Vector2 along, Vector2 out1, float depth, float across, float y0, float y1, float proud, Color colour, int slot)
 			{
 				Vector2 back = middle + out1 * (proud - depth), front = middle + out1 * proud;
-				List<Vector2> poly = new List<Vector2>
+				List<Vector2> poly = new()
 				{
 					back - along * across / 2, back + along * across / 2, front + along * across / 2, front - along * across / 2,
 				};
@@ -276,7 +276,7 @@ namespace Heliopause.GeometryNodes
 				public bool Square;
 			}
 
-			private readonly List<Kept> boxes = new List<Kept>();
+			private readonly List<Kept> boxes = new();
 
 			/// Draws the kept boxes. Those standing square to one another (a front's frame, glass and boards; the same frame
 			/// turned a quarter) are first put through BoxSeparation in their shared frame, so no face of one is drawn in a
@@ -293,8 +293,8 @@ namespace Heliopause.GeometryNodes
 
 					// The frame: the first box's along, turned into the first quarter so its quarter turns share it
 					float turn = Mathf.Repeat(Mathf.Atan2(boxes[first].Along.y, boxes[first].Along.x), Mathf.PI / 2);
-					Vector2 e1 = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)), e2 = new Vector2(-e1.y, e1.x);
-					List<int> group = new List<int>();
+					Vector2 e1 = new(Mathf.Cos(turn), Mathf.Sin(turn)), e2 = new(-e1.y, e1.x);
+					List<int> group = new();
 					for (int k = first; k < boxes.Count; k++)
 					{
 						float across = Mathf.Abs(Vector2.Dot(boxes[k].Along.normalized, e1));

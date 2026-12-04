@@ -75,7 +75,7 @@ namespace Layout
 		[Tooltip("Junctions joined by a link shorter than this (m) become one ladder on one straight")]
 		[Range(0, 800)] public float MergeBelow;
 
-		public static CorridorSettings Default => new CorridorSettings
+		public static CorridorSettings Default => new()
 		{
 			MainRadius = 300, BranchRadius = 190, MaxStray = 60, RiverRounding = 3, Spacing = 10, BridgeApproach = 15, GradeCrossingRadius = 30, JunctionRadius = 50, RiverClearance = 7,
 			TurnoutLength = 40, StationStraight = 70, AlignTolerance = 20, MergeBelow = 500,
@@ -159,13 +159,13 @@ namespace Layout
 			RiverCourse[] gridRivers = null, System.Func<Vector3, float> railGround = null, System.Func<Vector3, float> railLake = null,
 			System.Func<Vector3, Vector3> railMeeting = null, System.Func<Vector3, float> railBare = null, float channelDepth = 2)
 		{
-			List<Corridor> corridors = new List<Corridor>();
+			List<Corridor> corridors = new();
 			corridors.AddRange(gridRivers != null ? GridCourses(gridRivers, cells, settings) : RiverCourses(cells, rivers, settings));
-			List<Node> junctions = new List<Node>();
+			List<Node> junctions = new();
 			int looped = 0, merged = 0;
 			string notes = "";
 			string lakeNotes = "";
-			List<RailAlignment.RiverCrossing> riverCrossings = new List<RailAlignment.RiverCrossing>();
+			List<RailAlignment.RiverCrossing> riverCrossings = new();
 			if (routes != null)
 			{
 				corridors.AddRange(RailNetwork(cells, routes, settlements, settings));
@@ -221,11 +221,11 @@ namespace Layout
 		/// the country there is a junction
 		private static List<Corridor> RailNetwork(WorldCells cells, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings)
 		{
-			Dictionary<int, HashSet<int>> links = new Dictionary<int, HashSet<int>>();
-			HashSet<(int, int)> mainSteps = new HashSet<(int, int)>();
-			Dictionary<int, (float sum, int count)> heights = new Dictionary<int, (float, int)>();
-			Dictionary<(int, int), float> stepGrades = new Dictionary<(int, int), float>();
-			HashSet<int> stations = new HashSet<int>();
+			Dictionary<int, HashSet<int>> links = new();
+			HashSet<(int, int)> mainSteps = new();
+			Dictionary<int, (float sum, int count)> heights = new();
+			Dictionary<(int, int), float> stepGrades = new();
+			HashSet<int> stations = new();
 			foreach (Route route in routes.Routes)
 			{
 				stations.Add(route.cells[0]);
@@ -251,8 +251,8 @@ namespace Layout
 			}
 
 			bool IsNode(int c) => stations.Contains(c) || links[c].Count != 2;
-			List<Corridor> corridors = new List<Corridor>();
-			HashSet<(int, int)> walked = new HashSet<(int, int)>();
+			List<Corridor> corridors = new();
+			HashSet<(int, int)> walked = new();
 			foreach (int start in links.Keys)
 			{
 				if (!IsNode(start))
@@ -266,7 +266,7 @@ namespace Layout
 						continue;
 					}
 					// Walk the stretch to the next node
-					List<int> stretch = new List<int> { start };
+					List<int> stretch = new() { start };
 					int previous = start;
 					int here = first;
 					bool main = false;
@@ -293,8 +293,8 @@ namespace Layout
 						previous = here;
 						here = next;
 					}
-					List<Vector3> path = new List<Vector3>();
-					List<float> track = new List<float>();
+					List<Vector3> path = new();
+					List<float> track = new();
 					foreach (int c in stretch)
 					{
 						path.Add(cells.Seeds[c]);
@@ -323,7 +323,7 @@ namespace Layout
 					feeders[rivers.Downstream[c]]++;
 				}
 			}
-			List<Corridor> courses = new List<Corridor>();
+			List<Corridor> courses = new();
 			for (int c = 0; c < count; c++)
 			{
 				// A course starts at a river cell nothing feeds (a source) or where two or more join (below a confluence)
@@ -331,8 +331,8 @@ namespace Layout
 				{
 					continue;
 				}
-				List<Vector3> points = new List<Vector3>();
-				List<float> widths = new List<float>();
+				List<Vector3> points = new();
+				List<float> widths = new();
 				int here = c;
 				while (true)
 				{
@@ -368,15 +368,15 @@ namespace Layout
 		private static List<Corridor> GridCourses(RiverCourse[] gridRivers, WorldCells cells, CorridorSettings settings)
 		{
 			float seedRadius = cells.Seeds[0].magnitude;
-			List<Corridor> courses = new List<Corridor>();
+			List<Corridor> courses = new();
 			foreach (RiverCourse course in gridRivers)
 			{
-				List<Vector3> points = new List<Vector3>(course.points.Length);
+				List<Vector3> points = new(course.points.Length);
 				foreach (Vector3 p in course.points)
 				{
 					points.Add(p.normalized * seedRadius);
 				}
-				List<float> widths = new List<float>(course.widths);
+				List<float> widths = new(course.widths);
 				Round(points, widths, settings.RiverRounding);
 				Resample(points, widths, null, settings.Spacing, out Vector3[] p2, out float[] w, out float[] _);
 				if (p2.Length >= 2)
@@ -410,8 +410,8 @@ namespace Layout
 			float radius = points[0].magnitude;
 			for (int pass = 0; pass < passes; pass++)
 			{
-				List<Vector3> p = new List<Vector3> { points[0] };
-				List<float> w = new List<float> { widths[0] };
+				List<Vector3> p = new() { points[0] };
+				List<float> w = new() { widths[0] };
 				for (int i = 0; i < points.Count - 1; i++)
 				{
 					p.Add(Vector3.Lerp(points[i], points[i + 1], 0.25f).normalized * radius);
@@ -466,7 +466,7 @@ namespace Layout
 		/// from the path it was routed along; the track's height carried with it
 		private static Corridor Railway(List<Vector3> path, List<float> track, bool main, RouteSettings routeSettings, CorridorSettings settings)
 		{
-			List<float> widths = new List<float>();
+			List<float> widths = new();
 			float width = main ? routeSettings.MainWidth : routeSettings.BranchWidth;
 			foreach (Vector3 _ in path)
 			{
@@ -503,7 +503,7 @@ namespace Layout
 		private class RiverIndex
 		{
 			private readonly List<Corridor> corridors;
-			private readonly Dictionary<(int, int, int), List<(int corridor, int segment)>> boxes = new Dictionary<(int, int, int), List<(int, int)>>();
+			private readonly Dictionary<(int, int, int), List<(int corridor, int segment)>> boxes = new();
 			private const float Box = 60;
 
 			public RiverIndex(List<Corridor> corridors)
@@ -579,11 +579,11 @@ namespace Layout
 		/// meeting there still meets), then the line is drawn smooth again; repeated until nothing moves
 		private static void KeepRailwaysOffRivers(List<Corridor> corridors, CorridorSettings settings)
 		{
-			RiverIndex rivers = new RiverIndex(corridors);
+			RiverIndex rivers = new(corridors);
 			List<Corridor> railways = corridors.FindAll(c => IsRailway(c.kind));
 
 			// The true crossings, where a line goes from one bank to the other: left as they are, for the bridges
-			List<Vector3> crossings = new List<Vector3>();
+			List<Vector3> crossings = new();
 			foreach (Corridor railway in railways)
 			{
 				foreach (Corridor river in corridors)
@@ -646,7 +646,7 @@ namespace Layout
 			}
 
 			// Stations first: each end shared by several lines is moved once, to the bank its lines mostly leave by
-			Dictionary<Vector3, Vector3> movedEnds = new Dictionary<Vector3, Vector3>();
+			Dictionary<Vector3, Vector3> movedEnds = new();
 			foreach (Corridor railway in railways)
 			{
 				foreach (int end in new[] { 0, railway.points.Length - 1 })
@@ -749,8 +749,8 @@ namespace Layout
 		/// Every place two corridors meet, typed: segments are bucketed by cell, and each pair near enough is tested
 		private static List<Node> FindCrossings(List<Corridor> corridors, WorldCells cells, WorldSettlements settlements, CorridorSettings settings)
 		{
-			List<Node> nodes = new List<Node>();
-			Dictionary<int, List<(int corridor, int segment)>> byCell = new Dictionary<int, List<(int, int)>>();
+			List<Node> nodes = new();
+			Dictionary<int, List<(int corridor, int segment)>> byCell = new();
 			for (int k = 0; k < corridors.Count; k++)
 			{
 				Vector3[] p = corridors[k].points;
@@ -767,11 +767,11 @@ namespace Layout
 			}
 
 			// Each pair of segments once (a bucket's neighbours overlap the next bucket's)
-			HashSet<(int, int, int, int)> seen = new HashSet<(int, int, int, int)>();
+			HashSet<(int, int, int, int)> seen = new();
 			foreach (KeyValuePair<int, List<(int corridor, int segment)>> bucket in byCell)
 			{
 				// Segments in this cell against those in this cell and its neighbours
-				List<(int corridor, int segment)> near = new List<(int, int)>(bucket.Value);
+				List<(int corridor, int segment)> near = new(bucket.Value);
 				for (int n = 0; n < cells.CornerCount(bucket.Key); n++)
 				{
 					if (byCell.TryGetValue(cells.Neighbour(bucket.Key, n), out List<(int, int)> more))
@@ -893,7 +893,7 @@ namespace Layout
 			Vector3 up = mid.normalized;
 			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
 			Vector3 north = Vector3.Cross(up, east);
-			Vector2 P(Vector3 v) => new Vector2(Vector3.Dot(v - mid, east), Vector3.Dot(v - mid, north));
+			Vector2 P(Vector3 v) => new(Vector3.Dot(v - mid, east), Vector3.Dot(v - mid, north));
 			Vector2 p = P(a0);
 			Vector2 r = P(a1) - p;
 			Vector2 q = P(b0);
@@ -927,8 +927,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -981,8 +981,8 @@ namespace Layout
 
 		public static WorldCorridors FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world corridors file");
@@ -999,7 +999,7 @@ namespace Layout
 			Corridor[] corridors = new Corridor[reader.ReadInt32()];
 			for (int k = 0; k < corridors.Length; k++)
 			{
-				Corridor corridor = new Corridor { kind = (ClaimKind)reader.ReadByte() };
+				Corridor corridor = new() { kind = (ClaimKind)reader.ReadByte() };
 				bool hasTrack = reader.ReadBoolean();
 				corridor.grade = reader.ReadSingle();
 				corridor.startStation = reader.ReadBoolean();

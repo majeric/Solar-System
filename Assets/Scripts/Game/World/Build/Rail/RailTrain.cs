@@ -102,7 +102,7 @@ namespace World
 		public static RailTrain Make(RailNetwork network, RailLine line, RailStop stop)
 		{
 			string name = $"Train at {stop.Name}";
-			GameObject go = new GameObject(name) { layer = network.gameObject.layer };
+			GameObject go = new(name) { layer = network.gameObject.layer };
 			RailTrain train = go.AddComponent<RailTrain>();
 			train._network = network;
 			train._body = network.Body;
@@ -172,7 +172,7 @@ namespace World
 			}
 
 			shut.Build(holder, materials, true, gameObject.layer);
-			Dictionary<string, Transform> named = new Dictionary<string, Transform>();
+			Dictionary<string, Transform> named = new();
 			foreach (Transform t in holder.GetComponentsInChildren<Transform>(true))
 			{
 				named.TryAdd(t.name, t);
@@ -183,7 +183,7 @@ namespace World
 			}
 
 			// Each piece to its car: by the car its node group is named for, else by where it stands along the train
-			List<Transform> pieces = new List<Transform>();
+			List<Transform> pieces = new();
 			foreach (Transform piece in holder)
 			{
 				pieces.Add(piece);
@@ -197,7 +197,7 @@ namespace World
 			Destroy(holder.gameObject);
 
 			// The doors: each slides from shut to open; shut, a thin box stands in its opening
-			Dictionary<string, Vector3> openAt = new Dictionary<string, Vector3>();
+			Dictionary<string, Vector3> openAt = new();
 			foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in open.Objects)
 			{
 				openAt[name] = Centre(meshes);
@@ -213,7 +213,7 @@ namespace World
 				// (both centres in the train's frame, as the door's own holders are: the slide is the same in either)
 				Vector3 at = Centre(meshes);
 				Transform car = door.GetComponentInParent<MonorailCar>().transform;
-				GameObject block = new GameObject(name + " Shut") { layer = gameObject.layer };
+				GameObject block = new(name + " Shut") { layer = gameObject.layer };
 				block.transform.SetParent(car, false);
 				block.transform.localPosition = car.InverseTransformPoint(at);
 				BoxCollider box = block.AddComponent<BoxCollider>();
@@ -295,7 +295,7 @@ namespace World
 
 		private static Vector3 Centre(List<GeometryOutput.MeshPart> meshes)
 		{
-			Bounds b = new Bounds();
+			Bounds b = new();
 			bool any = false;
 			foreach (GeometryOutput.MeshPart part in meshes)
 			{
@@ -322,7 +322,7 @@ namespace World
 		private void Seat(Transform anchor)
 		{
 			MonorailCar car = anchor.GetComponentInParent<MonorailCar>();
-			GameObject zone = new GameObject(anchor.name + " Zone") { layer = gameObject.layer };
+			GameObject zone = new(anchor.name + " Zone") { layer = gameObject.layer };
 			zone.transform.SetParent(car.transform, false);
 			zone.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
 			BoxCollider trigger = zone.AddComponent<BoxCollider>();
@@ -341,7 +341,7 @@ namespace World
 
 		private void Cab(string name, Transform car, Vector3 at, int direction)
 		{
-			GameObject zone = new GameObject(name) { layer = gameObject.layer };
+			GameObject zone = new(name) { layer = gameObject.layer };
 			zone.transform.SetParent(car, false);
 			zone.transform.position = at;
 			BoxCollider trigger = zone.AddComponent<BoxCollider>();
@@ -1018,7 +1018,7 @@ namespace World
 			else
 			{
 				Showing = this;
-				float wheel = Time.timeScale > 0 ? Input.mouseScrollDelta.y : 0;
+				float wheel = Time.timeScale > 0 ? GameInput.Wheel : 0;
 				if (wheel != 0)
 				{
 					train.Choose(direction, wheel < 0 ? 1 : -1);
@@ -1215,8 +1215,8 @@ namespace World
 			}
 
 			float sensitivity = (_rider.inputSettings ? _rider.inputSettings.mouseSensitivity : 100) / 10 * _rider.mouseSensitivityMultiplier;
-			_yaw = Mathf.Clamp(_yaw + Input.GetAxisRaw("Mouse X") * sensitivity, -160, 160);
-			_pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * sensitivity, -85, 85);
+			_yaw = Mathf.Clamp(_yaw + GameInput.Look.x * sensitivity, -160, 160);
+			_pitch = Mathf.Clamp(_pitch - GameInput.Look.y * sensitivity, -85, 85);
 			eye.localRotation = Quaternion.Euler(_pitch, _yaw, 0);
 		}
 

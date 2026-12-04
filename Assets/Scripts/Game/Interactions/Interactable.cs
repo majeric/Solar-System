@@ -162,7 +162,7 @@ public class Interactable : MonoBehaviour
 			ShowInteractMessage();
 		}
 
-		if (Input.GetKeyDown(KeyCode.F))
+		if (GameInput.Interact.WasPressedThisFrame())
 		{
 			Press();
 		}

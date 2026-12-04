@@ -164,7 +164,7 @@ namespace World
 		public bool edge;
 		public int[] neighbours;
 
-		public Vec3 Direction => new Vec3(x, y, z);
+		public Vec3 Direction => new(x, y, z);
 		public bool Dry => !sea && !lake;
 	}
 
@@ -401,11 +401,11 @@ namespace World
 		public Vec3[] Sites;
 		/// The cells split by a railway, as pairs (the smaller id times 65536 plus the larger): the line, and how far
 		/// its curve strays from their shared border (m)
-		public Dictionary<long, (int Rail, double Dev)> RailPairs = new Dictionary<long, (int, double)>();
+		public Dictionary<long, (int Rail, double Dev)> RailPairs = new();
 		/// The route cells' sites as the railway planned them, before any was moved by a split
 		public Dictionary<int, Vec3> RouteSites;
 
-		public List<string> Log = new List<string>();
+		public List<string> Log = new();
 		public PlanCell[] Cells => Plan.cells;
 
 		/// Metres over the ground between two cells' sites

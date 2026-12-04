@@ -45,14 +45,14 @@ namespace World
 		/// from and to narrow it to a stretch of that line (m).
 		public static List<Hit> Sweep(RailNetwork network, out string summary, string lineName = null, float from = 0, float to = float.MaxValue)
 		{
-			List<Hit> hits = new List<Hit>();
+			List<Hit> hits = new();
 			float radius = network.Radius;
 			Transform body = network.Body.transform;
 			CelestialBodyGenerator generator = network.Body.GetComponentInChildren<CelestialBodyGenerator>();
 
 			// The ground: at the middle and both edges of the gauge, over the open line only (tunnels are under it by design)
-			List<(RailLine Line, int Sample)> where = new List<(RailLine, int)>();
-			List<Vector3> probes = new List<Vector3>();
+			List<(RailLine Line, int Sample)> where = new();
+			List<Vector3> probes = new();
 			foreach (RailLine line in network.Lines)
 			{
 				if (lineName != null && line.Name != lineName)
@@ -97,7 +97,7 @@ namespace World
 			Transform own = network.transform;
 			RailTrain train = network.Train;
 			Collider[] overlaps = new Collider[256];
-			List<Renderer> renderers = new List<Renderer>();
+			List<Renderer> renderers = new();
 			foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
 			{
 				Vector3 size = r.bounds.size;
@@ -107,7 +107,7 @@ namespace World
 				}
 			}
 
-			Dictionary<Vector3Int, List<Renderer>> grid = new Dictionary<Vector3Int, List<Renderer>>();
+			Dictionary<Vector3Int, List<Renderer>> grid = new();
 			foreach (Renderer r in renderers)
 			{
 				Bounds b = r.bounds;
@@ -118,7 +118,7 @@ namespace World
 					{
 						for (int z = lo.z; z <= hi.z; z++)
 						{
-							Vector3Int key = new Vector3Int(x, y, z);
+							Vector3Int key = new(x, y, z);
 							if (!grid.TryGetValue(key, out List<Renderer> list))
 							{
 								list = new List<Renderer>();
@@ -133,8 +133,8 @@ namespace World
 
 			// (the margin at the sides and over the roof, not under the floor: what lies on the ballast, a level crossing's
 			// panels and the bed's own ground, stands under the train)
-			Vector3 half = new Vector3(HalfWidth + Margin, (Roof + Margin - Floor) / 2, RailLine.Spacing / 2);
-			HashSet<Object> seen = new HashSet<Object>();
+			Vector3 half = new(HalfWidth + Margin, (Roof + Margin - Floor) / 2, RailLine.Spacing / 2);
+			HashSet<Object> seen = new();
 			// The colliders are where physics has them: the planet's rigidbody pose, not its transform (interpolated
 			// between steps, it put the gauge a metre or more off the ground's colliders, 2026-10-24)
 			Physics.SyncTransforms();
@@ -165,7 +165,7 @@ namespace World
 				// Renderers' bounds follow the transforms
 				centre = body.TransformPoint(line.Point(i, radius)) + body.TransformDirection(line.Up[i]) * ((Roof + Margin + Floor) / 2);
 				rotation = Quaternion.LookRotation(body.TransformDirection(line.Tangent(i, radius)), body.TransformDirection(line.Up[i]));
-				Bounds box = new Bounds(centre, Vector3.zero);
+				Bounds box = new(centre, Vector3.zero);
 				foreach (Vector3 corner in new[] { new Vector3(-1, -1, -1), new Vector3(1, 1, 1), new Vector3(-1, 1, 1), new Vector3(1, -1, -1) })
 				{
 					box.Encapsulate(centre + rotation * Vector3.Scale(corner, half));

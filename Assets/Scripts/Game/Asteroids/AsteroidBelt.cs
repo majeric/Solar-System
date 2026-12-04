@@ -368,7 +368,7 @@ namespace Asteroids
 		private void Generate()
 		{
 			AsteroidBeltSettings s = settings;
-			Random random = new Random(s.seed);
+			Random random = new(s.seed);
 			int count = Mathf.Max(1, s.rockCount);
 			AsteroidOrbit[] orbits = new AsteroidOrbit[count];
 			_variants = Mathf.Clamp(s.meshVariants, 1, 8);
@@ -451,7 +451,7 @@ namespace Asteroids
 				highest = Math.Max(highest, o.a * (1 + o.e) + o.radius);
 			}
 
-			StringBuilder text = new StringBuilder($"Asteroid belt: {Orbits.Length:N0} rocks between {lowest / 1000:N0} and {highest / 1000:N0} km from the sun");
+			StringBuilder text = new($"Asteroid belt: {Orbits.Length:N0} rocks between {lowest / 1000:N0} and {highest / 1000:N0} km from the sun");
 			bool clear = true;
 
 			CelestialBody[] bodies = NBodySimulation.Bodies;
@@ -474,9 +474,9 @@ namespace Asteroids
 				}
 
 				double mass = 0;
-				Vector3d r = new Vector3d();
-				Vector3d v = new Vector3d();
-				StringBuilder members = new StringBuilder();
+				Vector3d r = new();
+				Vector3d v = new();
+				StringBuilder members = new();
 				for (int i = 0; i < bodies.Length; i++)
 				{
 					int top = i;
@@ -784,7 +784,7 @@ namespace Asteroids
 			for (int b = 0; b < _buckets; b++)
 			{
 				bool dots = b == _buckets - 1;
-				MaterialPropertyBlock block = new MaterialPropertyBlock();
+				MaterialPropertyBlock block = new();
 				block.SetBuffer(InstancesId, _piles[b]);
 				block.SetInteger(InstanceOffsetId, 0);
 				_params[b] = new RenderParams(dots ? _dotMaterial : _rockMaterial)
@@ -990,7 +990,7 @@ namespace Asteroids
 			// overlap simply draw the same pixels twice; the dots and the glow are blended, and share that strip out at a
 			// seam (AsteroidImpostor.shader, AsteroidBeltGlow.shader), as the sun's corona does
 			float reach = Mathf.Max(CameraSplit.FarDistance, settings.maxDrawDistance);
-			Bounds bounds = new Bounds(camWorld, Vector3.one * (2 * reach));
+			Bounds bounds = new(camWorld, Vector3.one * (2 * reach));
 			for (int b = 0; b < _buckets; b++)
 			{
 				_params[b].camera = cam;
@@ -1244,7 +1244,7 @@ namespace Asteroids
 			}
 			GraphicsBuffer.IndirectDrawIndexedArgs[] args = new GraphicsBuffer.IndirectDrawIndexedArgs[_buckets];
 			_argsBuffer.GetData(args);
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			uint detailed = 0, coarse = 0;
 			for (int b = 0; b < _variants; b++)
 			{
@@ -1269,7 +1269,7 @@ namespace Asteroids
 			{
 				return $"not ready (sun {(_sun ? _sun.bodyName : "none")}, enabled {enabled})";
 			}
-			StringBuilder text = new StringBuilder();
+			StringBuilder text = new();
 			text.AppendLine($"frame {Time.frameCount}: placed {_placements} times, last in frame {_lastPlacedFrame}, frames with no main camera {_framesWithoutCamera}");
 			text.AppendLine($"camera '{_lastCamera}' at {_lastCameraWorld}, sun at {_lastSunWorld}, sim {SimTime:F2} s, render {RenderTime:F2} s, epoch {_epoch:F0}, dt {_lastDt:F3}");
 			text.AppendLine($"pixels per radian {_lastPixelsPerRadian:F0}, detail {settings.detailPixels} px, dot {settings.impostorPixels} px, min dot {settings.impostorMinPixels} px, " +
@@ -1278,7 +1278,7 @@ namespace Asteroids
 			GraphicsBuffer.IndirectDrawIndexedArgs[] args = new GraphicsBuffer.IndirectDrawIndexedArgs[_buckets];
 			_argsBuffer.GetData(args);
 			uint[] counter = new uint[5];
-			GraphicsBuffer counterBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 5, sizeof(uint));
+			GraphicsBuffer counterBuffer = new(GraphicsBuffer.Target.IndirectArguments, 5, sizeof(uint));
 			text.Append("piles (indices/instances/append counter): ");
 			for (int b = 0; b < _buckets; b++)
 			{

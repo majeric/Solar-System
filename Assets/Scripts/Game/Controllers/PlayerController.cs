@@ -144,7 +144,7 @@ public class PlayerController : GravityObject
 	/// (Majeric, 2026-12-01: "add logging for the player for those types of step over collisions so we can check why
 	/// they are failing")
 	[Header("Debug")] public bool logStepFailures = true;
-	private readonly System.Collections.Generic.Dictionary<Collider, float> _stepLogged = new System.Collections.Generic.Dictionary<Collider, float>();
+	private readonly System.Collections.Generic.Dictionary<Collider, float> _stepLogged = new();
 	/// For the physics tests: a world-space direction to walk in, used instead of the keys while it is set
 	[System.NonSerialized] public Vector3 scriptedWalk;
 	/// For the physics tests: a roll to hold (1 as Q, -1 as E), used instead of the keys while it is set
@@ -311,7 +311,7 @@ public class PlayerController : GravityObject
 
 		// Movement input
 		_isGrounded = IsGrounded();
-		Vector3 input = new Vector3(GameInput.Axis(GameInput.Left, GameInput.Right), 0, GameInput.Axis(GameInput.Back, GameInput.Forward));
+		Vector3 input = new(GameInput.Axis(GameInput.Left, GameInput.Right), 0, GameInput.Axis(GameInput.Back, GameInput.Forward));
 		_climbInput = input.z;
 		if (scriptedWalk != Vector3.zero)
 		{

@@ -63,7 +63,7 @@ public class SceneCamEditor : Editor
 		if (GUILayout.Button("Save Current View"))
 		{
 			Undo.RecordObject(manager, "Save View");
-			SceneCamManager.SavedView newView = new SceneCamManager.SavedView();
+			SceneCamManager.SavedView newView = new();
 			newView.name = $"View ({manager.savedViews.Count})";
 			newView.pivot = activeSceneView.pivot;
 			newView.rotation = activeSceneView.rotation;

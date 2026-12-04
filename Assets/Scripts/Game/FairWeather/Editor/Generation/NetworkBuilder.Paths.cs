@@ -24,8 +24,8 @@ namespace FairWeather.Generation
 					{
 						continue;
 					}
-					Vector2 from = new Vector2(s0, side * _set.mainStreetA);
-					Vector2 to = new Vector2(s1, side * _set.mainStreetA);
+					Vector2 from = new(s0, side * _set.mainStreetA);
+					Vector2 to = new(s1, side * _set.mainStreetA);
 					List<Vector2> path = _finder.Find(from, to, _set.trailGrade, _set.trailWander, _context.Seed("Networks.Routes", $"trail{side}{s0:F0}"));
 					if (path == null)
 					{
@@ -42,12 +42,12 @@ namespace FairWeather.Generation
 					// Start on the flank away from the falls
 					LandUse.Fall fall = _land.falls.Find(f => f.peak == k);
 					float away = fall != null ? -Mathf.Sign(Space.Delta(peak.s, fall.bottomS)) : 1;
-					Vector2 foot = new Vector2(Space.Wrap(peak.s + away * peak.radius * peak.stretch * 1.05f), side * 90);
+					Vector2 foot = new(Space.Wrap(peak.s + away * peak.radius * peak.stretch * 1.05f), side * 90);
 					if (Wet(foot.x, foot.y))
 					{
 						foot.y = side * 70;
 					}
-					Vector2 summit = new Vector2(peak.s, peak.a + side * -6);
+					Vector2 summit = new(peak.s, peak.a + side * -6);
 					// Start from the nearest way below, so the path isn't cut off from the rest of the network
 					if (NearestWay(foot, out Vector2 onWay) < 250)
 					{
@@ -70,7 +70,7 @@ namespace FairWeather.Generation
 				for (int k = 0; k < _land.lakes.Count; k++)
 				{
 					LandUse.Place lake = _land.lakes[k];
-					List<Vector2> points = new List<Vector2>();
+					List<Vector2> points = new();
 					for (float t = 0f; t < 360; t += 6)
 					{
 						float ds = Mathf.Cos(t * Mathf.Deg2Rad);
@@ -84,10 +84,10 @@ namespace FairWeather.Generation
 
 				foreach (LandUse.Cell cell in _land.cells.Where(c => c.use == Use.Parkland || c.use == Use.Forest && c.weekendWoods))
 				{
-					Random rng = new Random(_context.Seed("Networks.Routes", "loop" + cell.id));
+					Random rng = new(_context.Seed("Networks.Routes", "loop" + cell.id));
 					int radius = cell.use == Use.Parkland ? 38 : 55;
 					float a0 = Mathf.Sign(cell.a) * Mathf.Clamp(Mathf.Abs(cell.a), Space.PathOuter + radius * 0.8f + 10, Space.HalfWidth - radius * 0.8f - 10);
-					List<Vector2> points = new List<Vector2>();
+					List<Vector2> points = new();
 					float phase = (float)rng.NextDouble() * 10;
 					for (float t = 0f; t < 360; t += 8)
 					{
@@ -106,7 +106,7 @@ namespace FairWeather.Generation
 			private void JoinFeet()
 			{
 				List<Networks.Route> ground = _net.routes.Where(r => !r.elevated && Networks.Paved(r.kind)).ToList();
-				List<(Vector3 foot, Vector3 from, string name)> feet = new List<(Vector3 foot, Vector3 from, string name)>();
+				List<(Vector3 foot, Vector3 from, string name)> feet = new();
 				foreach (Networks.Route route in _net.routes.Where(r => r.elevated && r.points.Count >= 2))
 				{
 					if (route.kind == Kind.Skywalk && route.stairs)
@@ -143,8 +143,8 @@ namespace FairWeather.Generation
 						{
 							Vector3 p0 = route.points[k];
 							Vector3 p1 = route.points[(k + 1) % route.points.Count];
-							Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
-							Vector2 rel = new Vector2(Space.Delta(p0.x, start.x), start.y - p0.y);
+							Vector2 seg = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+							Vector2 rel = new(Space.Delta(p0.x, start.x), start.y - p0.y);
 							float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 							float d = (rel - seg * t).magnitude - route.width / 2;
 							if (d >= best)
@@ -161,7 +161,7 @@ namespace FairWeather.Generation
 					{
 						continue; // already on a way, or nothing near
 					}
-					List<Vector2> points = new List<Vector2> { new(foot.x, foot.y), start };
+					List<Vector2> points = new() { new(foot.x, foot.y), start };
 					if (Wet(nearest.x, nearest.y) || Wet((start.x + nearest.x) / 2, (start.y + nearest.y) / 2))
 					{
 						continue;
@@ -184,8 +184,8 @@ namespace FairWeather.Generation
 					{
 						Vector3 p0 = route.points[k];
 						Vector3 p1 = route.points[(k + 1) % route.points.Count];
-						Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
-						Vector2 rel = new Vector2(Space.Delta(p0.x, p.x), p.y - p0.y);
+						Vector2 seg = new(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 rel = new(Space.Delta(p0.x, p.x), p.y - p0.y);
 						float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 						float d = (rel - seg * t).magnitude;
 						if (d >= best || Wet(p0.x + seg.x * t, p0.y + seg.y * t))

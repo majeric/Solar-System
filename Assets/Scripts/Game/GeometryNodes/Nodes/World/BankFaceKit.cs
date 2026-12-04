@@ -179,10 +179,10 @@ namespace Heliopause.GeometryNodes
 
 		public static Geometry Build(Spec s)
 		{
-			RuinWriter w = new RuinWriter(s.colliders) { Material = Plain };
+			RuinWriter w = new(s.colliders) { Material = Plain };
 			float skew = Mathf.Clamp(Mathf.Abs(s.skew), 0, 45) * Mathf.Sign(s.skew == 0 ? 1 : s.skew) * Mathf.Deg2Rad;
-			Frame f = new Frame { tan = Mathf.Tan(skew), cos = Mathf.Cos(skew), sin = Mathf.Sin(skew) };
-			List<Opening> openings = new List<Opening>(s.openings);
+			Frame f = new() { tan = Mathf.Tan(skew), cos = Mathf.Cos(skew), sin = Mathf.Sin(skew) };
+			List<Opening> openings = new(s.openings);
 			openings.Sort((a, b) => a.middle.CompareTo(b.middle));
 			float coping = CopingOf(s);
 			float top = coping - Coping;
@@ -231,7 +231,7 @@ namespace Heliopause.GeometryNodes
 				Wing(w, f, left, left + WingThick, w0, w1, coping, wall, dressed);
 				Wing(w, f, right - WingThick, right, w0, w1, coping, wall, dressed);
 			}
-			List<PointLightData> lights = new List<PointLightData>();
+			List<PointLightData> lights = new();
 			foreach (Opening o in openings)
 			{
 				Barrel(w, f, o, s, barrel, footing, lights);
@@ -252,7 +252,7 @@ namespace Heliopause.GeometryNodes
 		private static float Right(Frame f, Opening o) => (o.middle + o.span / 2) / f.cos;
 
 		/// A rectangle in the face's plane (x along, y up), anticlockwise
-		private static List<Vector2> Rect(float x0, float x1, float y0, float y1) => new List<Vector2> { new(x0, y0), new(x1, y0), new(x1, y1), new(x0, y1) };
+		private static List<Vector2> Rect(float x0, float x1, float y0, float y1) => new() { new(x0, y0), new(x1, y0), new(x1, y1), new(x0, y1) };
 
 		/// An arch's centre's height and radius (square to the stream)
 		private static void Circle(Opening o, out float radius, out float centre, out float half)
@@ -279,7 +279,7 @@ namespace Heliopause.GeometryNodes
 		private static List<Vector2> RingOutline(Frame f, Opening o, float depth)
 		{
 			Circle(o, out float radius, out float _, out float half);
-			List<Vector2> ring = new List<Vector2>();
+			List<Vector2> ring = new();
 			Arc(ring, f, o, radius, -half, half);
 			Arc(ring, f, o, radius + depth, half, -half);
 			return ring;
@@ -289,14 +289,14 @@ namespace Heliopause.GeometryNodes
 		/// the footing, so the outline has no holes), the opening's sides and soffit through the wall a shade darker
 		private static void Headwall(RuinWriter w, Frame f, List<Opening> openings, float left, float right, float top, float z0, float z1, Color wall, Color soffit)
 		{
-			List<Vector2> outline = new List<Vector2> { new(left, -Footing) };
-			List<bool> dark = new List<bool> { false };
+			List<Vector2> outline = new() { new(left, -Footing) };
+			List<bool> dark = new() { false };
 			foreach (Opening o in openings)
 			{
 				Circle(o, out float radius, out float _, out float half);
 				outline.Add(new Vector2(Left(f, o), -Footing));
 				dark.Add(true);
-				List<Vector2> arc = new List<Vector2>();
+				List<Vector2> arc = new();
 				Arc(arc, f, o, radius, -half, half);
 				foreach (Vector2 p in arc)
 				{
@@ -321,9 +321,9 @@ namespace Heliopause.GeometryNodes
 		{
 			Circle(o, out float radius, out float _, out float half);
 			float l = Left(f, o), r = Right(f, o), t = Lining / f.cos;
-			List<Vector2> lining = new List<Vector2> { new(l - t, -Footing), new(l, -Footing) };
-			List<bool> dark = new List<bool> { false, true };
-			List<Vector2> arc = new List<Vector2>();
+			List<Vector2> lining = new() { new(l - t, -Footing), new(l, -Footing) };
+			List<bool> dark = new() { false, true };
+			List<Vector2> arc = new();
 			Arc(arc, f, o, radius, -half, half);
 			foreach (Vector2 p in arc)
 			{
@@ -336,7 +336,7 @@ namespace Heliopause.GeometryNodes
 			dark.Add(false);
 			lining.Add(new Vector2(r + t, o.springing));
 			dark.Add(false);
-			List<Vector2> back = new List<Vector2>();
+			List<Vector2> back = new();
 			Arc(back, f, o, radius + Lining, half, -half);
 			foreach (Vector2 p in back)
 			{
@@ -358,7 +358,7 @@ namespace Heliopause.GeometryNodes
 			}
 			if (s.colliders)
 			{
-				Vector3 along = new Vector3(f.sin, 0, f.cos), across = new Vector3(f.cos, 0, -f.sin);
+				Vector3 along = new(f.sin, 0, f.cos), across = new(f.cos, 0, -f.sin);
 				float length = reach / f.cos, floorTop = o.passage ? o.floor : 0;
 				string what = o.passage ? "Passage" : "Stream Arch";
 				w.Collide($"{what} Floor", new Vector3(o.middle, (floorTop - Footing) / 2, 0), across, Vector3.up, new Vector3(o.span / 2, (floorTop + Footing) / 2, length));
@@ -399,7 +399,7 @@ namespace Heliopause.GeometryNodes
 		private static void Wing(RuinWriter w, Frame f, float x0, float x1, float z0, float z1, float top, Color wall, Color cap)
 		{
 			float drop = Mathf.Abs(z1 - z0) / 2;
-			Vector3 P(float x, float y, float z) => new Vector3(x + z * f.tan, y, z);
+			Vector3 P(float x, float y, float z) => new(x + z * f.tan, y, z);
 			float t0 = top, t1 = top - drop;
 			Vector3[] c =
 			{
@@ -408,7 +408,7 @@ namespace Heliopause.GeometryNodes
 			};
 			Hexahedron(w, c, wall, cap);
 			{
-				Vector3 min = new Vector3(Mathf.Min(x0, x1) + (z0 + z1) / 2 * f.tan, -Footing, Mathf.Min(z0, z1)), max = new Vector3(Mathf.Max(x0, x1) + (z0 + z1) / 2 * f.tan, (t0 + t1) / 2, Mathf.Max(z0, z1));
+				Vector3 min = new(Mathf.Min(x0, x1) + (z0 + z1) / 2 * f.tan, -Footing, Mathf.Min(z0, z1)), max = new(Mathf.Max(x0, x1) + (z0 + z1) / 2 * f.tan, (t0 + t1) / 2, Mathf.Max(z0, z1));
 				w.Collide("Wing Wall", min, max);
 			}
 		}
@@ -463,7 +463,7 @@ namespace Heliopause.GeometryNodes
 				Vector2 a = outline[i], b = outline[(i + 1) % n];
 				area += a.x * b.y - b.x * a.y;
 			}
-			List<Vector2> loop = new List<Vector2>(outline);
+			List<Vector2> loop = new(outline);
 			List<bool> shade = dark != null ? new List<bool>(dark) : null;
 			if (area < 0)
 			{
@@ -471,7 +471,7 @@ namespace Heliopause.GeometryNodes
 				if (shade != null)
 				{
 					// (edge k ran from k to k + 1; reversed, it runs from n - 2 - k to n - 1 - k)
-					List<bool> turned = new List<bool>(n);
+					List<bool> turned = new(n);
 					for (int k = 0; k < n; k++)
 					{
 						turned.Add(shade[(2 * n - 2 - k) % n]);
@@ -479,17 +479,17 @@ namespace Heliopause.GeometryNodes
 					shade = turned;
 				}
 			}
-			Vector3 P(Vector2 p, float z) => new Vector3(p.x + z * f.tan, p.y, z);
+			Vector3 P(Vector2 p, float z) => new(p.x + z * f.tan, p.y, z);
 			foreach (float z in new[] { z0, z1 })
 			{
-				List<Vector3> cap = new List<Vector3>(n);
+				List<Vector3> cap = new(n);
 				foreach (Vector2 p in loop)
 				{
 					cap.Add(P(p, z));
 				}
-				MeshData temp = new MeshData();
+				MeshData temp = new();
 				FillCurveNode.Fill(temp, cap);
-				Vector3 facing = new Vector3(0, 0, z == z0 ? -1 : 1);
+				Vector3 facing = new(0, 0, z == z0 ? -1 : 1);
 				for (int face = 0; face < temp.FaceCount; face++)
 				{
 					Vector3[] corners = new Vector3[temp.FaceSize[face]];
@@ -522,7 +522,7 @@ namespace Heliopause.GeometryNodes
 				{
 					continue;
 				}
-				Vector3 facing = new Vector3(b.y - a.y, a.x - b.x, 0);
+				Vector3 facing = new(b.y - a.y, a.x - b.x, 0);
 				Vector3[] quad = { P(a, z0), P(b, z0), P(b, z1), P(a, z1) };
 				if (k == topEdge)
 				{
@@ -566,7 +566,7 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			float span = Mathf.Max(1, ctx.Float("Span"));
-			List<BankFace.Opening> openings = new List<BankFace.Opening>
+			List<BankFace.Opening> openings = new()
 			{
 				new BankFace.Opening { middle = 0, span = span, springing = Mathf.Max(0.3f, ctx.Float("Springing")), floor = 0 },
 			};
@@ -594,7 +594,7 @@ namespace Heliopause.GeometryNodes
 					rightEnd = Mathf.Max(rightEnd, end);
 				}
 			}
-			BankFace.Spec spec = new BankFace.Spec
+			BankFace.Spec spec = new()
 			{
 				openings = openings, inner = Mathf.Max(1, ctx.Float("Inner")), leftEnd = leftEnd, rightEnd = rightEnd, skew = ctx.Float("Skew"),
 				leastCoping = ctx.Float("Least Coping"), stone = ctx.Color("Stone"), surface = ctx.Color("Surface"), lamps = ctx.Bool("Lamps"), colliders = ctx.Bool("Colliders"),

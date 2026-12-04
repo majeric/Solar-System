@@ -34,7 +34,7 @@ namespace Heliopause.GeometryNodes
 			float depth = Mathf.Max(8, ctx.Float("Depth"));
 			int storeys = Mathf.Clamp(ctx.Int("Storeys"), 1, 3);
 			int seed = ctx.Int("Seed");
-			PrismWriter w = new PrismWriter();
+			PrismWriter w = new();
 			float top = Build(w, width, depth, storeys, seed);
 			ctx.Set("Mesh", new Geometry { Mesh = FormMesh.Finish(w) });
 			ctx.Set("Top", top);
@@ -58,8 +58,8 @@ namespace Heliopause.GeometryNodes
 			Color deck = FormKit.Sand;
 
 			// Walls: outside facing out, court side facing in, a paved court floor
-			List<Vector2> outer = new List<Vector2> { new(-hx, -hz), new(hx, -hz), new(hx, hz), new(-hx, hz) };
-			List<Vector2> court = new List<Vector2> { new(-chx, -chz), new(chx, -chz), new(chx, chz), new(-chx, chz) };
+			List<Vector2> outer = new() { new(-hx, -hz), new(hx, -hz), new(hx, hz), new(-hx, hz) };
+			List<Vector2> court = new() { new(-chx, -chz), new(chx, -chz), new(chx, chz), new(-chx, chz) };
 			w.Walls(outer, 0, h, true, wall);
 			w.Walls(court, 0, h, false, wall);
 			// (the ring under the walls closes them as one solid round the court, and the court's paving is a plate of its own a hair in
@@ -194,7 +194,7 @@ namespace Heliopause.GeometryNodes
 				for (int end = 0; end < 2; end++)
 				{
 					float run = end == 0 ? run0 : run1;
-					List<Vector3> face = new List<Vector3>();
+					List<Vector3> face = new();
 					for (int k = 0; k <= segments; k++)
 					{
 						float t = Mathf.PI * k / segments;
@@ -215,7 +215,7 @@ namespace Heliopause.GeometryNodes
 			float across = (alongX ? z1 - z0 : x1 - x0);
 			float pl = Mathf.Min(length * 0.4f, 4.5f);
 			float pa = Mathf.Max(1.2f, Mathf.Min(across - 1.3f, 2.6f));
-			Vector3 centre = new Vector3((x0 + x1) / 2, y, (z0 + z1) / 2);
+			Vector3 centre = new((x0 + x1) / 2, y, (z0 + z1) / 2);
 			float sx = alongX ? pl : pa, sz = alongX ? pa : pl;
 			const float post = 2.2f;
 			foreach (float sxn in new[] { -1f, 1f })
@@ -291,7 +291,7 @@ namespace Heliopause.GeometryNodes
 		/// The street door: a plastered portal with an arched timber door
 		private static void Gateway(PrismWriter w, float hz, Color wall)
 		{
-			Vector3 at = new Vector3(0, 0, hz);
+			Vector3 at = new(0, 0, hz);
 			FormKit.WallBox(w, at, Vector3.forward, 2.7f, 3.5f, 0.14f, wall);
 			FormKit.Arch(w, at, Vector3.forward, 1.7f, 1.9f, 0.55f, FormKit.Opening, 0.152f);
 			FormKit.Arch(w, at, Vector3.forward, 1.4f, 1.8f, 0.5f, FormKit.Timber, 0.165f);
@@ -303,20 +303,20 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < 4; k++)
 			{
 				float sx = k % 2 == 0 ? -1 : 1, sz = k < 2 ? -1 : 1;
-				Vector3 corner = new Vector3(sx * (chx - 0.4f), 0, sz * (chz - 0.4f));
+				Vector3 corner = new(sx * (chx - 0.4f), 0, sz * (chz - 0.4f));
 				FormKit.BoxAt(w, corner + Vector3.up * 0.242f, new Vector3(0.7f, 0.4f, 0.7f), wall, true);
 				FormKit.Blob(w, corner + Vector3.up * 0.62f, new Vector3(0.4f, 0.32f, 0.4f), k % 2 == 0 ? FormKit.Leaf : FormKit.LeafDark, seed + 30 + k);
 			}
 
 			float room = Mathf.Min(chx, chz);
 			float treeSide = FormKit.Hash(seed, 7) < 0.5f ? -1 : 1;
-			Vector3 tree = new Vector3(treeSide * Mathf.Min(chx * 0.35f, 2f), 0, 0);
+			Vector3 tree = new(treeSide * Mathf.Min(chx * 0.35f, 2f), 0, 0);
 			float scale = Mathf.Clamp(room * 0.45f, 0.9f, 2.2f);
 			FormKit.Cylinder(w, tree + Vector3.up * 0.04f, 0.16f * scale / 1.2f, scale * 1.6f, 6, FormKit.DarkTimber, 0.1f * scale / 1.2f);
 			FormKit.Blob(w, tree + new Vector3(0, scale * 2.0f, 0), new Vector3(scale, scale * 0.8f, scale), FormKit.Olive, seed + 1);
 			FormKit.Blob(w, tree + new Vector3(scale * 0.5f, scale * 1.6f, scale * 0.3f), new Vector3(scale * 0.6f, scale * 0.5f, scale * 0.6f), FormKit.Leaf, seed + 2);
 			float pool = Mathf.Clamp(room * 0.4f, 0.8f, 1.3f);
-			Vector3 poolAt = new Vector3(-treeSide * Mathf.Min(chx * 0.4f, 2.4f), 0, 0);
+			Vector3 poolAt = new(-treeSide * Mathf.Min(chx * 0.4f, 2.4f), 0, 0);
 			FormKit.BoxAt(w, poolAt + Vector3.up * 0.15f, new Vector3(pool * 2, 0.22f, pool * 2), FormKit.StoneGrey);
 			FormMesh.Slab(w, new[]
 			{

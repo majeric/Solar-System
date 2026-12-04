@@ -65,7 +65,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// the tests do. Returns them by name.
 		public static Dictionary<string, GeometryGraph> CreateAll(bool save = true)
 		{
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			foreach (FormDef def in Forms)
 			{
 				all[def.Name] = Make(def, save);
@@ -84,7 +84,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// The inputs that build def's form at a block, as the graph names them
 		public static Dictionary<string, object> Parameters(FormDef def, float width, float depth, int storeys, int seed, float step = 1.6f)
 		{
-			Dictionary<string, object> p = new Dictionary<string, object>
+			Dictionary<string, object> p = new()
 			{
 				["Width"] = width, ["Depth"] = depth, ["Storeys"] = storeys, ["Seed"] = seed,
 			};
@@ -150,7 +150,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder inner = GraphBuilder.New(part);
 			inner.Graph.hideFlags = HideFlags.DontSave;
 			GraphBuilder.NodeRef draw = inner.Node(def.Node).Setting("Part", part).Label(part);
-			List<string> used = new List<string>();
+			List<string> used = new();
 			foreach (string name in Declared.Keys)
 			{
 				(ValueKind Kind, object Value, string Tip) d = Declared[name];

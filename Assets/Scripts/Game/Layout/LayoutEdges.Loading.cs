@@ -26,7 +26,7 @@ namespace Layout
 		private class Standing : Piece
 		{
 			public int group;
-			public readonly List<LayoutTiles.Placed> tiles = new List<LayoutTiles.Placed>();
+			public readonly List<LayoutTiles.Placed> tiles = new();
 		}
 
 		/// A cell as built: its opening part's object, and once that is done (opened) what its entries are built from (its
@@ -40,7 +40,7 @@ namespace Layout
 			public bool colliding;
 
 			/// Its railway's stretches, each built and taken away by itself (LayoutEdges.Rail); empty until it is opened
-			public List<RailStretch> rail = new List<RailStretch>();
+			public List<RailStretch> rail = new();
 			public CellPlan plan;
 			public List<Entry> entries;
 			public int[] entryFeatures;
@@ -48,7 +48,7 @@ namespace Layout
 			public Vector3[] featurePoints;
 			public Vector3[][] runPoints;
 			public int cursor;
-			public readonly List<Standing> standing = new List<Standing>();
+			public readonly List<Standing> standing = new();
 
 			/// The last entry that holds a sky tower (-1: none), and each feature's entry, made when first asked
 			public int lastTower = -1;
@@ -57,41 +57,41 @@ namespace Layout
 			public int Count => entries?.Count ?? 0;
 		}
 
-		private readonly Dictionary<int, CellState> built = new Dictionary<int, CellState>();
+		private readonly Dictionary<int, CellState> built = new();
 
 		/// The cells whose towers stand, for the skyline's stand-ins (CitySkyline.Tick reads it as "built"): a cell is here
 		/// once its opening part is done and every entry holding a sky tower is built, and leaves when one comes down
-		private readonly Dictionary<int, GameObject> towersStand = new Dictionary<int, GameObject>();
+		private readonly Dictionary<int, GameObject> towersStand = new();
 
 		/// The cells asked of the loader and not yet finished or taken back, each with its work's key there. A cell's work
 		/// ends after each entry while other work waits, having asked for its next under its other key (the cell's number
 		/// doubled, and one more), so the loader chooses again across cells every time
-		private readonly Dictionary<int, long> asked = new Dictionary<int, long>();
+		private readonly Dictionary<int, long> asked = new();
 
 		/// The edges are being destroyed: work the loader hands back is not tidied (everything goes with them)
 		private bool closing;
 
 		/// Entries waiting to come down, furthest first, and the most tiles taken away in one sorting (the rest wait for
 		/// the next, a frame later): a field's patches are thousands of tiles, and a grace ends for many cells at once
-		private readonly List<(int cell, int kept, float distance)> removals = new List<(int, int, float)>();
-		private readonly List<int> spare = new List<int>();
+		private readonly List<(int cell, int kept, float distance)> removals = new();
+		private readonly List<int> spare = new();
 		private const int MostRemoved = 3000;
 
 		/// The entries' own objects, which a cell's merge leaves alone
-		private readonly HashSet<Transform> entryHolders = new HashSet<Transform>();
+		private readonly HashSet<Transform> entryHolders = new();
 
 		/// The tiles of the entry being built are noted here, to be taken away with it
 		private List<LayoutTiles.Placed> placing;
 
 		/// Groups in the tiles for the entries that need their own (past the cells' numbers), handed back when one goes
 		private int nextGroup;
-		private readonly Stack<int> spareGroups = new Stack<int>();
+		private readonly Stack<int> spareGroups = new();
 
 		private CellLoader loader;
 		private int sortedRound;
 		private int cellsMade;
-		private readonly List<int> scratch = new List<int>();
-		private readonly List<(Piece piece, float at)> toMerge = new List<(Piece, float)>();
+		private readonly List<int> scratch = new();
+		private readonly List<(Piece piece, float at)> toMerge = new();
 
 		/// The loader's key for the merging, which is no cell's
 		private const long MergeKey = -1;
@@ -403,7 +403,7 @@ namespace Layout
 			{
 				int index = state.cursor;
 				Entry entry = state.entries[index];
-				Standing standing = new Standing { holder = new GameObject(entry.what) { layer = gameObject.layer }, group = cell };
+				Standing standing = new() { holder = new GameObject(entry.what) { layer = gameObject.layer }, group = cell };
 				standing.holder.transform.SetParent(state.holder.transform, false);
 				entryHolders.Add(standing.holder.transform);
 				if (entry.ownGroup)

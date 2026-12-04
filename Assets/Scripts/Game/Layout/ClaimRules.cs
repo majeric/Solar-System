@@ -81,7 +81,7 @@ namespace Layout
 
 		/// (known left as none: a settings asset takes its rules field from this before reading its saved rows, so a saved table
 		/// without known would otherwise seem to know every occupant; the default rows say the same either way)
-		public static ClaimRules Default => new ClaimRules { rows = DefaultRows() };
+		public static ClaimRules Default => new() { rows = DefaultRows() };
 
 		/// The rows as built: paths, crossings and railways keep everything off; water keeps off what can't stand in it
 		/// (bank plants and stones welcome); banks and margins keep off buildings and borders; hedges, walls and fences keep
@@ -120,7 +120,7 @@ namespace Layout
 			};
 		}
 
-		private static ClaimRule Row(ClaimKind kind, Occupant core, Occupant margin = Occupant.None) => new ClaimRule { kind = kind, core = core, margin = margin };
+		private static ClaimRule Row(ClaimKind kind, Occupant core, Occupant margin = Occupant.None) => new() { kind = kind, core = core, margin = margin };
 
 		/// What a kind of claim keeps off its core or its margin: this table's row, or the default row for a kind it lacks
 		public Occupant Excluded(ClaimKind kind, bool margin)
@@ -164,7 +164,7 @@ namespace Layout
 		/// Every kind's row, the defaults filling any this table lacks, in the kinds' order (for the window)
 		public ClaimRule[] Complete()
 		{
-			List<ClaimRule> all = new List<ClaimRule>();
+			List<ClaimRule> all = new();
 			foreach (ClaimKind kind in System.Enum.GetValues(typeof(ClaimKind)))
 			{
 				if (kind != ClaimKind.None)

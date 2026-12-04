@@ -104,7 +104,7 @@ public class TimeWarp : MonoBehaviour
 		{
 			return;
 		}
-		if (Input.GetKeyDown(KeyCode.Period))
+		if (GameInput.WarpFaster.WasPressedThisFrame())
 		{
 			_resume = 0;
 			if (Blocked.Length > 0)
@@ -117,7 +117,7 @@ public class TimeWarp : MonoBehaviour
 			}
 		}
 
-		if (Input.GetKeyDown(KeyCode.Comma))
+		if (GameInput.WarpSlower.WasPressedThisFrame())
 		{
 			_resume = 0;
 			if (_level > 0)
@@ -267,7 +267,7 @@ public class TimeWarp : MonoBehaviour
 		_watch.Restart();
 		int done = 0;
 		CelestialBody[] bodies = NBodySimulation.Bodies;
-		Vector3d x = new Vector3d(_ship.Rigidbody.position);
+		Vector3d x = new(_ship.Rigidbody.position);
 		Vector3d v = _shipVelocity;
 		while (done < steps)
 		{
@@ -309,7 +309,7 @@ public class TimeWarp : MonoBehaviour
 
 	private static Vector3d Pull(Vector3d at, CelestialBody[] bodies)
 	{
-		Vector3d a = new Vector3d();
+		Vector3d a = new();
 		foreach (CelestialBody body in bodies)
 		{
 			a += Gravity.Pull(body.SimPosition - at, Gravity.CraftMu((double)body.Mass));

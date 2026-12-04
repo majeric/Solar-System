@@ -11,9 +11,9 @@ public class DoorPanel : MonoBehaviour
 	// Built in Start, not Awake: the ladder adds this component and sets its materials in the same call
 	private void Start()
 	{
-		SpaceElevator.Kit plate = new SpaceElevator.Kit();
+		SpaceElevator.Kit plate = new();
 		plate.Box(new Vector3(0, 0, 0.01f), Vector3.right * 0.09f, Vector3.up * 0.13f, Vector3.forward * 0.01f);
-		SpaceElevator.Kit buttons = new SpaceElevator.Kit();
+		SpaceElevator.Kit buttons = new();
 		foreach (float y in new[] { 0.05f, -0.05f })
 		{
 			buttons.Frustum(new Vector3(0, y, 0.02f), new Vector3(0, y, 0.04f), 0.035f, 0.032f, 12, Vector3.up);
@@ -25,7 +25,7 @@ public class DoorPanel : MonoBehaviour
 
 	private void Part(string name, SpaceElevator.Kit kit, Material material)
 	{
-		GameObject go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new(name) { layer = gameObject.layer };
 		go.transform.SetParent(transform, false);
 		go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh("Door Panel " + name);
 		go.AddComponent<MeshRenderer>().sharedMaterial = material;

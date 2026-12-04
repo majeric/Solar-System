@@ -14,10 +14,10 @@ namespace World
 			Y = y;
 		}
 
-		public static V2 operator +(V2 a, V2 b) => new V2(a.X + b.X, a.Y + b.Y);
-		public static V2 operator -(V2 a, V2 b) => new V2(a.X - b.X, a.Y - b.Y);
-		public static V2 operator -(V2 a) => new V2(-a.X, -a.Y);
-		public static V2 operator *(V2 a, double s) => new V2(a.X * s, a.Y * s);
+		public static V2 operator +(V2 a, V2 b) => new(a.X + b.X, a.Y + b.Y);
+		public static V2 operator -(V2 a, V2 b) => new(a.X - b.X, a.Y - b.Y);
+		public static V2 operator -(V2 a) => new(-a.X, -a.Y);
+		public static V2 operator *(V2 a, double s) => new(a.X * s, a.Y * s);
 
 		public double Dot(V2 b) => X * b.X + Y * b.Y;
 		public double Cross(V2 b) => X * b.Y - Y * b.X;
@@ -33,13 +33,13 @@ namespace World
 		}
 
 		/// Turned a quarter anticlockwise
-		public V2 Left => new V2(-Y, X);
+		public V2 Left => new(-Y, X);
 
-		public static V2 Angle(double radians) => new V2(Math.Cos(radians), Math.Sin(radians));
+		public static V2 Angle(double radians) => new(Math.Cos(radians), Math.Sin(radians));
 
 		public double Heading => Math.Atan2(Y, X);
 
-		public static V2 Lerp(V2 a, V2 b, double t) => new V2(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
+		public static V2 Lerp(V2 a, V2 b, double t) => new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
 	}
 
 	/// A settlement's own flat frame: a gnomonic projection about its centre, so the planet's great circles (and so
@@ -75,7 +75,7 @@ namespace World
 		public void Bisector(Vec3 a, Vec3 b, out V2 point, out V2 dir)
 		{
 			Vec3 d = a - b;
-			V2 n = new V2(d.Dot(E) / R, d.Dot(N) / R);
+			V2 n = new(d.Dot(E) / R, d.Dot(N) / R);
 			double k = d.Dot(O);
 			double nn = n.Dot(n);
 			point = n * (-k / nn);
@@ -107,8 +107,8 @@ namespace World
 	/// a party line or a cell border inside the settlement)
 	public sealed class Piece
 	{
-		public List<V2> Pts = new List<V2>();
-		public List<int> Edges = new List<int>();
+		public List<V2> Pts = new();
+		public List<int> Edges = new();
 		public int Cell;
 		public int District;
 		public int Wedge = -1;
@@ -424,7 +424,7 @@ namespace World
 
 		public static Piece Polygon(IList<V2> pts, int label)
 		{
-			Piece p = new Piece();
+			Piece p = new();
 			foreach (V2 v in pts)
 			{
 				p.Pts.Add(v);

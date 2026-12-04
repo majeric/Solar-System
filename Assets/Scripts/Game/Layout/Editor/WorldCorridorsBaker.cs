@@ -103,7 +103,7 @@ namespace Layout
 			// river's water it keeps (m: a culvert's Bank Face takes 15 m past the channel, and a river walk runs beside it)
 			const float footSide = 25, footTown = 70, footEither = 45, plinthLength = 46, plinthWidth = 17, offRiver = 20, sampleEvery = 6;
 			// The rivers' courses by the block, each point with how near it a station may come
-			Dictionary<Vector3Int, List<(Vector3 at, float reach)>> streams = new Dictionary<Vector3Int, List<(Vector3, float)>>();
+			Dictionary<Vector3Int, List<(Vector3 at, float reach)>> streams = new();
 			if (lakes != null)
 			{
 				foreach (RiverCourse course in lakes.Rivers)
@@ -147,7 +147,7 @@ namespace Layout
 			Vector3 Along(Vector3 at)
 			{
 				int cell = cells.CellAt(at);
-				List<Vector3> ways = new List<Vector3>();
+				List<Vector3> ways = new();
 				foreach (Route route in routes != null ? routes.Routes : System.Array.Empty<Route>())
 				{
 					if (route.cells == null || route.cells.Length < 2)
@@ -245,7 +245,7 @@ namespace Layout
 				int cell = cells.CellAt(at);
 				Vector3 east = Vector3.Cross(at.normalized, Vector3.up).normalized;
 				Vector3 north = Vector3.Cross(at.normalized, east);
-				List<Vector3> tries = new List<Vector3>();
+				List<Vector3> tries = new();
 				for (float slide = 10; slide <= LayoutRailwayReach; slide += 10)
 				{
 					tries.Add(along * slide);
@@ -285,8 +285,7 @@ namespace Layout
 		/// The lakes' wet points by block, for what looks further than WorldLakes.SurfaceAt does
 		private static Dictionary<Vector3Int, List<(Vector3 at, float surface)>> Water(WorldLakes lakes)
 		{
-			Dictionary<Vector3Int, List<(Vector3 at, float surface)>> blocks =
-				new Dictionary<Vector3Int, List<(Vector3 at, float surface)>>();
+			Dictionary<Vector3Int, List<(Vector3 at, float surface)>> blocks = new();
 			foreach (Lake lake in lakes != null ? lakes.Lakes : new Lake[0])
 			{
 				for (int i = 0; i < lake.points.Length; i++)

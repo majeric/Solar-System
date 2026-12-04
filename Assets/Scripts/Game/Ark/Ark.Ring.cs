@@ -35,7 +35,7 @@ public partial class Ark
 	{
 		for (int r = 0; r < RingZs.Length; r++)
 		{
-			GameObject go = new GameObject($"Ring {r + 1}") { layer = gameObject.layer };
+			GameObject go = new($"Ring {r + 1}") { layer = gameObject.layer };
 			go.transform.SetParent(transform, false);
 			ArkRing arkRing = go.AddComponent<ArkRing>();
 			if (_body)
@@ -71,7 +71,7 @@ public partial class Ark
 	/// A pod's space: its floor's middle FloorRadius out at angle round the spine, y towards the spine, z along it
 	private Transform PodFrame(Transform ring, string name, float angle, float z)
 	{
-		Vector3 radial = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
+		Vector3 radial = new(Mathf.Cos(angle), Mathf.Sin(angle), 0);
 		Transform frame = new GameObject(name) { layer = gameObject.layer }.transform;
 		frame.SetParent(ring, false);
 		frame.localPosition = radial * FloorRadius + Vector3.forward * z;
@@ -83,7 +83,7 @@ public partial class Ark
 	/// doorway out to each spoke
 	private void Hub(Transform ring, float z0)
 	{
-		Part p = new Part(this, "Hub", ring);
+		Part p = new(this, "Hub", ring);
 		float south = z0 - PodDepth / 2;
 		float north = z0 + PodDepth / 2;
 		float apothem = HubRadius * Mathf.Cos(Mathf.PI / HubSides);
@@ -91,8 +91,8 @@ public partial class Ark
 		for (int k = 0; k < HubSides; k++)
 		{
 			float a = k * 2 * Mathf.PI / HubSides;
-			Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
-			Vector3 t = new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0);
+			Vector3 d = new(Mathf.Cos(a), Mathf.Sin(a), 0);
+			Vector3 t = new(-Mathf.Sin(a), Mathf.Cos(a), 0);
 			Vector3 o = d * apothem - t * (side / 2) + Vector3.forward * south;
 			Hole[] holes = k % 2 == 0 ? new[] { Gap(side / 2 - SpokeHalf, side / 2 + SpokeHalf, PodDepth / 2 - SpokeHalf, PodDepth / 2 + SpokeHalf) } : new Hole[0];
 			Wall(p, o, t, Vector3.forward, d, side, PodDepth, _m.White, holes);
@@ -106,15 +106,15 @@ public partial class Ark
 		// The end walls: rings from just clear of the corridor's skin out to the drum, each a solid slab with a collider
 		foreach ((float z, float facing) in new[] { (south - T, -1f), (north, 1f) })
 		{
-			Kit slab = new Kit();
+			Kit slab = new();
 			float inner = 2.4f;
 			float outer = HubRadius / Mathf.Cos(Mathf.PI / HubSides) + T;
-			Vector3 c0 = new Vector3(0, 0, z);
-			Vector3 c1 = new Vector3(0, 0, z + T);
+			Vector3 c0 = new(0, 0, z);
+			Vector3 c1 = new(0, 0, z + T);
 			slab.Ring(c0, Vector3.right, Vector3.up, inner, outer, 24, Vector3.back);
 			slab.Ring(c1, Vector3.right, Vector3.up, inner, outer, 24, Vector3.forward);
 			slab.Frustum(c0, c1, outer, outer, 24, Vector3.up, false);
-			Kit lining = new Kit();
+			Kit lining = new();
 			lining.Frustum(c0, c1, inner, inner, 24, Vector3.up, false);
 			// (the lining's faces point outward from the spine: flipped so they face into the hole)
 			for (int i = 0; i < lining.N.Count; i++)
@@ -147,12 +147,12 @@ public partial class Ark
 	/// from the pod's floor to the hub that can be climbed (ArkLadder)
 	private void Spoke(ArkRing ring, Transform pod, int number)
 	{
-		Part p = new Part(this, $"Spoke {number}", pod);
+		Part p = new(this, $"Spoke {number}", pod);
 		float hubFace = FloorRadius - HubRadius * Mathf.Cos(Mathf.PI / HubSides);
 		float y0 = PodHeight;
 		float h = hubFace - y0;
 		float w = 2 * SpokeHalf;
-		System.Collections.Generic.List<Hole> windows = new System.Collections.Generic.List<Hole>();
+		System.Collections.Generic.List<Hole> windows = new();
 		for (float y = 4; y + 3 < h - 2; y += 9)
 		{
 			windows.Add(Pane(0.3f, w - 0.3f, y, y + 3));
@@ -176,7 +176,7 @@ public partial class Ark
 			Strut(rungs, new Vector3(-rails, y, z), new Vector3(rails, y, z), 0.02f);
 		}
 		// Its frame: across the rungs round the ring, up towards the hub, out away from the wall (aft)
-		GameObject go = new GameObject("Ladder") { layer = gameObject.layer };
+		GameObject go = new("Ladder") { layer = gameObject.layer };
 		go.transform.SetParent(p.Root, false);
 		go.transform.localPosition = new Vector3(0, hubFace, z);
 		go.transform.localRotation = Quaternion.identity;
@@ -195,9 +195,9 @@ public partial class Ark
 	/// ceiling, and what its kind holds
 	private void Pod(Transform frame, PodKind kind, int index)
 	{
-		Part p = new Part(this, "Room", frame);
-		Vector3 min = new Vector3(-PodWidth / 2, 0, -PodDepth / 2);
-		Vector3 max = new Vector3(PodWidth / 2, PodHeight, PodDepth / 2);
+		Part p = new(this, "Room", frame);
+		Vector3 min = new(-PodWidth / 2, 0, -PodDepth / 2);
+		Vector3 max = new(PodWidth / 2, PodHeight, PodDepth / 2);
 		float cw = PodWidth + 2 * T;
 		float cd = PodDepth + 2 * T;
 		Hole spoke = Gap(cw / 2 - SpokeHalf, cw / 2 + SpokeHalf, cd / 2 - SpokeHalf, cd / 2 + SpokeHalf);
@@ -275,7 +275,7 @@ public partial class Ark
 			}
 		}
 		// The old tree: a broad canopy nearly to the glass, in a round white bed, with a bench facing it
-		Vector3 foot = new Vector3(-8, 0, -4.6f);
+		Vector3 foot = new(-8, 0, -4.6f);
 		Pipe(p.K("Planters", _m.White), foot, foot + Vector3.up * 0.5f, 1.6f, 1.6f, 12);
 		Bx(p.K("Soil", _m.Soil), foot + Vector3.up * 0.505f, new Vector3(2.2f, 0.01f, 2.2f));
 		p.Collider(foot + Vector3.up * 0.25f, new Vector3(3.0f, 0.5f, 3.0f));
@@ -304,7 +304,7 @@ public partial class Ark
 					{
 						continue;
 					}
-					Vector3 foot = new Vector3(x, 0, z);
+					Vector3 foot = new(x, 0, z);
 					Solid(p, plinth, foot + Vector3.up * 0.3f, new Vector3(0.9f, 0.6f, 2.3f));
 					Pipe(shell, foot + new Vector3(0, 0.95f, -1.05f), foot + new Vector3(0, 0.95f, 1.05f), 0.42f, 0.42f, 10);
 					p.Collider(foot + Vector3.up * 0.95f, new Vector3(0.84f, 0.84f, 2.1f));
@@ -325,7 +325,7 @@ public partial class Ark
 		{
 			foreach (float x in new[] { -6.5f, 6.5f })
 			{
-				Vector3 c = new Vector3(x, 0, s * 3.4f);
+				Vector3 c = new(x, 0, s * 3.4f);
 				Solid(p, wood, c + Vector3.up * 0.74f, new Vector3(6, 0.06f, 1.1f));
 				Bx(white, c + Vector3.up * 0.36f, new Vector3(5.4f, 0.72f, 0.3f));
 				foreach (float b in new[] { -1f, 1f })
@@ -373,7 +373,7 @@ public partial class Ark
 				{
 					Solid(p, p.K("Walls", _m.White), new Vector3(cx + side * (0.6f + (front - 0.6f) / 2), 1.4f, zAisle), new Vector3(front - 0.6f, 2.8f, 0.12f));
 				}
-				Vector3 bed = new Vector3(cx + 1.4f, 0, (zAisle + zBack) / 2 + s * 1.2f);
+				Vector3 bed = new(cx + 1.4f, 0, (zAisle + zBack) / 2 + s * 1.2f);
 				Solid(p, fabric, bed + Vector3.up * 0.25f, new Vector3(1.0f, 0.5f, 2.1f));
 				Solid(p, wood, new Vector3(cx - 2.2f, 0.9f, (zAisle + zBack) / 2 + s * 1.5f), new Vector3(0.5f, 1.8f, 1.6f));
 			}
@@ -390,13 +390,13 @@ public partial class Ark
 		{
 			for (float x = -9; x <= 9.1f; x += 4.5f)
 			{
-				Vector3 c = new Vector3(x, 0, s * 5.2f);
+				Vector3 c = new(x, 0, s * 5.2f);
 				Solid(p, steel, c + Vector3.up * 0.3f, new Vector3(1.0f, 0.6f, 2.1f));
 				Bx(fabric, c + Vector3.up * 0.66f, new Vector3(0.96f, 0.12f, 2.0f));
 			}
 			Solid(p, white, new Vector3(s * 11.4f, 1.0f, -5), new Vector3(1, 2, 4));
 		}
-		Vector3 couch = new Vector3(6, 0, 0);
+		Vector3 couch = new(6, 0, 0);
 		// (the couch stands off the aisle's line, between the doors' path and the forward beds)
 		couch.z = 2.8f;
 		Solid(p, white, couch + Vector3.up * 0.35f, new Vector3(2.2f, 0.7f, 0.9f));
@@ -422,7 +422,7 @@ public partial class Ark
 		{
 			for (float x = -10.5f; x <= 10.6f; x += 1.5f)
 			{
-				Vector3 c = new Vector3(x, 0, s * (PodDepth / 2 - 0.45f));
+				Vector3 c = new(x, 0, s * (PodDepth / 2 - 0.45f));
 				Solid(p, steel, c + Vector3.up * 1.3f, new Vector3(1.4f, 2.6f, 0.8f));
 				for (float y = 0.3f; y < 2.5f; y += 0.42f)
 				{
@@ -441,7 +441,7 @@ public partial class Ark
 	/// rib at each bend, a lamp in every other length
 	private void Tube(Transform ring, int index, float from, float to, float z)
 	{
-		Part p = new Part(this, $"Tube {index + 1}", ring);
+		Part p = new(this, $"Tube {index + 1}", ring);
 		float corner = Mathf.Atan2(PodWidth / 2, FloorRadius);
 		float radius = Mathf.Sqrt(FloorRadius * FloorRadius + PodWidth * PodWidth / 4);
 		float a0 = from + corner;

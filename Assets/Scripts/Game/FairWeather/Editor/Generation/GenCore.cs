@@ -26,7 +26,7 @@ namespace FairWeather.Generation
 
 		public static GenScope All(GroundSpace space)
 		{
-			GenScope scope = new GenScope(space);
+			GenScope scope = new(space);
 			for (int i = 0; i < space.Chunks; i++)
 			{
 				scope.Chunks[i] = true;
@@ -37,7 +37,7 @@ namespace FairWeather.Generation
 		/// Chunks covering an arc of the chart, in degrees (wrapping where it is closed)
 		public static GenScope Degrees(GroundSpace space, float from, float to)
 		{
-			GenScope scope = new GenScope(space);
+			GenScope scope = new(space);
 			float s0 = space.SFromDegrees(from);
 			float span = Mathf.Repeat(to - from, 360) * Mathf.Deg2Rad * space.Radius;
 			if (Mathf.Approximately(span, 0))
@@ -55,7 +55,7 @@ namespace FairWeather.Generation
 
 		public static GenScope Around(GroundSpace space, float s, float radius)
 		{
-			GenScope scope = new GenScope(space);
+			GenScope scope = new(space);
 			for (float d = -radius; d <= radius; d += space.ChunkLength * 0.5f)
 			{
 				scope.Chunks[space.ChunkOf(s + d)] = true;
@@ -68,7 +68,7 @@ namespace FairWeather.Generation
 		/// The same scope grown by some chunks each way (for nodes that look at their neighbours)
 		public GenScope Grown(int chunks)
 		{
-			GenScope scope = new GenScope(Space) { Item = Item };
+			GenScope scope = new(Space) { Item = Item };
 			for (int i = 0; i < Space.Chunks; i++)
 			{
 				if (!Chunks[i])
@@ -136,7 +136,7 @@ namespace FairWeather.Generation
 		public static GenContext Load(GroundSpace space = null)
 		{
 			space ??= GroundSpace.Ring;
-			GenContext context = new GenContext
+			GenContext context = new()
 			{
 				Space = space,
 				Plan = GenStore.LoadOrCreate<FairWeatherPlan>(GenStore.PlanPath, p => p.FillDefault()),
@@ -333,8 +333,8 @@ namespace FairWeather.Generation
 
 		private static List<GenNode> Sort(List<GenNode> nodes)
 		{
-			List<GenNode> sorted = new List<GenNode>();
-			HashSet<string> visiting = new HashSet<string>();
+			List<GenNode> sorted = new();
+			HashSet<string> visiting = new();
 			void Visit(GenNode node)
 			{
 				if (sorted.Contains(node))
@@ -367,7 +367,7 @@ namespace FairWeather.Generation
 		/// The node and everything that depends on it, directly or not, in the order to run them
 		public static List<GenNode> Downstream(GenNode start)
 		{
-			List<GenNode> result = new List<GenNode> { start };
+			List<GenNode> result = new() { start };
 			foreach (GenNode node in Nodes)
 			{
 				if (node != start && node.Inputs.Any(i => result.Any(r => r.Id == i)))

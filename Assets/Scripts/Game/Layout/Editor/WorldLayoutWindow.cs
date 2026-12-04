@@ -663,7 +663,7 @@ namespace Layout
 						lowest = Mathf.Min(lowest, m);
 						highest = Mathf.Max(highest, m);
 					}
-					FileInfo file = new FileInfo(WorldHeightsBaker.PathFor(bodyName));
+					FileInfo file = new(WorldHeightsBaker.PathFor(bodyName));
 					bakedNote = $"Heights baked {file.LastWriteTime:yyyy-MM-dd HH:mm} ({file.Length / 1048576f:F1} MB)";
 				}
 				catch (System.Exception e)
@@ -694,7 +694,7 @@ namespace Layout
 			SerializedProperty deep = Layout().FindProperty("shore.DeepBelow");
 			sea.floatValue = EditorGUILayout.Slider(new GUIContent("Sea level (m)", "From the lowest ground up to the planet's radius: the range the planet's ocean can take"), sea.floatValue, lowest, 0);
 			EditorGUILayout.PropertyField(deep, new GUIContent("Deep sea below (m)"));
-			ShoreSettings settings = new ShoreSettings { SeaLevel = sea.floatValue, DeepBelow = deep.floatValue };
+			ShoreSettings settings = new() { SeaLevel = sea.floatValue, DeepBelow = deep.floatValue };
 
 			bool differs = Mathf.Abs(planetSea - settings.SeaLevel) > 0.05f;
 			Line($"The planet's ocean, as the game draws it: {planetSea:F1} m" + (differs ? $". This sea level differs: set the planet's ocean to it so the plan and the game agree." : ", the same as this sea level."));

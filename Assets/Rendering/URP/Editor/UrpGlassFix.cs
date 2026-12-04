@@ -17,7 +17,7 @@ public static class UrpGlassFix
 	[MenuItem("Heliopause/URP/Fix Glass Materials")]
 	public static string Fix()
 	{
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		foreach (string path in FadeMaterials)
 		{
 			Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -39,7 +39,7 @@ public static class UrpGlassFix
 	[MenuItem("Heliopause/URP/Report Transparent Materials")]
 	public static string Report()
 	{
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
 		{
 			string path = AssetDatabase.GUIDToAssetPath(guid);

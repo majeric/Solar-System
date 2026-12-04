@@ -34,8 +34,8 @@ namespace Layout
 
 		public static WorldCells Make(RingStrip space, CellSettings settings)
 		{
-			List<double> s = new List<double>();
-			List<double> a = new List<double>();
+			List<double> s = new();
+			List<double> a = new();
 			int spine = Seeds(space, settings, s, a);
 			for (int pass = 0; pass < settings.Relaxation; pass++)
 			{
@@ -57,7 +57,7 @@ namespace Layout
 				a.Add(0);
 			}
 
-			System.Random random = new System.Random(settings.Seed);
+			System.Random random = new(settings.Seed);
 			double rowStep = size * 0.87;
 			double least = OffSpine(space, size, step);
 			double last = space.HalfWidth - size * LandOffWall;
@@ -131,11 +131,11 @@ namespace Layout
 			double half = length / 4;
 			double low = -space.HalfWidth;
 			double high = space.HalfWidth;
-			List<(double u, double v, int line)> polygon = new List<(double, double, int)>
+			List<(double u, double v, int line)> polygon = new()
 			{
 				(-half, low, southCap), (half, low, RightSide), (half, high, northCap), (-half, high, LeftSide),
 			};
-			List<(double u, double v, int line)> next = new List<(double, double, int)>();
+			List<(double u, double v, int line)> next = new();
 			for (int other = 0; other < s.Count; other++)
 			{
 				if (other == cell)
@@ -181,10 +181,10 @@ namespace Layout
 			int count = floor + 2;
 			List<int>[] cellCorners = new List<int>[count];
 			List<int>[] neighbours = new List<int>[count];
-			Dictionary<long, int> cornerOf = new Dictionary<long, int>();
-			List<Vector3> corners = new List<Vector3>();
-			List<(double along, int cell, int corner)> south = new List<(double, int, int)>();
-			List<(double along, int cell, int corner)> north = new List<(double, int, int)>();
+			Dictionary<long, int> cornerOf = new();
+			List<Vector3> corners = new();
+			List<(double along, int cell, int corner)> south = new();
+			List<(double along, int cell, int corner)> north = new();
 			for (int c = 0; c < floor; c++)
 			{
 				List<(double u, double v, int line)> polygon = Cut(space, s, a, c, southCap, northCap);

@@ -207,7 +207,7 @@ namespace Layout
 		/// standards left over them; the climate chooses the kit
 		private static WoodRecipe Coppice(ClimateBand band)
 		{
-			WoodRecipe recipe = new WoodRecipe
+			WoodRecipe recipe = new()
 			{
 				name = "Hazel coppice", stands = 2, share = 0.34f, aspect = 2.1f, squareness = 4, spacing = 5, fill = 0.9f, ages = true, standardShare = 0.09f, hero = WoodHero.None,
 			};

@@ -366,7 +366,7 @@ namespace Heliopause.GeometryNodes
 			float ez0 = z0 - over, ez1 = z1 + over, ey = y - pitch * over;
 			float ax = x0 - over, bx = x1 + over;
 			Vector3 nFront = new Vector3(0, zc - z0, rise).normalized;
-			Vector3 nBack = new Vector3(0, nFront.y, -nFront.z);
+			Vector3 nBack = new(0, nFront.y, -nFront.z);
 			Vector3 down = Vector3.down * RoofThickness;
 			Vector3 frontA = new(ax, ey, ez1), frontB = new(bx, ey, ez1), ridgeB = new(bx, y + rise, zc), ridgeA = new(ax, y + rise, zc);
 			Vector3 backA = new(ax, ey, ez0), backB = new(bx, ey, ez0);
@@ -389,9 +389,9 @@ namespace Heliopause.GeometryNodes
 			Extrude(new[] { new Vector3(x1, y - sink, z1), new Vector3(x1, y - sink, z0), new Vector3(x1, apex, zc) }, Vector3.left * fill, White);
 			if (solarFront)
 			{
-				Vector3 lowL = new Vector3(Mathf.Lerp(ax, bx, 0.06f), Mathf.Lerp(ey, y + rise, 0.2f), Mathf.Lerp(ez1, zc, 0.2f));
-				Vector3 along = new Vector3((bx - ax) * 0.88f, 0, 0);
-				Vector3 up = new Vector3(0, Mathf.Lerp(ey, y + rise, 0.85f) - lowL.y, Mathf.Lerp(ez1, zc, 0.85f) - lowL.z);
+				Vector3 lowL = new(Mathf.Lerp(ax, bx, 0.06f), Mathf.Lerp(ey, y + rise, 0.2f), Mathf.Lerp(ez1, zc, 0.2f));
+				Vector3 along = new((bx - ax) * 0.88f, 0, 0);
+				Vector3 up = new(0, Mathf.Lerp(ey, y + rise, 0.85f) - lowL.y, Mathf.Lerp(ez1, zc, 0.85f) - lowL.z);
 				SolarArray(lowL, along, up, Mathf.Max(2, Mathf.RoundToInt(along.x / 1.4f)), 2, nFront);
 			}
 		}
@@ -407,9 +407,9 @@ namespace Heliopause.GeometryNodes
 			Extrude(new Vector3[] { new(ax, yf, ez1), new(bx, yf, ez1), new(bx, yb, ez0), new(ax, yb, ez0) }, Vector3.down * RoofThickness, roof, DarkTimber);
 			if (solar)
 			{
-				Vector3 corner = new Vector3(ax + 0.35f, Mathf.Lerp(yf, yb, 0.12f), Mathf.Lerp(ez1, ez0, 0.12f));
-				Vector3 u = new Vector3(bx - ax - 0.7f, 0, 0);
-				Vector3 v = new Vector3(0, Mathf.Lerp(yf, yb, 0.88f) - corner.y, Mathf.Lerp(ez1, ez0, 0.88f) - corner.z);
+				Vector3 corner = new(ax + 0.35f, Mathf.Lerp(yf, yb, 0.12f), Mathf.Lerp(ez1, ez0, 0.12f));
+				Vector3 u = new(bx - ax - 0.7f, 0, 0);
+				Vector3 v = new(0, Mathf.Lerp(yf, yb, 0.88f) - corner.y, Mathf.Lerp(ez1, ez0, 0.88f) - corner.z);
 				SolarArray(corner, u, v, Mathf.Max(2, Mathf.RoundToInt(u.x / 1.3f)), 2, n);
 			}
 		}
@@ -472,7 +472,7 @@ namespace Heliopause.GeometryNodes
 		/// The mesh with the colliders and lights
 		public Geometry Finish()
 		{
-			Geometry g = new Geometry { Mesh = W.Finish(null) };
+			Geometry g = new() { Mesh = W.Finish(null) };
 			g.Colliders.AddRange(_colliders);
 			g.Lights.AddRange(_lights);
 			return g;

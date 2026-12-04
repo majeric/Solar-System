@@ -54,9 +54,9 @@ public class TownLights : MonoBehaviour
 	/// One cell's mesh for one material, under building
 	private class Part
 	{
-		public readonly List<Vector3> vertices = new List<Vector3>();
-		public readonly List<Vector3> normals = new List<Vector3>();
-		public readonly List<int> triangles = new List<int>();
+		public readonly List<Vector3> vertices = new();
+		public readonly List<Vector3> normals = new();
+		public readonly List<int> triangles = new();
 	}
 
 	private enum Surface
@@ -70,9 +70,9 @@ public class TownLights : MonoBehaviour
 		Count,
 	}
 
-	private readonly List<Spot> spots = new List<Spot>();
-	private readonly List<(Vector3 centre, Vector3 along, Vector3 right, float length, float width)> footprints = new List<(Vector3 centre, Vector3 along, Vector3 right, float length, float width)>();
-	private readonly List<Spot> chosen = new List<Spot>();
+	private readonly List<Spot> spots = new();
+	private readonly List<(Vector3 centre, Vector3 along, Vector3 right, float length, float width)> footprints = new();
+	private readonly List<Spot> chosen = new();
 	private Material[] materials;
 	private CelestialBody body;
 	private float next;
@@ -86,7 +86,7 @@ public class TownLights : MonoBehaviour
 		{
 			return "already made: " + Report;
 		}
-		GameObject go = new GameObject("Town Lights");
+		GameObject go = new("Town Lights");
 		TownLights town = go.AddComponent<TownLights>();
 		town.StartCoroutine(town.Build(cell));
 		return "building";
@@ -117,7 +117,7 @@ public class TownLights : MonoBehaviour
 		transform.SetParent(body.transform, false);
 		WorldCells cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{body.bodyName} Cells.bytes"));
 		WorldSettlements settlements = WorldSettlements.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{body.bodyName} Settlements.bytes"));
-		using CellPack.Reader reader = new CellPack.Reader($"{Folder}/{body.bodyName} Cells Plan.pack");
+		using CellPack.Reader reader = new($"{Folder}/{body.bodyName} Cells Plan.pack");
 
 		if (startCell < 0)
 		{
@@ -142,7 +142,7 @@ public class TownLights : MonoBehaviour
 		Settlement place = settlements.Places[settlement];
 
 		MakeMaterials();
-		HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
+		HashSet<Vector3Int> seen = new();
 		foreach (int cell in place.cells)
 		{
 			CellPlan plan = reader.Read(cell);
@@ -151,8 +151,8 @@ public class TownLights : MonoBehaviour
 			{
 				parts[i] = new Part();
 			}
-			List<Vector3> directions = new List<Vector3>();
-			List<(Vector2 at, Vector2 facing, Kind kind)> lamps = new List<(Vector2 at, Vector2 facing, Kind kind)>();
+			List<Vector3> directions = new();
+			List<(Vector2 at, Vector2 facing, Kind kind)> lamps = new();
 			PlanLamps(plan, seen, lamps);
 			foreach ((Vector2 at, Vector2 facing, Kind kind) lamp in lamps)
 			{
@@ -173,8 +173,8 @@ public class TownLights : MonoBehaviour
 			Vector3[] directionArray = directions.ToArray();
 			float[] heights = null;
 			bool answered = false;
-			ComputeBuffer directionBuffer = new ComputeBuffer(directionArray.Length, sizeof(float) * 3);
-			ComputeBuffer heightBuffer = new ComputeBuffer(directionArray.Length, sizeof(float));
+			ComputeBuffer directionBuffer = new(directionArray.Length, sizeof(float) * 3);
+			ComputeBuffer heightBuffer = new(directionArray.Length, sizeof(float));
 			directionBuffer.SetData(directionArray);
 			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
 			{
@@ -194,7 +194,7 @@ public class TownLights : MonoBehaviour
 			LayoutGround.For(body).Edit(directionArray, heights);
 			float scale = generator.BodyScale;
 			Vector3 origin = directionArray[0] * (heights[0] * scale);
-			GameObject holder = new GameObject($"Cell {cell}");
+			GameObject holder = new($"Cell {cell}");
 			holder.transform.SetParent(transform, false);
 			holder.transform.localPosition = origin;
 
@@ -249,7 +249,7 @@ public class TownLights : MonoBehaviour
 				continue;
 			}
 			Vector2 dir = along.normalized;
-			Vector2 side = new Vector2(-dir.y, dir.x);
+			Vector2 side = new(-dir.y, dir.x);
 			bool street = way.kind == PathKind.Street;
 			float every = street ? StreetEvery : EdgeEvery;
 			int count = Mathf.Max(1, Mathf.RoundToInt(along.magnitude / every));
@@ -283,7 +283,7 @@ public class TownLights : MonoBehaviour
 
 	private static List<(Vector2 centre, Vector2 axis, float length, float width, int ring)> PlanBlocks(CellPlan plan)
 	{
-		List<(Vector2 centre, Vector2 axis, float length, float width, int ring)> blocks = new List<(Vector2 centre, Vector2 axis, float length, float width, int ring)>();
+		List<(Vector2 centre, Vector2 axis, float length, float width, int ring)> blocks = new();
 		foreach (CellPlot plot in plan.plots)
 		{
 			WorldStreets.Bounds2(new List<Vector2>(plot.corners), out Vector2 axis, out Vector2 centre, out float length, out float width);
@@ -320,7 +320,7 @@ public class TownLights : MonoBehaviour
 
 	private void AddLight(Kind kind, Vector3 localToCell, Transform holder, string label)
 	{
-		GameObject go = new GameObject(label);
+		GameObject go = new(label);
 		go.transform.SetParent(holder, false);
 		go.transform.localPosition = localToCell;
 		Light light = go.AddComponent<Light>();
@@ -328,7 +328,7 @@ public class TownLights : MonoBehaviour
 		light.shadows = LightShadows.None;
 		light.renderMode = LightRenderMode.ForcePixel;
 		light.enabled = false;
-		Spot spot = new Spot { kind = kind, local = holder.localPosition + localToCell, light = light };
+		Spot spot = new() { kind = kind, local = holder.localPosition + localToCell, light = light };
 		spots.Add(spot);
 		Tune(spot);
 	}
@@ -478,11 +478,11 @@ public class TownLights : MonoBehaviour
 			{
 				continue;
 			}
-			Mesh mesh = new Mesh { name = names[i], indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			Mesh mesh = new() { name = names[i], indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.SetVertices(parts[i].vertices);
 			mesh.SetNormals(parts[i].normals);
 			mesh.SetTriangles(parts[i].triangles, 0);
-			GameObject go = new GameObject(names[i]);
+			GameObject go = new(names[i]);
 			go.transform.SetParent(holder.transform, false);
 			go.layer = body.gameObject.layer;
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -510,7 +510,7 @@ public class TownLights : MonoBehaviour
 
 	private void Colour(Surface surface, Color colour, float smoothness, Shader shader)
 	{
-		Material m = new Material(shader) { name = "Town " + surface };
+		Material m = new(shader) { name = "Town " + surface };
 		m.color = colour;
 		if (m.HasProperty("_BaseColor"))
 		{
@@ -562,8 +562,8 @@ public class TownLights : MonoBehaviour
 		Vector3[] one = { direction.normalized };
 		float[] heights = null;
 		bool answered = false;
-		ComputeBuffer directionBuffer = new ComputeBuffer(1, sizeof(float) * 3);
-		ComputeBuffer heightBuffer = new ComputeBuffer(1, sizeof(float));
+		ComputeBuffer directionBuffer = new(1, sizeof(float) * 3);
+		ComputeBuffer heightBuffer = new(1, sizeof(float));
 		directionBuffer.SetData(one);
 		generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
 		{

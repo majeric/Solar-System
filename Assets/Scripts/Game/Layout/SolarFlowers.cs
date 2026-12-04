@@ -36,7 +36,7 @@ namespace Layout
 
 		private static readonly Quaternion[] Round = MakeRound();
 
-		private readonly List<Flower> flowers = new List<Flower>();
+		private readonly List<Flower> flowers = new();
 		private CelestialBody sun;
 
 		/// The last frame's cost and the worst since the last look (ms), and the heads moved, for reports

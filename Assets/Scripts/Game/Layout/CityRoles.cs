@@ -106,7 +106,7 @@ namespace Layout
 			Settlement place = settlements.Places[s];
 			ISurface surface = cells.Surface;
 			Vector3 origin = cells.Seeds[place.centre];
-			Dictionary<int, Vector2> at = new Dictionary<int, Vector2>();
+			Dictionary<int, Vector2> at = new();
 			foreach (int c in place.cells)
 			{
 				at[c] = surface.ToLocal(origin, cells.Seeds[c]);
@@ -137,7 +137,7 @@ namespace Layout
 			{
 				roles[towers] = CellRole.Towers;
 			}
-			List<int> stations = new List<int>();
+			List<int> stations = new();
 			foreach (int c in place.cells)
 			{
 				if (routes != null && System.Array.IndexOf(routes.Stations, c) >= 0 && Free(c))
@@ -205,8 +205,8 @@ namespace Layout
 
 			// The quarters' squares: as far apart as can be, and from the towers, station, civic square and water, in the first rings
 			int quarters = Mathf.Clamp(place.cells.Length / 6, 3, 5);
-			List<int> kept = new List<int>();
-			List<int> candidates = new List<int>();
+			List<int> kept = new();
+			List<int> candidates = new();
 			foreach (int c in place.cells)
 			{
 				if (!Free(c))
@@ -257,7 +257,7 @@ namespace Layout
 			{
 				Choose(0, 0);
 			}
-			List<int> squares = new List<int>(best ?? new int[0]);
+			List<int> squares = new(best ?? new int[0]);
 			foreach (int square in squares)
 			{
 				roles[square] = CellRole.Square;
@@ -437,8 +437,8 @@ namespace Layout
 
 		public static byte[] ToBytes(CellRole[] roles)
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(roles.Length);
 			foreach (CellRole role in roles)
 			{
@@ -449,7 +449,7 @@ namespace Layout
 
 		public static CellRole[] FromBytes(byte[] bytes)
 		{
-			using BinaryReader reader = new BinaryReader(new MemoryStream(bytes));
+			using BinaryReader reader = new(new MemoryStream(bytes));
 			CellRole[] roles = new CellRole[reader.ReadInt32()];
 			for (int c = 0; c < roles.Length; c++)
 			{
@@ -458,7 +458,7 @@ namespace Layout
 			return roles;
 		}
 
-		private static readonly Dictionary<string, (System.DateTime written, CellRole[] roles)> Read = new Dictionary<string, (System.DateTime, CellRole[])>();
+		private static readonly Dictionary<string, (System.DateTime written, CellRole[] roles)> Read = new();
 
 		/// A cell's role as the game reads it, from the roles saved beside the streets (read again when they are saved again)
 		public static CellRole Of(ISurface surface, int cell)
@@ -471,7 +471,7 @@ namespace Layout
 		public static List<int> CellsOf(ISurface surface, CellRole role)
 		{
 			CellRole[] roles = RolesOf(surface);
-			List<int> found = new List<int>();
+			List<int> found = new();
 			for (int c = 0; c < roles.Length; c++)
 			{
 				if (roles[c] == role)

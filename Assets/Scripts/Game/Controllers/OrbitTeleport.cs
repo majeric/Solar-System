@@ -33,7 +33,6 @@ public class OrbitTeleport : MonoBehaviour
 	private string message;
 	private float messageUntil;
 
-	private const KeyCode JumpKey = KeyCode.J;
 
 	private void Awake()
 	{
@@ -64,17 +63,17 @@ public class OrbitTeleport : MonoBehaviour
 	private void Update()
 	{
 		// A debug tool (Settings). Every ship has one: only the craft being flown (else the crew's ship) answers J
-		if (Time.timeScale == 0 || !DebugTools.Enabled || !Input.GetKeyDown(JumpKey) || Ship.Flown != ship)
+		if (Time.timeScale == 0 || !DebugTools.Enabled || !GameInput.JumpToTarget.WasPressedThisFrame() || Ship.Flown != ship)
 		{
 			return;
 		}
 
-		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+		bool shift = GameInput.Shift.IsPressed();
 		NavTarget target = Hud.Instance ? Hud.Instance.LockedTarget : null;
 		CelestialBody body = target != null && target.Kind == NavTargetKind.Body ? target.Body : null;
 		if (target == null || !target.Exists)
 		{
-			ShowMessage("Lock a target first (Tab or click), then J to jump to it");
+			ShowMessage($"Lock a target first ({GameInput.KeyName(GameInput.Targets)} or click), then {GameInput.KeyName(GameInput.JumpToTarget)} to jump to it");
 			return;
 		}
 

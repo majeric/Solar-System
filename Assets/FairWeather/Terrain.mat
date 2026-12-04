@@ -96,6 +96,7 @@ Material:
     - _FlatHighB: {r: 0.19, g: 0.46, b: 0, a: 1}
     - _FlatLowA: {r: 0.79, g: 0.86, b: 0, a: 1}
     - _FlatLowB: {r: 0.58, g: 0.86, b: 0, a: 1}
+    - _GroundFade: {r: 0, g: 0, b: 0, a: 0}
     - _PathBrown: {r: 0.56, g: 0.45, b: 0.32, a: 1}
     - _PathGrey: {r: 0.66, g: 0.64, b: 0.6, a: 1}
     - _RingGrid: {r: 1, g: 1, b: 1, a: 1}

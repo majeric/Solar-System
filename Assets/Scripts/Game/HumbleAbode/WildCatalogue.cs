@@ -178,7 +178,7 @@ namespace HumbleAbode
 
 		private static string[] Join(params string[][] lists)
 		{
-			List<string> all = new List<string>();
+			List<string> all = new();
 			foreach (string[] list in lists)
 			{
 				all.AddRange(list);
@@ -206,7 +206,7 @@ namespace HumbleAbode
 		private static WildPlant P(string label, WildKind kind, string[] prototypes, float h0, float h1, float weight = 1,
 			float wet0 = 0, float wet1 = 1, string standInFor = "")
 		{
-			WildPlant plant = new WildPlant
+			WildPlant plant = new()
 			{
 				label = label,
 				kind = kind,

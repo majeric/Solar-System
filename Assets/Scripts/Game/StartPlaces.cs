@@ -34,7 +34,7 @@ public class StartPlaces : ScriptableObject
 	/// Every pad a craft can start on: the elevator's, and the ring's by their stations' names
 	public static List<string> Pads(Networks networks)
 	{
-		List<string> pads = new List<string> { ElevatorPad };
+		List<string> pads = new() { ElevatorPad };
 		foreach (Networks.Route route in networks.routes)
 		{
 			if (route.kind == Networks.Kind.PadDeck)

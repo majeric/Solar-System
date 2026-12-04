@@ -108,7 +108,7 @@ namespace Heliopause.GeometryNodes
 		public static void RingRoof(PrismWriter w, Vector3 eave, float hx, float hz, float square, int count, (float Up, float Out)[] shape, Color colour, int seed, float ridge = 0)
 		{
 			FormMesh.Begin(w);
-			List<Vector3[]> rings = new List<Vector3[]>();
+			List<Vector3[]> rings = new();
 			foreach ((float up, float share) in shape)
 			{
 				float x = Mathf.Lerp(ridge, hx, share), z = hz * share;
@@ -123,7 +123,7 @@ namespace Heliopause.GeometryNodes
 		/// A conical roof of corbelled courses, a pinnacle on top
 		public static void Cone(PrismWriter w, Vector3 eave, float radius, float height, int courses, Color colour, Color tip, int seed)
 		{
-			List<Vector3[]> rings = new List<Vector3[]>();
+			List<Vector3[]> rings = new();
 			for (int k = 0; k <= courses; k++)
 			{
 				float t = k / (float)courses;

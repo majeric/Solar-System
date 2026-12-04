@@ -326,7 +326,7 @@ public class Hud : MonoBehaviour
 			Bounds b = c.bounds;
 			for (int i = 0; i < 8; i++)
 			{
-				Vector3 corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
+				Vector3 corner = new(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
 				Vector3 local = t.InverseTransformPoint(corner);
 				top = Mathf.Max(top, local.y);
 				centre += local;
@@ -337,7 +337,7 @@ public class Hud : MonoBehaviour
 		centre /= Mathf.Max(1, count);
 		Transform mount = new GameObject("Telescope Mount").transform;
 		mount.SetParent(t, false);
-		Vector3 at = new Vector3(centre.x, (count > 0 ? top : 0) + 0.5f, centre.z);
+		Vector3 at = new(centre.x, (count > 0 ? top : 0) + 0.5f, centre.z);
 		mount.localPosition = at.magnitude < 20 ? at : Vector3.up * 6;
 		return mount;
 	}
@@ -390,7 +390,7 @@ public class Hud : MonoBehaviour
 				Rect ways = DrawPanel(new Vector2(HudLayout.Right(size) - HudLayout.PanelWidth, HudLayout.SlotTopY(size)), World.RailFlatbed.JunctionTitle, World.RailFlatbed.JunctionRows, true);
 				if (World.RailFlatbed.JunctionOpen)
 				{
-					Vector2 keys = new Vector2(ways.xMin, ways.yMin - HudLayout.RowHeight);
+					Vector2 keys = new(ways.xMin, ways.yMin - HudLayout.RowHeight);
 					float left = _canvas.KeyCap(keys, GameInput.KeyName(GameInput.Left), "left", text) + 16;
 					_canvas.KeyCap(keys + new Vector2(left, 0), GameInput.KeyName(GameInput.Right), "right", text);
 				}
@@ -449,7 +449,7 @@ public class Hud : MonoBehaviour
 		bool warn = phase == NavAutopilot.Phase.Firing || phase == NavAutopilot.Phase.Turning;
 
 		// The warp drops by itself before the turn
-		Vector2 at = new Vector2(_canvas.Size.x * 0.5f, y);
+		Vector2 at = new(_canvas.Size.x * 0.5f, y);
 		if (TimeWarp.OnRails)
 		{
 			bool reaching = TimeWarp.Achieved < TimeWarp.Factor * 0.9f;
@@ -638,7 +638,7 @@ public class Hud : MonoBehaviour
 			long flags = (habitat ? 1 : 0) | (body ? 2 : 0) | (here.breathable ? 4 : 0) | (elevation > 0 ? 8 : 0) | (next >= 60 ? 16 : 0);
 			if (_mFacts.Changed(TextMemo.Q(gravity, 100), here.breathable ? TextMemo.Q(here.pressure, 100) : 0, sunKey * 32 + flags))
 			{
-				List<string> facts = new List<string>();
+				List<string> facts = new();
 				if (habitat)
 				{
 					facts.Add($"{gravity:F2} g spin");
@@ -713,7 +713,7 @@ public class Hud : MonoBehaviour
 			{
 				// Which way to turn: the ship's direction in the view's own plane (behind counts as its mirror)
 				Vector3 local = _cam.transform.InverseTransformDirection(_ship.transform.position - _cam.transform.position);
-				Vector2 dir = new Vector2(local.x, -local.y);
+				Vector2 dir = new(local.x, -local.y);
 				if (dir.sqrMagnitude < 1e-6f)
 				{
 					dir = Vector2.down;
@@ -722,7 +722,7 @@ public class Hud : MonoBehaviour
 				Vector2 centreOfView = size * 0.5f;
 				float reach = Mathf.Min(size.x * 0.5f - 90, size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.y), 1e-3f);
 				Vector2 tip = centreOfView + dir * Mathf.Min(reach, (size.x * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), 1e-3f), (size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.y), 1e-3f));
-				Vector2 side = new Vector2(-dir.y, dir.x);
+				Vector2 side = new(-dir.y, dir.x);
 				_canvas.Line(tip, tip - dir * 16 + side * 10, line, 2);
 				_canvas.Line(tip, tip - dir * 16 - side * 10, line, 2);
 				_canvas.Text(tip - dir * 30 + new Vector2(-30, 4), "Ship", HudLayout.Caption, text);
@@ -793,7 +793,7 @@ public class Hud : MonoBehaviour
 			bool off = Mathf.Abs(offset) > halfWidth;
 			float x = centreX + Mathf.Clamp(offset, -halfWidth, halfWidth);
 			Color colour = sun ? warning : line;
-			Vector2 at = new Vector2(x, y - 38);
+			Vector2 at = new(x, y - 38);
 			if (sun)
 			{
 				_canvas.Circle(at, 5, colour, 1.5f);
@@ -832,7 +832,7 @@ public class Hud : MonoBehaviour
 	/// What Tab steps through: every charted target nearest first, the belt's hills as one stop (its nearest hill)
 	private List<NavTarget> TabStops()
 	{
-		List<NavTarget> stops = new List<NavTarget>();
+		List<NavTarget> stops = new();
 		bool belt = false;
 		foreach (NavTarget t in _byDistance)
 		{
@@ -863,7 +863,7 @@ public class Hud : MonoBehaviour
 			width = Mathf.Max(width, TextWidth(label, HudLayout.Row) + 28);
 		}
 		float left = alignRight ? topLeft.x + HudLayout.PanelWidth - width : topLeft.x;
-		Rect rect = new Rect(left, topLeft.y - height, width, height);
+		Rect rect = new(left, topLeft.y - height, width, height);
 		_canvas.Panel(rect, line);
 		float x = rect.xMin + 14;
 		float y = rect.yMax - 12;
@@ -915,7 +915,7 @@ public class Hud : MonoBehaviour
 		}
 		string label = Distance(marker.memo, marker.prefix, other.SurfaceDistance(_cam.transform.position));
 		Vector2 at = centre + new Vector2(half + 6, half * 0.3f);
-		Rect box = new Rect(centre.x - half, at.y - 4, half * 2 + label.Length * 8 + 14, 24);
+		Rect box = new(centre.x - half, at.y - 4, half * 2 + label.Length * 8 + 14, 24);
 		bool important = other == LockedTarget || other == _aimed;
 		if (!important)
 		{
@@ -1177,7 +1177,7 @@ public class Hud : MonoBehaviour
 					_mCharting.Text = $"Charting unknown {what}  {done:P0}";
 				}
 				_canvas.Text(at, _mCharting.Text, HudLayout.Title, text, TextAnchor.MiddleCenter);
-				Rect bar = new Rect(centre.x - 100, at.y - 26, 200, 6);
+				Rect bar = new(centre.x - 100, at.y - 26, 200, 6);
 				_canvas.Box(bar, dim, 1);
 				_canvas.Fill(new Rect(bar.x, bar.y, bar.width * done, bar.height), line);
 			}
@@ -1238,10 +1238,10 @@ public class Hud : MonoBehaviour
 			string label = reading != null ? Joined(_lightLabels[Mathf.Min(drawn, _lightLabels.Length - 1)], name, "  ", reading) : name;
 			drawn++;
 			float width = 30 + TextWidth(label, HudLayout.Caption) + 10 + (level >= 0 ? 70 : 0);
-			Rect rect = new Rect(x, HudLayout.LightsY - 13, width, 26);
+			Rect rect = new(x, HudLayout.LightsY - 13, width, 26);
 			Color colour = warn ? warning : line;
 			_canvas.Panel(rect, colour);
-			Vector2 dot = new Vector2(x + 15, HudLayout.LightsY);
+			Vector2 dot = new(x + 15, HudLayout.LightsY);
 			_canvas.Circle(dot, 5, colour, 1.5f);
 			if (on || warn)
 			{
@@ -1250,7 +1250,7 @@ public class Hud : MonoBehaviour
 			_canvas.Text(new Vector2(x + 26, HudLayout.LightsY), label, HudLayout.Caption, warn ? warning : text, TextAnchor.MiddleLeft);
 			if (level >= 0)
 			{
-				Rect bar = new Rect(rect.xMax - 72, HudLayout.LightsY - 3, 60, 6);
+				Rect bar = new(rect.xMax - 72, HudLayout.LightsY - 3, 60, 6);
 				_canvas.Box(bar, dim, 1);
 				_canvas.Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(level), bar.height), colour);
 			}
@@ -1317,7 +1317,7 @@ public class Hud : MonoBehaviour
 	{
 		int extra = (second != null ? 1 : 0) + (third != null ? 1 : 0);
 		float x = left ? centre.x - HudLayout.BoxGap - HudLayout.BoxWidth : centre.x + HudLayout.BoxGap;
-		Rect rect = new Rect(x, centre.y - HudLayout.BoxHeight * 0.5f - extra * 10, HudLayout.BoxWidth, HudLayout.BoxHeight + extra * 20);
+		Rect rect = new(x, centre.y - HudLayout.BoxHeight * 0.5f - extra * 10, HudLayout.BoxWidth, HudLayout.BoxHeight + extra * 20);
 		_canvas.Panel(rect, line);
 		float edge = left ? rect.xMax - 12 : rect.xMin + 12;
 		TextAnchor big = left ? TextAnchor.LowerRight : TextAnchor.LowerLeft;
@@ -1435,7 +1435,7 @@ public class Hud : MonoBehaviour
 			arrival = Arrival(_mCardArrival, gap, closing);
 		}
 		float height = t == null ? 40 : 40 + (withDistance ? 26 : 0) + (arrival != null ? 20 : 0) + (facts != null ? 20 : 0);
-		Rect rect = new Rect(topLeft.x, topLeft.y - height, width, height);
+		Rect rect = new(topLeft.x, topLeft.y - height, width, height);
 		_canvas.Panel(rect, line);
 		float x = rect.xMin + 14;
 		float y = rect.yMax - 12;
@@ -1548,7 +1548,7 @@ public class Hud : MonoBehaviour
 		}
 		int captions = (unknown > 0 ? 1 : 0) + (more ? 1 : 0) + 1;
 		float height = 12 + shown * HudLayout.RowHeight + captions * 20 + 8;
-		Rect rect = new Rect(topLeft.x, topLeft.y - height, width, height);
+		Rect rect = new(topLeft.x, topLeft.y - height, width, height);
 		_canvas.Panel(rect, line);
 		float y = rect.yMax - 10;
 		for (int i = 0; i < shown; i++)
@@ -1740,10 +1740,10 @@ public class Hud : MonoBehaviour
 		ShipDocking docking = ShipDocking.Instance;
 		AirlockPort port = docking ? docking.Nearby : null;
 		Vector2 centre = size * 0.5f;
-		Rect slot = new Rect(HudLayout.Right(size) - HudLayout.ContextWidth, 0, HudLayout.ContextWidth, HudLayout.SlotTopY(size));
+		Rect slot = new(HudLayout.Right(size) - HudLayout.ContextWidth, 0, HudLayout.ContextWidth, HudLayout.SlotTopY(size));
 		if (!port)
 		{
-			Rect empty = new Rect(slot.xMin, slot.yMax - 70, HudLayout.ContextWidth, 70);
+			Rect empty = new(slot.xMin, slot.yMax - 70, HudLayout.ContextWidth, 70);
 			_canvas.Panel(empty, warning);
 			_canvas.Text(new Vector2(empty.xMin + 14, empty.yMax - 12), "No airlock port in range", HudLayout.Title, warning, TextAnchor.UpperLeft);
 			_canvas.KeyCap(new Vector2(empty.xMin + 14, empty.yMax - 52), GameInput.KeyName(GameInput.DockingView), "cockpit view", line);
@@ -1810,7 +1810,7 @@ public class Hud : MonoBehaviour
 		}
 
 		float height = 58 + gauges.Count * HudLayout.RowHeight + 38;
-		Rect rect = new Rect(slot.xMin, slot.yMax - height, HudLayout.ContextWidth, height);
+		Rect rect = new(slot.xMin, slot.yMax - height, HudLayout.ContextWidth, height);
 		_canvas.Panel(rect, warn ? warning : line);
 		float x = rect.xMin + 14;
 		float y = rect.yMax - 12;
@@ -1823,7 +1823,7 @@ public class Hud : MonoBehaviour
 			_canvas.Text(new Vector2(rect.xMax - 40, y), value, HudLayout.Row, ok ? text : warning, TextAnchor.UpperRight);
 			if (ok)
 			{
-				Vector2 tick = new Vector2(rect.xMax - 30, y - 12);
+				Vector2 tick = new(rect.xMax - 30, y - 12);
 				_canvas.Line(tick, tick + new Vector2(4, -4), line, 2);
 				_canvas.Line(tick + new Vector2(4, -4), tick + new Vector2(13, 6), line, 2);
 			}
@@ -1860,7 +1860,7 @@ public class Hud : MonoBehaviour
 		}
 		float textWidth = message.Length * 8.5f;
 		float width = Mathf.Max(260, textWidth + caps + 40);
-		Rect rect = new Rect(centre.x - width * 0.5f, centre.y - 13, width, 26);
+		Rect rect = new(centre.x - width * 0.5f, centre.y - 13, width, 26);
 		_canvas.Panel(rect, warn ? warning : line);
 		if (keys.Length == 0)
 		{

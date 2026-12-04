@@ -66,12 +66,12 @@ namespace Heliopause.GeometryNodes
 			Color board = ctx.Color("Sign Color");
 			int seed = ctx.Int("Seed");
 			Vector3 front3 = ctx.Vector("Front");
-			Vector2 front = new Vector2(front3.x, front3.z);
+			Vector2 front = new(front3.x, front3.z);
 			front = front.sqrMagnitude > 1e-8f ? front.normalized : Vector2.up;
 			CurveData towards = ctx.GeometryRead("Face Towards").Curves;
-			PrismWriter w = new PrismWriter();
-			PointCloud doors = new PointCloud();
-			List<Vector3> rotations = new List<Vector3>();
+			PrismWriter w = new();
+			PointCloud doors = new();
+			List<Vector3> rotations = new();
 			int run = 0;
 			foreach (List<Vector2> outline in BuildingOps.Outlines(ctx.GeometryRead("Footprint")))
 			{
@@ -81,8 +81,10 @@ namespace Heliopause.GeometryNodes
 					facing = DoorsNode.Towards(towards, RoofOps.Centre(outline), front);
 				}
 				List<(Vector2 A, Vector2 B)> facingEdges = FacingEdges(outline, facing);
-				// A curved or banded front comes in as several short runs, so the sign hangs over the middle of the
-				// stretch rather than over whichever run happens to be longest
+				// A curved or banded front comes in as several short runs, so the sign hangs over the middle of the
+
+				// stretch rather than over whichever run happens to be longest
+
 				int middle = facingEdges.Count / 2;
 				int edgeIndex = -1;
 				foreach ((Vector2 A, Vector2 B) edge in facingEdges)
@@ -95,7 +97,7 @@ namespace Heliopause.GeometryNodes
 						continue;
 					}
 					along /= length;
-					Vector2 normal = new Vector2(along.y, -along.x);
+					Vector2 normal = new(along.y, -along.x);
 					if (Vector2.Dot(normal, facing) < 0)
 					{
 						normal = -normal;
@@ -175,7 +177,7 @@ namespace Heliopause.GeometryNodes
 			}
 			Vector2 half = along * (width / 2);
 			Vector2 p = normal * proud;
-			Vector3 Corner(Vector2 xz, float y) => new Vector3(xz.x, y, xz.y);
+			Vector3 Corner(Vector2 xz, float y) => new(xz.x, y, xz.y);
 			w.Polygon(new[]
 			{
 				Corner(mid - half + p, y0), Corner(mid + half + p, y0), Corner(mid + half + p, y1), Corner(mid - half + p, y1),
@@ -202,7 +204,7 @@ namespace Heliopause.GeometryNodes
 		{
 			Box(w, at - along * 0.05f, at + along * 0.05f, normal, 1.05f, y + 0.04f, y + 0.14f, arm);
 			Vector2 hung = at + normal * 0.96f;
-			Vector3 Corner(Vector2 xz, float h) => new Vector3(xz.x, h, xz.y);
+			Vector3 Corner(Vector2 xz, float h) => new(xz.x, h, xz.y);
 			Vector2 half = along * 0.45f;
 			Vector2 out2 = normal * 0.03f;
 			w.Polygon(new[]
@@ -248,7 +250,7 @@ namespace Heliopause.GeometryNodes
 		{
 			Vector2 b = a + along * length;
 			Vector2 outward = normal * reach;
-			Vector3 Corner(Vector2 xz, float y) => new Vector3(xz.x, y, xz.y);
+			Vector3 Corner(Vector2 xz, float y) => new(xz.x, y, xz.y);
 			Vector3[] top =
 			{
 				Corner(a + normal * 0.16f, head + 0.3f), Corner(a + outward, head - 0.05f),
@@ -266,7 +268,7 @@ namespace Heliopause.GeometryNodes
 				return;
 			}
 			Vector2 p = normal * proud;
-			List<Vector2> poly = new List<Vector2> { a, b, b + p, a + p };
+			List<Vector2> poly = new() { a, b, b + p, a + p };
 			if (BuildingOps.SignedArea(poly) < 0)
 			{
 				poly.Reverse();
@@ -277,7 +279,7 @@ namespace Heliopause.GeometryNodes
 		/// The outline's edges whose outward normal faces the street (within 45 degrees of it)
 		private static List<(Vector2, Vector2)> FacingEdges(List<Vector2> poly, Vector2 front)
 		{
-			List<(Vector2, Vector2)> edges = new List<(Vector2, Vector2)>();
+			List<(Vector2, Vector2)> edges = new();
 			int n = poly.Count;
 			for (int k = 0; k < n; k++)
 			{

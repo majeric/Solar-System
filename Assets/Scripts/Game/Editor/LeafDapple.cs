@@ -52,7 +52,7 @@ public static class LeafDapple
 		{
 			return "No instance library";
 		}
-		HashSet<Material> leaves = new HashSet<Material>();
+		HashSet<Material> leaves = new();
 		int standIns = 0, barkVertices = 0;
 		foreach (InstancePrototypes.Prototype prototype in library.prototypes)
 		{

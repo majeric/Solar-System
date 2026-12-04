@@ -88,16 +88,6 @@ public class CelestialBodyGenerator : MonoBehaviour
 			RunAfterCut();
 		}
 
-		if (Input.GetKeyDown(KeyCode.O))
-		{
-			//body.shading.atmosphereSettings.useOptimVersion = !body.shading.atmosphereSettings.useOptimVersion;
-		}
-
-		if (Input.GetKeyDown(KeyCode.I))
-		{
-			//	var m = terrainMeshFilter.GetComponent<MeshRenderer> ();
-			//m.enabled = !m.enabled;
-		}
 	}
 
 	// Handles creation of celestial body when entering game mode
@@ -576,7 +566,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		{
 			return null;
 		}
-		List<Vector4> uvs = new List<Vector4>(mesh.vertexCount);
+		List<Vector4> uvs = new(mesh.vertexCount);
 		mesh.GetUVs(0, uvs);
 		return uvs;
 	}
@@ -786,7 +776,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		// Each tile's vertices, renumbered: local[] maps the whole mesh's index to the tile's, put back to -1 after
 		int[] local = new int[vertices.Length];
 		System.Array.Fill(local, -1);
-		List<int> used = new List<int>();
+		List<int> used = new();
 		Transform group = new GameObject(CollidersName).transform;
 		group.SetParent(transform, false);
 		group.gameObject.layer = terrainHolder.layer;
@@ -826,7 +816,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 			string tileName = "Terrain Collider " + (k + 1);
 			Mesh mesh = TileMesh(tileName, tileVertices, tileTris, tileTris.Length);
-			GameObject tileObject = new GameObject(tileName) { layer = terrainHolder.layer, tag = terrainHolder.tag };
+			GameObject tileObject = new(tileName) { layer = terrainHolder.layer, tag = terrainHolder.tag };
 			tileObject.transform.SetParent(group, false);
 			tiles[k] = new ColliderTile
 			{
@@ -952,7 +942,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	private static Mesh TileMesh(string meshName, Vector3[] vertices, int[] triangles, int triangleCount)
 	{
-		Mesh mesh = new Mesh
+		Mesh mesh = new()
 		{
 			name = meshName,
 			hideFlags = HideFlags.DontSave,

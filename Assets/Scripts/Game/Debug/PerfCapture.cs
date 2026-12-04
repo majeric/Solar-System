@@ -56,14 +56,14 @@ public class PerfCapture : MonoBehaviour
 		"Visible Skinned Meshes Count", "GC Allocated In Frame"
 	};
 
-	private readonly List<ProfilerRecorder> markers = new List<ProfilerRecorder>();
-	private readonly List<ProfilerRecorder> counters = new List<ProfilerRecorder>();
+	private readonly List<ProfilerRecorder> markers = new();
+	private readonly List<ProfilerRecorder> counters = new();
 
 	/// The kept frames, oldest first: each frame's time (ms), its markers (ms) and counters
-	private readonly Queue<(int frame, float ms, double[] markers, long[] counters)> frames = new Queue<(int, float, double[], long[])>();
+	private readonly Queue<(int frame, float ms, double[] markers, long[] counters)> frames = new();
 
 	/// The frame times over the window
-	private readonly Queue<(float at, float ms)> recent = new Queue<(float, float)>();
+	private readonly Queue<(float at, float ms)> recent = new();
 
 	private readonly FrameTiming[] timing = new FrameTiming[1];
 	private float quietUntil;
@@ -77,7 +77,7 @@ public class PerfCapture : MonoBehaviour
 		{
 			return;
 		}
-		GameObject go = new GameObject("Perf Capture");
+		GameObject go = new("Perf Capture");
 		DontDestroyOnLoad(go);
 		go.AddComponent<PerfCapture>();
 	}
@@ -182,7 +182,7 @@ public class PerfCapture : MonoBehaviour
 		// Made now: the picture is saved by a worker a frame or two from now
 		Directory.CreateDirectory(Folder);
 		string name = Count.ToString("000");
-		StringBuilder text = new StringBuilder();
+		StringBuilder text = new();
 		text.AppendLine($"Dip {Count}: {kind}, {fps:F0} fps over the last {Window} s, the worst frame {worst:F1} ms (frame {Time.frameCount}, {Time.unscaledTime:F1} s into play)");
 
 		// The frame times: what the CPU's main and render threads and the GPU took
@@ -260,7 +260,7 @@ public class PerfCapture : MonoBehaviour
 		// What is drawn, grouped by what made it, a slice of the renderers a frame
 		text.AppendLine();
 		Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-		Dictionary<string, (int count, long triangles, int shadows)> groups = new Dictionary<string, (int, long, int)>();
+		Dictionary<string, (int count, long triangles, int shadows)> groups = new();
 		int drawn = 0;
 		long all = 0;
 		for (int from = 0; from < renderers.Length; from += RenderersPerFrame)
@@ -379,7 +379,7 @@ public class PerfCapture : MonoBehaviour
 	/// The cross-section's groups, the most triangles first, and the lights that are on
 	private static void WriteCrossSection(StringBuilder text, Dictionary<string, (int count, long triangles, int shadows)> groups, int drawn, long all)
 	{
-		List<KeyValuePair<string, (int count, long triangles, int shadows)>> sorted = new List<KeyValuePair<string, (int, long, int)>>(groups);
+		List<KeyValuePair<string, (int count, long triangles, int shadows)>> sorted = new(groups);
 		sorted.Sort((a, b) => b.Value.triangles.CompareTo(a.Value.triangles));
 		text.AppendLine($"Drawn: {drawn:N0} renderers, {all:N0} triangles (each counted once, not per camera or cascade). By what made them:");
 		text.AppendLine("  renderers  triangles  casting shadows  group");
@@ -402,7 +402,7 @@ public class PerfCapture : MonoBehaviour
 
 	private static string Group(Transform t, int depth)
 	{
-		List<string> names = new List<string>();
+		List<string> names = new();
 		for (Transform c = t; c; c = c.parent)
 		{
 			names.Add(c.name);

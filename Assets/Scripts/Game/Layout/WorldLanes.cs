@@ -84,7 +84,7 @@ namespace Layout
 		/// The least sine a crossing may meet at (SquareWithin; the default where saved settings lack it)
 		public float SquareSine => Mathf.Cos((SquareWithin > 0 ? SquareWithin : 20) * Mathf.Deg2Rad);
 
-		public static LaneSettings Default => new LaneSettings
+		public static LaneSettings Default => new()
 		{
 			LaneWidth = 4, HedgeWidth = 1.5f, WallWidth = 1, FenceWidth = 0.3f, ClimbCost = 3, RiverCost = 400, RailwayCost = 300, WallSlope = 18, WallHeight = 250,
 			FordWidth = 5, BridgeFrom = 3, CrossingRadius = 10, SquareWithin = 20,
@@ -159,15 +159,15 @@ namespace Layout
 			underWays.Add((edge.to, edge.from));
 		}
 
-		private readonly HashSet<(int, int)> underWays = new HashSet<(int, int)>();
+		private readonly HashSet<(int, int)> underWays = new();
 
 		/// The ways along the cell edges, for merging close junctions: every lane, and every edge of a settled cell (a
 		/// street inside its settlement, an edge path on its outline), each with its half width (the widest on an edge)
 		private static Dictionary<int, Vector3> MergeJunctions(WorldCells cells, WorldSettlements settlements, List<CellEdge> edges, bool[] lane, LaneSettings settings,
 			StreetSettings streets, out int merged, out int refused)
 		{
-			List<(int a, int b, float half)> ways = new List<(int, int, float)>();
-			List<(int a, int b)> links = new List<(int, int)>();
+			List<(int a, int b, float half)> ways = new();
+			List<(int a, int b)> links = new();
 			for (int e = 0; e < edges.Count; e++)
 			{
 				CellEdge edge = edges[e];
@@ -212,8 +212,8 @@ namespace Layout
 		private class ShoreIndex
 		{
 			private const float Size = 32;
-			private readonly Dictionary<Vector3Int, List<(Vector3 centre, float radius)>> discs = new Dictionary<Vector3Int, List<(Vector3, float)>>();
-			private readonly List<(Vector3 centre, float radius)> big = new List<(Vector3, float)>();
+			private readonly Dictionary<Vector3Int, List<(Vector3 centre, float radius)>> discs = new();
+			private readonly List<(Vector3 centre, float radius)> big = new();
 
 			private float biggest;
 
@@ -340,7 +340,7 @@ namespace Layout
 			}
 
 			// The corner graph: each passable edge a link, priced by its length, its climb and what it crosses, and at what angle
-			Dictionary<int, List<(int to, int edge)>> links = new Dictionary<int, List<(int, int)>>();
+			Dictionary<int, List<(int to, int edge)>> links = new();
 			float[] cost = new float[edges.Count];
 			for (int e = 0; e < edges.Count; e++)
 			{
@@ -364,7 +364,7 @@ namespace Layout
 			}
 
 			bool[] lane = new bool[edges.Count];
-			HashSet<int> network = new HashSet<int>();
+			HashSet<int> network = new();
 			void Pave(List<int> path)
 			{
 				foreach (int e in path)
@@ -379,7 +379,7 @@ namespace Layout
 			List<int>[] cornersOf = new List<int>[settlements.Places.Length];
 			for (int s = 0; s < settlements.Places.Length; s++)
 			{
-				HashSet<int> set = new HashSet<int>();
+				HashSet<int> set = new();
 				foreach (int c in settlements.Places[s].cells)
 				{
 					for (int k = 0; k < cells.CornerCount(c); k++)
@@ -392,7 +392,7 @@ namespace Layout
 
 			// Join the settlements: from one settlement, keep adding the nearest one not yet joined by its cheapest path
 			// from the network (Prim's over shortest paths); a landmass done, start again on the next
-			List<int> waiting = new List<int>();
+			List<int> waiting = new();
 			for (int s = 0; s < settlements.Places.Length; s++)
 			{
 				if (settlements.Places[s].kind != SettlementKind.ResearchStation)
@@ -407,7 +407,7 @@ namespace Layout
 				network.UnionWith(cornersOf[first]);
 				while (waiting.Count > 0)
 				{
-					Dictionary<int, int> settlementAt = new Dictionary<int, int>();
+					Dictionary<int, int> settlementAt = new();
 					foreach (int s in waiting)
 					{
 						foreach (int c in cornersOf[s])
@@ -435,7 +435,7 @@ namespace Layout
 				{
 					continue;
 				}
-				List<int> mine = new List<int>();
+				List<int> mine = new();
 				for (int k = 0; k < cells.CornerCount(c); k++)
 				{
 					mine.Add(cells.CellCorners[cells.Start[c] + k]);
@@ -491,7 +491,7 @@ namespace Layout
 			}
 
 			// Where lanes meet the rivers and railways
-			List<LaneNode> nodes = new List<LaneNode>();
+			List<LaneNode> nodes = new();
 			foreach (EdgeCrossing crossing in crossings)
 			{
 				if (!lane[crossing.edge])
@@ -521,7 +521,7 @@ namespace Layout
 		/// Every cell edge once, with its two corners and the two cells it parts
 		public static List<CellEdge> AllEdges(WorldCells cells)
 		{
-			List<CellEdge> edges = new List<CellEdge>();
+			List<CellEdge> edges = new();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				int corners = cells.CornerCount(c);
@@ -544,14 +544,14 @@ namespace Layout
 			List<CellEdge> edges, out int reached)
 		{
 			reached = -1;
-			HashSet<int> goal = new HashSet<int>(targets);
+			HashSet<int> goal = new(targets);
 			if (goal.Count == 0)
 			{
 				return null;
 			}
-			Dictionary<int, float> best = new Dictionary<int, float>();
-			Dictionary<int, int> cameBy = new Dictionary<int, int>();
-			SortedSet<(float cost, int corner)> open = new SortedSet<(float, int)>();
+			Dictionary<int, float> best = new();
+			Dictionary<int, int> cameBy = new();
+			SortedSet<(float cost, int corner)> open = new();
 			foreach (int s in sources)
 			{
 				best[s] = 0;
@@ -589,7 +589,7 @@ namespace Layout
 			{
 				return null;
 			}
-			List<int> path = new List<int>();
+			List<int> path = new();
 			for (int c = reached; cameBy.TryGetValue(c, out int e); c = edges[e].from == c ? edges[e].to : edges[e].from)
 			{
 				path.Add(e);
@@ -626,12 +626,12 @@ namespace Layout
 		/// Where each corridor crosses a cell edge: following each curve, every step from one cell into its neighbour
 		private static List<EdgeCrossing> Crossings(WorldCells cells, List<CellEdge> edges, WorldCorridors corridors)
 		{
-			List<EdgeCrossing> crossings = new List<EdgeCrossing>();
+			List<EdgeCrossing> crossings = new();
 			if (corridors == null)
 			{
 				return crossings;
 			}
-			Dictionary<(int, int), int> edgeOf = new Dictionary<(int, int), int>();
+			Dictionary<(int, int), int> edgeOf = new();
 			for (int e = 0; e < edges.Count; e++)
 			{
 				edgeOf[(Mathf.Min(edges[e].left, edges[e].right), Mathf.Max(edges[e].left, edges[e].right))] = e;
@@ -684,8 +684,8 @@ namespace Layout
 
 		public byte[] ToBytes()
 		{
-			using MemoryStream stream = new MemoryStream();
-			using BinaryWriter writer = new BinaryWriter(stream);
+			using MemoryStream stream = new();
+			using BinaryWriter writer = new(stream);
 			writer.Write(Magic);
 			writer.Write(Version);
 			writer.Write(JsonUtility.ToJson(Settings));
@@ -721,8 +721,8 @@ namespace Layout
 
 		public static WorldLanes FromBytes(byte[] bytes)
 		{
-			using MemoryStream stream = new MemoryStream(bytes);
-			using BinaryReader reader = new BinaryReader(stream);
+			using MemoryStream stream = new(bytes);
+			using BinaryReader reader = new(stream);
 			if (reader.ReadInt32() != Magic)
 			{
 				throw new InvalidDataException("not a world lanes file");
@@ -746,7 +746,7 @@ namespace Layout
 					kind = (LaneCrossing)reader.ReadByte(), centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), edge = reader.ReadInt32(),
 				};
 			}
-			Dictionary<int, Vector3> merged = new Dictionary<int, Vector3>();
+			Dictionary<int, Vector3> merged = new();
 			int count = reader.ReadInt32();
 			for (int i = 0; i < count; i++)
 			{

@@ -278,7 +278,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	/// under their doors: met as the crew's ship is, 1.05 m out and on the line, they left a gap in the floor between
 	/// collar and threshold (Majeric, 2026-12-01: "both solarpunk shuttles leaves a gap with the airlock that allows the
 	/// player to fall through")
-	private static Vector3 DoorOnLine(Ship ship, float z) => new Vector3(0, ship.doorFloorBelow - FloorBelowAxis, z + ship.dockLatchOffset);
+	private static Vector3 DoorOnLine(Ship ship, float z) => new(0, ship.doorFloorBelow - FloorBelowAxis, z + ship.dockLatchOffset);
 
 	/// The ship's iris against the port, all in the port's turning frame
 	public bool Measure(Ship ship, out Readout r)
@@ -528,7 +528,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		Vector3 right = Vector3.right;
 
 		// The fixed flange round the wall's opening
-		SpaceElevator.Kit flange = new SpaceElevator.Kit();
+		SpaceElevator.Kit flange = new();
 		flange.Ring(new Vector3(0, 0, 0.15f), right, Vector3.up, OpeningRadius, 1.95f, sides, Vector3.forward);
 		flange.Frustum(Vector3.zero, new Vector3(0, 0, 0.15f), 1.95f, 1.95f, sides, right, false);
 		Tube(flange, new Vector3(0, 0, -0.15f), new Vector3(0, 0, 0.15f), OpeningRadius, sides, true);
@@ -539,9 +539,9 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		_section.gameObject.layer = gameObject.layer;
 		_section.SetParent(transform, false);
 		float back = RetractedEnd - SectionLength;
-		SpaceElevator.Kit frame = new SpaceElevator.Kit();
-		SpaceElevator.Kit panes = new SpaceElevator.Kit();
-		SpaceElevator.Kit floor = new SpaceElevator.Kit();
+		SpaceElevator.Kit frame = new();
+		SpaceElevator.Kit panes = new();
+		SpaceElevator.Kit floor = new();
 		// Outside: white bands at each end, blue glass between; inside: white
 		frame.Frustum(new Vector3(0, 0, back), new Vector3(0, 0, back + 0.4f), CollarOuter, CollarOuter, sides, right, false);
 		frame.Frustum(new Vector3(0, 0, RetractedEnd - 0.4f), new Vector3(0, 0, RetractedEnd), CollarOuter, CollarOuter, sides, right, false);
@@ -559,10 +559,10 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 			{
 				continue;
 			}
-			Vector3 d0 = new Vector3(Mathf.Cos(a0 * Mathf.Deg2Rad), Mathf.Sin(a0 * Mathf.Deg2Rad), 0);
-			Vector3 d1 = new Vector3(Mathf.Cos(a1 * Mathf.Deg2Rad), Mathf.Sin(a1 * Mathf.Deg2Rad), 0);
-			Vector3 z0 = new Vector3(0, 0, RetractedEnd);
-			Vector3 z1 = new Vector3(0, 0, RetractedEnd + ShroudLength);
+			Vector3 d0 = new(Mathf.Cos(a0 * Mathf.Deg2Rad), Mathf.Sin(a0 * Mathf.Deg2Rad), 0);
+			Vector3 d1 = new(Mathf.Cos(a1 * Mathf.Deg2Rad), Mathf.Sin(a1 * Mathf.Deg2Rad), 0);
+			Vector3 z0 = new(0, 0, RetractedEnd);
+			Vector3 z1 = new(0, 0, RetractedEnd + ShroudLength);
 			frame.Quad(z0 + d0 * (ShroudRadius + 0.06f), z1 + d0 * (ShroudRadius + 0.06f), z1 + d1 * (ShroudRadius + 0.06f), z0 + d1 * (ShroudRadius + 0.06f), d0 + d1);
 			frame.Quad(z0 + d0 * ShroudRadius, z1 + d0 * ShroudRadius, z1 + d1 * ShroudRadius, z0 + d1 * ShroudRadius, -(d0 + d1));
 			frame.Quad(z1 + d0 * ShroudRadius, z1 + d0 * (ShroudRadius + 0.06f), z1 + d1 * (ShroudRadius + 0.06f), z1 + d1 * ShroudRadius, Vector3.forward);
@@ -583,16 +583,16 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		Part("Floor", floor, dark, _section);
 
 		// The lamps: four on the latch ring's face, where the docking camera sees them
-		SpaceElevator.Kit lamps = new SpaceElevator.Kit();
+		SpaceElevator.Kit lamps = new();
 		foreach (float a in new[] { 45f, 135f, 225f, 315f })
 		{
-			Vector3 d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0);
+			Vector3 d = new(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0);
 			Vector3 c = new Vector3(0, 0, RetractedEnd + 0.03f) + d * ((CollarOuter + ShroudRadius) / 2);
 			lamps.Box(c, d * 0.1f, Vector3.Cross(Vector3.forward, d) * 0.1f, Vector3.forward * 0.03f);
 		}
 
 		Part("Lamps", lamps, _lamp, _section);
-		GameObject lightGo = new GameObject("Lamp Light") { layer = gameObject.layer };
+		GameObject lightGo = new("Lamp Light") { layer = gameObject.layer };
 		lightGo.transform.SetParent(_section, false);
 		lightGo.transform.localPosition = new Vector3(0, ShroudRadius + 0.2f, RetractedEnd + 0.4f);
 		_light = lightGo.AddComponent<Light>();
@@ -602,7 +602,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		_light.shadows = LightShadows.None;
 
 		// The end cap: shut unless the collar has hold of a ship
-		SpaceElevator.Kit cap = new SpaceElevator.Kit();
+		SpaceElevator.Kit cap = new();
 		cap.Ring(new Vector3(0, 0, RetractedEnd - 0.02f), right, Vector3.up, 0, CollarRadius, sides, Vector3.forward);
 		cap.Ring(new Vector3(0, 0, RetractedEnd - 0.06f), right, Vector3.up, 0, CollarRadius, sides, Vector3.back);
 		_cap = Part("Cap", cap, white, _section);
@@ -635,15 +635,15 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		{
 			float t0 = 2 * Mathf.PI * k / sides;
 			float t1 = 2 * Mathf.PI * (k + 1) / sides;
-			Vector3 d0 = new Vector3(Mathf.Cos(t0), Mathf.Sin(t0), 0);
-			Vector3 d1 = new Vector3(Mathf.Cos(t1), Mathf.Sin(t1), 0);
+			Vector3 d0 = new(Mathf.Cos(t0), Mathf.Sin(t0), 0);
+			Vector3 d1 = new(Mathf.Cos(t1), Mathf.Sin(t1), 0);
 			kit.Quad(a + d0 * r, b + d0 * r, b + d1 * r, a + d1 * r, inward ? -(d0 + d1) : d0 + d1);
 		}
 	}
 
 	private GameObject Part(string name, SpaceElevator.Kit kit, Material material, Transform parent)
 	{
-		GameObject go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new(name) { layer = gameObject.layer };
 		go.transform.SetParent(parent, false);
 		go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh(name);
 		go.AddComponent<MeshRenderer>().sharedMaterial = material;

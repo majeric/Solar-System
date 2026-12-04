@@ -316,7 +316,7 @@ namespace Layout
 		/// The sides are the cutting's reach at the point before, which the caller knows
 		public static List<TunnelPortal> Portals(int corridor, bool[] bore, Corridor line, System.Func<int, float> sides)
 		{
-			List<TunnelPortal> portals = new List<TunnelPortal>();
+			List<TunnelPortal> portals = new();
 			int n = line.points.Length;
 			for (int i = 0; i < n; i++)
 			{
@@ -356,7 +356,7 @@ namespace Layout
 		/// lines side by side sharing one (Paired), as the ground edits pair them
 		public static List<TunnelPortal> All(WorldCorridors corridors, WorldHeights heights, RouteSettings settings)
 		{
-			List<TunnelPortal> all = new List<TunnelPortal>();
+			List<TunnelPortal> all = new();
 			for (int k = 0; k < corridors.Corridors.Length; k++)
 			{
 				Corridor line = corridors.Corridors[k];
@@ -376,7 +376,7 @@ namespace Layout
 		{
 			float turn = Mathf.Cos(PairTurn * Mathf.Deg2Rad);
 			float near = (TwinMost + PairAlong) * (TwinMost + PairAlong);
-			List<(float across, int first, int second)> pairs = new List<(float across, int first, int second)>();
+			List<(float across, int first, int second)> pairs = new();
 			for (int i = 0; i < portals.Count; i++)
 			{
 				for (int j = i + 1; j < portals.Count; j++)
@@ -408,7 +408,7 @@ namespace Layout
 				used[first] = used[second] = gone[second] = true;
 				joined[first] = Join(portals[first], portals[second]);
 			}
-			List<TunnelPortal> result = new List<TunnelPortal>();
+			List<TunnelPortal> result = new();
 			for (int i = 0; i < portals.Count; i++)
 			{
 				if (!gone[i])
@@ -502,7 +502,7 @@ namespace Layout
 
 		/// A portal as a ground edit. Its radius reaches the back of the hill shaped behind the wall's end, so it carries the
 		/// wall's width, and with it how far apart two tracks sharing it stand (Apart)
-		public static PadEdit Edit(TunnelPortal portal) => new PadEdit
+		public static PadEdit Edit(TunnelPortal portal) => new()
 		{
 			portal = true, centre = portal.centre, forward = portal.forward, height = portal.bed, sides = portal.sides,
 			radius = Mathf.Sqrt((BackReach + WallDepth) * (BackReach + WallDepth) + (HalfWidth(portal.apart) + portal.sides + 2) * (HalfWidth(portal.apart) + portal.sides + 2)),

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 /// opening it doesn't reopen it for the others, and the HUD can say why
 public sealed class InputGate
 {
-	private readonly List<string> _blockers = new List<string>();
+	private readonly List<string> _blockers = new();
 
 	public bool Open => _blockers.Count == 0;
 

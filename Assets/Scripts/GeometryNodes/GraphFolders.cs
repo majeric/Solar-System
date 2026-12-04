@@ -14,7 +14,7 @@ namespace GeometryNodes
 
 		/// The folder a path names (under Root, without Root) to where its contents are now
 		// By category (2026-11-06)
-		private static readonly Dictionary<string, string> Folders = new Dictionary<string, string>
+		private static readonly Dictionary<string, string> Folders = new()
 		{
 			{ "Wild", "Wild Plants and Crops" },
 			{ "Buildings/Town", "Buildings/Shared" },
@@ -39,7 +39,7 @@ namespace GeometryNodes
 		};
 
 		/// A graph by the folder and name code uses ("Village Kit/Small Tree") to the folder it's in now
-		private static readonly Dictionary<string, string> Graphs = new Dictionary<string, string>
+		private static readonly Dictionary<string, string> Graphs = new()
 		{
 			{ "Buildings/Civic/Parts/Bush", "Bushes/Parts" },
 			// (retired, Majeric's call on 2026-11-21: "Replace, then retire"; the Outbuilding graphs stand in its places)

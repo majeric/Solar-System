@@ -163,7 +163,7 @@ public class ShuttleBerth : MonoBehaviour
 			}
 			for (int corner = 0; corner < 8; corner++)
 			{
-				Vector3 sign = new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
+				Vector3 sign = new((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
 				Vector3 point = toCraft * (part.transform.TransformPoint(bounds.center + Vector3.Scale(bounds.extents, sign)) - craft.transform.position);
 				radius = Mathf.Max(radius, new Vector2(point.x, point.z).magnitude);
 			}

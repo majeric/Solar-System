@@ -30,7 +30,7 @@ namespace FairWeather
 		/// with a collar round each casing and a cyan light over it (the lifts are transit)
 		private void Drum()
 		{
-			Part p = new Part(this, "Spoke Hub", _root);
+			Part p = new(this, "Spoke Hub", _root);
 			Kit hull = p.K("Hull", _m.Hull);
 			Annulus(hull, DrumY0, 0, DrumRadius, 48, false);
 			Shell(hull, DrumY0, DrumBandY0, DrumRadius, DrumRadius, 48);
@@ -72,10 +72,10 @@ namespace FairWeather
 		/// end wall holding a platform door to each car with a call panel beside it, the tube's mouth in its +y end
 		private void Lobby()
 		{
-			Part p = new Part(this, "Lobby", _root);
+			Part p = new(this, "Lobby", _root);
 			Kit floor = p.K("Floor", _m.Floor);
 			Kit white = p.K("Walls", _m.White);
-			Kit solid = new Kit();
+			Kit solid = new();
 			Shell(floor, LobbyY0, LobbyY1, TopFloor, TopFloor, 64, true);
 			Shell(solid, LobbyY0, LobbyY1, TopFloor, TopFloor, 64, true);
 			Annulus(white, LobbyY1, TubeRadius, TopFloor, 64, false);
@@ -143,9 +143,9 @@ namespace FairWeather
 		{
 			Quaternion upright = Quaternion.LookRotation(Vector3.up, -d);
 			Vector3 centre = floorPoint - d * (DoorHeight / 2) + Vector3.up * (y - floorPoint.y);
-			GameObject leaf = new GameObject(name) { layer = p.Root.gameObject.layer };
+			GameObject leaf = new(name) { layer = p.Root.gameObject.layer };
 			leaf.transform.SetParent(p.Root, false);
-			Part leafPart = new Part(this, "Leaf", leaf.transform);
+			Part leafPart = new(this, "Leaf", leaf.transform);
 			Bx(leafPart.K("Glass", _m.Glass), centre, new Vector3(2 * DoorHalf - 0.06f, DoorHeight - 0.04f, 0.03f), upright);
 			Kit stiles = leafPart.K("Frame", _m.White);
 			foreach (float s in new[] { -1f, 1f })
@@ -155,7 +155,7 @@ namespace FairWeather
 			Bx(stiles, centre - d * (DoorHeight / 2 - 0.04f), new Vector3(2 * DoorHalf - 0.12f, 0.08f, 0.06f), upright);
 			leafPart.Flush();
 
-			GameObject shut = new GameObject($"{name} (shut)") { layer = p.Root.gameObject.layer };
+			GameObject shut = new($"{name} (shut)") { layer = p.Root.gameObject.layer };
 			shut.transform.SetParent(p.Root, false);
 			shut.transform.localPosition = centre;
 			shut.transform.localRotation = upright;
@@ -171,7 +171,7 @@ namespace FairWeather
 			Quaternion upright = Quaternion.LookRotation(Vector3.up, -d);
 			Bx(p.K("Panels", _m.White), floorPoint - d * 0.55f + Vector3.up * 0.25f, new Vector3(0.5f, 1.1f, 0.3f), upright);
 			Bx(p.K("Screens", _m.Cyan), floorPoint - d * 0.95f + Vector3.up * 0.41f, new Vector3(0.36f, 0.2f, 0.02f), upright);
-			GameObject zone = new GameObject(name) { layer = p.Root.gameObject.layer };
+			GameObject zone = new(name) { layer = p.Root.gameObject.layer };
 			zone.transform.SetParent(p.Root, false);
 			zone.transform.localPosition = floorPoint - d * 1 + Vector3.up * 0.8f;
 			zone.transform.localRotation = upright;
@@ -186,9 +186,9 @@ namespace FairWeather
 		/// The axial tube from the lobby up to the seal with the despun dock: white, cyan handrails, lamps along it
 		private void Tube()
 		{
-			Part p = new Part(this, "Axial Tube", _root);
+			Part p = new(this, "Axial Tube", _root);
 			Kit white = p.K("Walls", _m.White);
-			Kit solid = new Kit();
+			Kit solid = new();
 			Shell(white, LobbyY1, SealY, TubeRadius, TubeRadius, 20, true);
 			Shell(solid, LobbyY1, SealY, TubeRadius, TubeRadius, 20, true);
 			p.MeshCollider("Walls Collider", solid);
@@ -217,7 +217,7 @@ namespace FairWeather
 		/// glass and white mullions
 		private void HubBody()
 		{
-			Part p = new Part(this, "Body", _root);
+			Part p = new(this, "Body", _root);
 			Kit hull = p.K("Hull", _m.Hull);
 			Shell(hull, DrumY1, -205, DrumRadius, 30, 48);
 			Shell(hull, -205, -168, 30, 30, 48);
@@ -243,7 +243,7 @@ namespace FairWeather
 		/// The neck from the drum down the axis to the solar array's mast, with collars along it
 		private void Neck()
 		{
-			Part p = new Part(this, "Neck", _root);
+			Part p = new(this, "Neck", _root);
 			Kit hull = p.K("Hull", _m.Hull);
 			Shell(hull, -252, DrumY0, 12, 22, 24);
 			Shell(hull, NeckEnd, -252, 12, 12, 24);
@@ -262,9 +262,9 @@ namespace FairWeather
 		// ---- directions in the habitat's space
 
 		/// Outwards from the axis at an angle round it (x = cos, z = sin)
-		private static Vector3 Dir(float angle) => new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+		private static Vector3 Dir(float angle) => new(Mathf.Cos(angle), 0, Mathf.Sin(angle));
 
 		/// Along the ring at an angle, the way the angle grows
-		private static Vector3 Tangent(float angle) => new Vector3(-Mathf.Sin(angle), 0, Mathf.Cos(angle));
+		private static Vector3 Tangent(float angle) => new(-Mathf.Sin(angle), 0, Mathf.Cos(angle));
 	}
 }

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Heliopause.GeometryNodes;
-using Unity.Pipeline.CodeReload;
+using Unity.Pipeline.MethodReload;
 using UnityEngine;
 
 namespace Layout
@@ -14,14 +14,14 @@ namespace Layout
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 		/// Named so that this assembly references the code reload's runtime: the attribute lives in an assembly of its own, the
 		/// compiler drops a reference nothing uses, and without it the method is never woven (a warning in the editor's log)
-		public static readonly Type Runtime = typeof(CodeReloadRegistry);
+		public static readonly Type Runtime = typeof(MethodReloadRegistry);
 #endif
 
 		/// A solar garden's panels: three to six at full size, spread across the cell (Majeric, 2026-11-02: "Don't change the
 		/// panel sizes. Just put 3-6 distributed in the space"). Each new one takes the farthest from those standing of a
 		/// dozen seeded spots with room (best candidate sampling, as seeding gathers and these spread), so they're apart
 		/// but not even. The marker's facing only turns them on their masts: the sun sets where they look (SolarFlowers)
-		[CodeReload(RequireMainThread = false)]
+		[MethodReload(RequireMainThread = false)]
 		public static void Panels(List<CellFeature> features, CellPlan plan, ClaimRules rules, float facing)
 		{
 			LiveTuning.SolarPanels tuned = LiveTuning.Panels;
@@ -32,7 +32,7 @@ namespace Layout
 				low = Vector2.Min(low, corner);
 				high = Vector2.Max(high, corner);
 			}
-			List<Vector2> spots = new List<Vector2>();
+			List<Vector2> spots = new();
 			int tried = 0;
 			for (float y = low.y; y <= high.y; y += tuned.spacing)
 			{
@@ -47,7 +47,7 @@ namespace Layout
 				}
 			}
 			int count = tuned.fewest + (int)(WoodStands.Hash(cell, 142) * (tuned.most - tuned.fewest + 1));
-			List<Vector2> standing = new List<Vector2>();
+			List<Vector2> standing = new();
 			for (int n = 0; n < count && spots.Count > 0; n++)
 			{
 				Vector2 best = Vector2.zero;
@@ -80,7 +80,7 @@ namespace Layout
 
 		/// By chance a bench or two near the cell's edge, looking in over the panels (Majeric, 2026-11-02): tried at seeded
 		/// spots along the edges, and left out if none has room. A garden with no panels gets none
-		[CodeReload(RequireMainThread = false)]
+		[MethodReload(RequireMainThread = false)]
 		public static void Benches(List<CellFeature> features, CellPlan plan, ClaimRules rules)
 		{
 			LiveTuning.SolarPanels tuned = LiveTuning.Panels;
@@ -118,7 +118,7 @@ namespace Layout
 
 		/// Kerr's seeding alone, over the whole cell, on points scattered two lattice steps wide so no rows read from above:
 		/// every rule is in Can Grow, so it grows round them, and what it grows stands as it fell, its species by seed
-		[CodeReload(RequireMainThread = false)]
+		[MethodReload(RequireMainThread = false)]
 		public static void Plant(List<WoodPlant> plants, CellPlan plan, WoodGround ground, WoodRecipe recipe, ClaimRules rules, Func<Vector2, bool> fertile)
 		{
 			int cell = plan.cell;

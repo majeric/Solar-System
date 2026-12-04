@@ -87,7 +87,7 @@ namespace FairWeather
 			/// Whether a ring-space point lies on the plot, with a margin
 			public bool Contains(GroundSpace space, float ps, float pa, float margin = 0)
 			{
-				Vector2 d = new Vector2(space.Delta(s, ps), pa - a);
+				Vector2 d = new(space.Delta(s, ps), pa - a);
 				if (round)
 				{
 					return d.magnitude <= halfLength + margin;

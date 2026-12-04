@@ -58,7 +58,7 @@ namespace World
 		public sealed class Meeting
 		{
 			public Vector3 At;
-			public readonly List<End> Ends = new List<End>();
+			public readonly List<End> Ends = new();
 			public string Station;
 		}
 
@@ -99,7 +99,7 @@ namespace World
 			public HashSet<int> Racks;
 			/// Where each station's platform stands (the line's up there), by name: a station built by a line ending at it stands
 			/// a train's length inside that line, not at the meeting
-			public readonly Dictionary<string, Vector3> Platforms = new Dictionary<string, Vector3>();
+			public readonly Dictionary<string, Vector3> Platforms = new();
 
 			public End Other(End end) => Far[end].Ends.Find(e => e.Corridor == end.Corridor && e.Last != end.Last);
 			public float Length(End end) => Corridors.Corridors[end.Corridor].points.Length * Corridors.Settings.Spacing;
@@ -144,7 +144,7 @@ namespace World
 			public RailLine Switched(RailLine line, int k, int direction, End chosen, List<RailLine> lines, float s, out float along)
 			{
 				List<End> on = Onward(chosen, lines, out string name);
-				List<End> way = new List<End>();
+				List<End> way = new();
 				int here;
 				if (direction > 0)
 				{
@@ -187,7 +187,7 @@ namespace World
 						return line.Way.GetRange(j, line.Way.Count - j);
 					}
 
-					List<End> back = new List<End>();
+					List<End> back = new();
 					for (int i = j; i >= 0; i--)
 					{
 						back.Add(Other(line.Way[i]));
@@ -243,20 +243,20 @@ namespace World
 			/// whichever way out (every pair of legs within 0.4 m over 68 m). `here` is the station it stands at
 			public List<Destination> Destinations(RailLine line, float s, int direction, string here)
 			{
-				List<Destination> found = new List<Destination>();
+				List<Destination> found = new();
 				if (line.Way == null)
 				{
 					return found;
 				}
 
-				HashSet<string> named = new HashSet<string>();
+				HashSet<string> named = new();
 				if (here != null)
 				{
 					named.Add(here);
 				}
 
-				HashSet<End> walked = new HashSet<End>();
-				List<Step> frontier = new List<Step> { Start(line, s, direction, out int _) };
+				HashSet<End> walked = new();
+				List<Step> frontier = new() { Start(line, s, direction, out int _) };
 				while (frontier.Count > 0)
 				{
 					Step step = frontier[0];
@@ -329,7 +329,7 @@ namespace World
 			public RailLine Journey(RailLine line, float s, int direction, Destination to, out float along, out RailStop stop)
 			{
 				Start(line, s, direction, out int index);
-				List<End> route = new List<End>();
+				List<End> route = new();
 				for (Step step = to.Stop; step.Left != null; step = step.Before)
 				{
 					route.Insert(0, step.Left);
@@ -350,7 +350,7 @@ namespace World
 					route.Add(past);
 				}
 
-				List<End> way = new List<End>();
+				List<End> way = new();
 				int here = index;
 				if (direction > 0)
 				{
@@ -455,7 +455,7 @@ namespace World
 
 			network.Racks = new HashSet<int>(network.Taken);
 			int racks = network.Taken.Count;
-			List<RailLine> lines = new List<RailLine>();
+			List<RailLine> lines = new();
 			if (central != null)
 			{
 				lines.Add(FirstLine(network, central));
@@ -486,7 +486,7 @@ namespace World
 				Claim(network, ahead);
 				List<End> behind = Walk(network, network.Other(longest));
 				Claim(network, behind);
-				List<End> way = new List<End>();
+				List<End> way = new();
 				AddBackwards(network, way, behind);
 				way.Add(longest);
 				way.AddRange(ahead);
@@ -562,7 +562,7 @@ namespace World
 		/// The ends of every railway gathered by the place they meet, each with its direction away from the meeting
 		private static List<Meeting> Meetings(WorldCorridors corridors)
 		{
-			List<Meeting> meetings = new List<Meeting>();
+			List<Meeting> meetings = new();
 			void Add(int k, bool last)
 			{
 				Vector3[] p = corridors.Corridors[k].points;
@@ -595,7 +595,7 @@ namespace World
 		private static List<End> Walk(Network network, End end)
 		{
 			End arrived = network.Other(end);
-			List<End> best = new List<End>();
+			List<End> best = new();
 			float bestLength = -1;
 			foreach (End leave in arrived.Meeting.Ends)
 			{
@@ -641,7 +641,7 @@ namespace World
 			network.Taken.Add(leg.Corridor);
 			List<End> ahead = Walk(network, leg);
 			Claim(network, ahead);
-			List<End> way = new List<End>();
+			List<End> way = new();
 			End far = null;
 			float longest = -1;
 			foreach (End end in two)
@@ -706,10 +706,10 @@ namespace World
 		/// keeps that one's samples), where it starts
 		private static RailLine Line(string name, List<End> way, Network network, float first = 0)
 		{
-			List<Vector3> up = new List<Vector3>();
-			List<float> levels = new List<float>();
-			List<char> kinds = new List<char>();
-			List<(string Name, float S)> stations = new List<(string, float)>();
+			List<Vector3> up = new();
+			List<float> levels = new();
+			List<char> kinds = new();
+			List<(string Name, float S)> stations = new();
 			float along = 0, carried = first;
 			float[] starts = new float[way.Count + 1];
 			int stretch = 0;
@@ -758,7 +758,7 @@ namespace World
 				starts[k] -= first;
 			}
 
-			RailLine line = new RailLine { Name = name, Level = levels.ToArray(), Kind = kinds.ToArray(), Ground = new float[levels.Count], Way = way, WayStart = starts };
+			RailLine line = new() { Name = name, Level = levels.ToArray(), Kind = kinds.ToArray(), Ground = new float[levels.Count], Way = way, WayStart = starts };
 			line.Up.AddRange(up);
 			foreach ((string station, float s) in stations)
 			{

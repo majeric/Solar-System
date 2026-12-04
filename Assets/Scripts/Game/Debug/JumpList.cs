@@ -50,13 +50,13 @@ public class JumpList
 	private const float ListHeight = 420;
 	private const int FontSize = 16;
 
-	private static readonly Regex Separators = new Regex(@"[,\s]+");
-	private static readonly Color Text = new Color(0.78f, 0.95f, 0.92f);
-	private static readonly Color Visited = new Color(0.45f, 0.55f, 0.53f);
-	private static readonly Color Selected = new Color(0.1f, 0.35f, 0.38f);
+	private static readonly Regex Separators = new(@"[,\s]+");
+	private static readonly Color Text = new(0.78f, 0.95f, 0.92f);
+	private static readonly Color Visited = new(0.45f, 0.55f, 0.53f);
+	private static readonly Color Selected = new(0.1f, 0.35f, 0.38f);
 
-	private readonly Column _common = new Column();
-	private readonly Column _visit = new Column();
+	private readonly Column _common = new();
+	private readonly Column _visit = new();
 	private readonly Action<string> _go;
 	private readonly Label _note;
 	private Column _current;
@@ -68,7 +68,7 @@ public class JumpList
 	{
 		_go = go;
 		_current = _visit;
-		VisualElement columns = new VisualElement { pickingMode = PickingMode.Ignore };
+		VisualElement columns = new() { pickingMode = PickingMode.Ignore };
 		columns.style.flexDirection = FlexDirection.Row;
 		columns.style.marginTop = 8;
 		AddColumn(columns, "Common places", _common);
@@ -188,11 +188,11 @@ public class JumpList
 
 	private static void AddColumn(VisualElement parent, string title, Column column)
 	{
-		VisualElement box = new VisualElement { pickingMode = PickingMode.Ignore };
+		VisualElement box = new() { pickingMode = PickingMode.Ignore };
 		box.style.flexGrow = 1;
 		box.style.flexBasis = 0;
 		box.style.marginRight = 8;
-		Label heading = new Label(title) { pickingMode = PickingMode.Ignore };
+		Label heading = new(title) { pickingMode = PickingMode.Ignore };
 		heading.style.fontSize = FontSize;
 		heading.style.color = Text;
 		heading.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -212,7 +212,7 @@ public class JumpList
 		column.selected = Mathf.Clamp(column.selected, 0, Mathf.Max(0, spots.Count - 1));
 		foreach (Spot spot in spots)
 		{
-			Label row = new Label();
+			Label row = new();
 			row.style.fontSize = FontSize;
 			row.style.whiteSpace = WhiteSpace.NoWrap;
 			row.RegisterCallback<ClickEvent>(_ => _go(spot.where));

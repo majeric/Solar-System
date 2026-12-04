@@ -120,7 +120,7 @@ namespace Heliopause.GeometryNodes
 			Geometry ground = ctx.GeometryRead(port);
 			if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
 			{
-				ProximityPrimitives prims = new ProximityPrimitives();
+				ProximityPrimitives prims = new();
 				prims.AddFaces(ground.Mesh);
 				return new ProximityTree(prims);
 			}
@@ -131,7 +131,7 @@ namespace Heliopause.GeometryNodes
 			}
 			return SharedTrees.GetValue(shared.Mesh, mesh =>
 			{
-				ProximityPrimitives prims = new ProximityPrimitives();
+				ProximityPrimitives prims = new();
 				prims.AddFaces(mesh);
 				return new ProximityTree(prims);
 			});

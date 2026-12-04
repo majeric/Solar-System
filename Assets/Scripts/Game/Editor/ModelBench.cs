@@ -32,7 +32,7 @@ public static class ModelBench
 		}
 
 		Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-		GameObject sun = new GameObject("Sun");
+		GameObject sun = new("Sun");
 		Light light = sun.AddComponent<Light>();
 		light.type = LightType.Directional;
 		light.intensity = 1.25f;
@@ -43,7 +43,7 @@ public static class ModelBench
 		ground.name = "Ground";
 		ground.transform.localScale = Vector3.one * 400;
 		Object.DestroyImmediate(ground.GetComponent<Collider>());
-		GameObject eye = new GameObject("Camera");
+		GameObject eye = new("Camera");
 		Camera camera = eye.AddComponent<Camera>();
 		camera.clearFlags = CameraClearFlags.SolidColor;
 		camera.backgroundColor = new Color(0.63f, 0.69f, 0.76f);
@@ -74,11 +74,11 @@ public static class ModelBench
 		Directory.CreateDirectory(folder);
 		Material[] materials = Materials();
 		Camera camera = Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
-		StringBuilder report = new StringBuilder();
+		StringBuilder report = new();
 		foreach (string graph in graphs)
 		{
-			GameObject holder = new GameObject("Models") { hideFlags = HideFlags.DontSave };
-			List<Mesh> made = new List<Mesh>();
+			GameObject holder = new("Models") { hideFlags = HideFlags.DontSave };
+			List<Mesh> made = new();
 			try
 			{
 				Bounds? left = Original(graph, holder.transform, materials, made, out string problem);
@@ -92,7 +92,7 @@ public static class ModelBench
 				// Side by side along x with a gap, each standing on the ground where its own origin puts it
 				float gap = Mathf.Max(left.Value.size.x, baked.bounds.size.x) * 0.15f + 0.2f;
 				float shift = left.Value.max.x - baked.bounds.min.x + gap;
-				GameObject right = new GameObject("Baked") { hideFlags = HideFlags.DontSave };
+				GameObject right = new("Baked") { hideFlags = HideFlags.DontSave };
 				right.transform.SetParent(holder.transform, false);
 				right.transform.localPosition = new Vector3(shift, 0, 0);
 				right.AddComponent<MeshFilter>().sharedMesh = baked;
@@ -142,7 +142,7 @@ public static class ModelBench
 			return null;
 		}
 
-		GameObject left = new GameObject("Original") { hideFlags = HideFlags.DontSave };
+		GameObject left = new("Original") { hideFlags = HideFlags.DontSave };
 		left.transform.SetParent(holder, false);
 		GeometryOutput output = GeometryOutput.From(result);
 		output.Build(left.transform, materials, false);
@@ -232,7 +232,7 @@ public static class ModelBench
 	/// Whatever else stands on the bench (the Model Review window's model) is hidden for a picture, and shown again after
 	private static List<GameObject> HideOthers(GameObject keep)
 	{
-		List<GameObject> hidden = new List<GameObject>();
+		List<GameObject> hidden = new();
 		foreach (GameObject other in SceneManager.GetActiveScene().GetRootGameObjects())
 		{
 			if (other != keep && other.activeSelf && other.GetComponentInChildren<Renderer>() && other.name != "Ground")
@@ -316,11 +316,11 @@ public static class ModelBench
 		camera.nearClipPlane = near;
 		camera.farClipPlane = far;
 		camera.scene = SceneManager.GetActiveScene();
-		RenderTexture target = new RenderTexture(Width, Height, 24);
+		RenderTexture target = new(Width, Height, 24);
 		camera.targetTexture = target;
 		camera.Render();
 		RenderTexture.active = target;
-		Texture2D picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+		Texture2D picture = new(Width, Height, TextureFormat.RGB24, false);
 		picture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
 		picture.Apply();
 		RenderTexture.active = null;

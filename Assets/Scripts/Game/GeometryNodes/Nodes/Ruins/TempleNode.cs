@@ -80,9 +80,9 @@ namespace Heliopause.GeometryNodes
 		{
 			float snow = Mathf.Clamp01(ctx.Float("Snow"));
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
-			RuinWriter w = new RuinWriter(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
-			PointCloud rubble = new PointCloud();
+			WayNode.GroundSampler ground = new(ctx);
+			RuinWriter w = new(ctx.Bool("Colliders")) { Wanted = ctx.Int("Part") };
+			PointCloud rubble = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 111);
 			bool Chance(float p) => R(0, 1) < p;
@@ -109,7 +109,7 @@ namespace Heliopause.GeometryNodes
 				float y = floor[2] + top.high + 0.4f;
 				float cz = (top.front + top.back) / 2;
 				w.Block(new Vector3(top.x - 2.2f, y, cz - 2.2f), new Vector3(top.x + 2.2f, y + 2.6f, cz + 2.2f), Red, Maroon);
-				Vector3 apex = new Vector3(top.x, y + 4.6f, cz);
+				Vector3 apex = new(top.x, y + 4.6f, cz);
 				Vector3[] eaves =
 				{
 					new(top.x - 3, y + 2.6f, cz - 3), new(top.x + 3, y + 2.6f, cz - 3), new(top.x + 3, y + 2.6f, cz + 3), new(top.x - 3, y + 2.6f, cz + 3),
@@ -128,21 +128,21 @@ namespace Heliopause.GeometryNodes
 			// ---- the stair: switchbacks from below up to the lowest hall's door, lying on the ground step by step
 			w.Part = Stairs;
 			float doorY = floor[0];
-			Vector2 door = new Vector2(halls[0].x, 1.2f);
-			List<Vector2> path = new List<Vector2> { new(-12, 84), new(13, 66), new(-13, 48), new(13, 30), new(-10, 14), new(door.x + 6, 5), new(door.x, 4) };
+			Vector2 door = new(halls[0].x, 1.2f);
+			List<Vector2> path = new() { new(-12, 84), new(13, 66), new(-13, 48), new(13, 30), new(-10, 14), new(door.x + 6, 5), new(door.x, 4) };
 			path.Add(door);
 			for (int k = 1; k < path.Count - 2; k++)
 			{
 				path[k] += new Vector2(R(-3, 3), R(-2, 2));
 			}
-			List<float> length = new List<float> { 0 };
+			List<float> length = new() { 0 };
 			for (int k = 1; k < path.Count; k++)
 			{
 				length.Add(length[k - 1] + (path[k] - path[k - 1]).magnitude);
 			}
 			float total = length[path.Count - 1];
 			const float Section = 3.5f;
-			List<(Vector2 p, float s, bool corner)> marks = new List<(Vector2 p, float s, bool corner)>();
+			List<(Vector2 p, float s, bool corner)> marks = new();
 			for (int k = 0; k + 1 < path.Count; k++)
 			{
 				float leg = length[k + 1] - length[k];
@@ -174,7 +174,7 @@ namespace Heliopause.GeometryNodes
 			// The door's landing before the hall, at its floor: part of the hall, so it stays at its door
 			w.Part = Halls;
 			{
-				Vector3 min = new Vector3(door.x - 2.5f, Ground(door.x, 3) - Sink, 0.2f), max = new Vector3(door.x + 2.5f, doorY, 4.5f);
+				Vector3 min = new(door.x - 2.5f, Ground(door.x, 3) - Sink, 0.2f), max = new(door.x + 2.5f, doorY, 4.5f);
 				w.Block(min, max, stairStone, Cap(stairStone));
 				w.Collide("Door landing", min, max);
 			}
@@ -184,12 +184,12 @@ namespace Heliopause.GeometryNodes
 			{
 				Vector3 Banner(Hall hall, float floorY, int corner)
 				{
-					Vector2 c = new Vector2(corner == 0 || corner == 3 ? hall.x - hall.half : hall.x + hall.half, corner < 2 ? hall.back : hall.front);
+					Vector2 c = new(corner == 0 || corner == 3 ? hall.x - hall.half : hall.x + hall.half, corner < 2 ? hall.back : hall.front);
 					Vector2 at = Vector2.MoveTowards(c, new Vector2(hall.x, (hall.front + hall.back) / 2), 1);
 					return new Vector3(at.x, floorY + hall.high + 1.7f, at.y);
 				}
 				Hall top = halls[2];
-				Vector3 finial = new Vector3(top.x, floor[2] + top.high + 0.4f + 5.6f, (top.front + top.back) / 2);
+				Vector3 finial = new(top.x, floor[2] + top.high + 0.4f + 5.6f, (top.front + top.back) / 2);
 				for (int k = 0; k < 4; k++)
 				{
 					FlagLine(w, finial, Banner(top, floor[2], k), seed, ref draw);
@@ -200,7 +200,7 @@ namespace Heliopause.GeometryNodes
 
 			// ---- the stupas: one beside the lowest hall, one by the stair's foot (its spire fallen)
 			w.Part = Stupas;
-			Vector2 stupaHall = new Vector2(halls[0].x + (Chance(0.5f) ? 1 : -1) * (halls[0].half + 7), -5);
+			Vector2 stupaHall = new(halls[0].x + (Chance(0.5f) ? 1 : -1) * (halls[0].half + 7), -5);
 			Stupa(w, rubble, "Stupa 1", stupaHall, Ground, Cap, false, seed, ref draw);
 			Vector2 foot = path[0] + new Vector2(5, 3);
 			Stupa(w, rubble, "Stupa 2", foot, Ground, Cap, true, seed, ref draw);
@@ -259,11 +259,11 @@ namespace Heliopause.GeometryNodes
 			float topY = floorY + hall.high;
 
 			// The plinth: rock and rubble fill up to the floor, inside the walls
-			Vector3 pMin = new Vector3(x0 + Thick * 0.5f, foot, hall.back + Thick * 0.5f), pMax = new Vector3(x1 - Thick * 0.5f, floorY, hall.front - Thick * 0.5f);
+			Vector3 pMin = new(x0 + Thick * 0.5f, foot, hall.back + Thick * 0.5f), pMax = new(x1 - Thick * 0.5f, floorY, hall.front - Thick * 0.5f);
 			w.Block(pMin, pMax, Rock, Color.Lerp(Rock, RuinWallNode.Lichen, 0.3f));
 			w.Collide($"{name} floor", pMin, pMax);
 
-			Vector2 centre = new Vector2(hall.x, (hall.front + hall.back) / 2);
+			Vector2 centre = new(hall.x, (hall.front + hall.back) / 2);
 			Vector2[] corners = { new(x0, hall.back), new(x1, hall.back), new(x1, hall.front), new(x0, hall.front) };
 			// Which side breaks (the roofless hall's): one of the long sides or the front
 			int brokenSide = hall.roofless ? (R(0, 1) < 0.5f ? 1 : 2) : -1;
@@ -271,7 +271,7 @@ namespace Heliopause.GeometryNodes
 			{
 				Vector2 a = corners[side], b = corners[(side + 1) % 4];
 				Vector2 dir = (b - a).normalized;
-				Vector2 outward = new Vector2(dir.y, -dir.x);
+				Vector2 outward = new(dir.y, -dir.x);
 				if (Vector2.Dot(outward, (a + b) / 2 - centre) < 0)
 				{
 					outward = -outward;
@@ -352,9 +352,9 @@ namespace Heliopause.GeometryNodes
 						{
 							float off = Thick / 2 - (y - foot) * Batter + 0.04f;
 							Vector2 m = mid + outward * off;
-							Vector3 n = new Vector3(outward.x, 0, outward.y);
-							Vector3 along = new Vector3(dir.x, 0, dir.y);
-							Vector3 at = new Vector3(m.x, y, m.y);
+							Vector3 n = new(outward.x, 0, outward.y);
+							Vector3 along = new(dir.x, 0, dir.y);
+							Vector3 at = new(m.x, y, m.y);
 							w.Slab(new[] { at - along * 0.55f, at + along * 0.55f, at + along * 0.42f + Vector3.up * 1.3f, at - along * 0.42f + Vector3.up * 1.3f }, n, 0.03f, Window);
 							Vector3 lintel = at + Vector3.up * 1.42f + n * 0.12f;
 							w.Box(lintel, along, Vector3.up, new Vector3(0.75f, 0.12f, 0.18f), Maroon, cap(Maroon));
@@ -374,7 +374,7 @@ namespace Heliopause.GeometryNodes
 						continue;
 					}
 					float xa = left ? x0 + 0.3f : hall.x, xb = left ? hall.x : x1 - 0.3f, za = back ? hall.back + 0.3f : centre.y, zb = back ? centre.y : hall.front - 0.3f;
-					Vector3 min = new Vector3(xa, topY - 0.5f, za), max = new Vector3(xb, topY + 0.25f, zb);
+					Vector3 min = new(xa, topY - 0.5f, za), max = new(xb, topY + 0.25f, zb);
 					w.Block(min, max, Roof, cap(Roof));
 					w.Collide($"{name} roof {q + 1}", min, max);
 					w.Slab(new[] { new Vector3(xa, topY - 0.51f, za), new Vector3(xb, topY - 0.51f, za), new Vector3(xb, topY - 0.51f, zb), new Vector3(xa, topY - 0.51f, zb) }, Vector3.down,
@@ -416,7 +416,7 @@ namespace Heliopause.GeometryNodes
 			for (int k = 0; k < steps.Length; k++)
 			{
 				float s = steps[k];
-				Vector3 min = new Vector3(at.x - s, k == 0 ? g - Sink : y - 0.01f, at.y - s), max = new Vector3(at.x + s, y + 0.7f, at.y + s);
+				Vector3 min = new(at.x - s, k == 0 ? g - Sink : y - 0.01f, at.y - s), max = new(at.x + s, y + 0.7f, at.y + s);
 				w.Block(min, max, RuinWriter.Shade(Whitewash, R(0.94f, 1.02f)), cap(Whitewash));
 				y += 0.7f;
 			}
@@ -435,7 +435,7 @@ namespace Heliopause.GeometryNodes
 			{
 				// The spire on the ground beside, broken in two
 				float a = R(0, 2 * Mathf.PI);
-				Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+				Vector3 dir = new(Mathf.Cos(a), 0, Mathf.Sin(a));
 				Vector3 s0 = new Vector3(at.x, 0, at.y) + dir * 3.2f;
 				s0.y = ground(s0.x, s0.z) + 0.35f;
 				Vector3 s1 = s0 + dir * 2.4f;
@@ -527,7 +527,7 @@ namespace Heliopause.GeometryNodes
 				w.Beam(P(k / (float)Segments), P((k + 1) / (float)Segments), 0.03f, Wood);
 			}
 			Vector3 along = new Vector3(b.x - a.x, 0, b.z - a.z).normalized;
-			Vector3 across = new Vector3(along.z, 0, -along.x);
+			Vector3 across = new(along.z, 0, -along.x);
 			int flags = Mathf.FloorToInt(length / 0.55f);
 			for (int f = 1; f < flags; f++)
 			{

@@ -26,19 +26,19 @@ public static class ElevatorCarKit
 		const float h = ElevatorCar.Height;
 		const float door = ElevatorCar.Door / 2;
 		const float doorHeight = ElevatorCar.DoorHeight;
-		GameObject go = new GameObject(name) { layer = layer };
+		GameObject go = new(name) { layer = layer };
 		Rigidbody rb = go.AddComponent<Rigidbody>();
 		rb.isKinematic = true;
 		rb.useGravity = false;
 		rb.interpolation = RigidbodyInterpolation.Interpolate;
 		rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 
-		Kit frame = new Kit();
-		Kit glass = new Kit();
-		Kit seats = new Kit();
-		Kit dark = new Kit();
-		Kit lamp = new Kit();
-		Kit screen = new Kit();
+		Kit frame = new();
+		Kit glass = new();
+		Kit seats = new();
+		Kit dark = new();
+		Kit lamp = new();
+		Kit screen = new();
 		void B(Kit kit, Vector3 c, Vector3 halfSize) => kit.Box(c, Vector3.right * halfSize.x, Vector3.up * halfSize.y, Vector3.forward * halfSize.z);
 
 		// Floor: white, with a glass panel near the outward face to look down through
@@ -113,10 +113,10 @@ public static class ElevatorCarKit
 		Part("Screen", screen, look.Accent, go.transform);
 
 		// The sliding door: a glass leaf just outside the outward face, sliding along it
-		GameObject leaf = new GameObject("Door") { layer = layer };
+		GameObject leaf = new("Door") { layer = layer };
 		leaf.transform.SetParent(go.transform, false);
-		Kit leafGlass = new Kit();
-		Kit leafFrame = new Kit();
+		Kit leafGlass = new();
+		Kit leafFrame = new();
 		// As the platform doors' leaves: the glass ends inside the stiles and the top bar, the top bar between the stiles
 		B(leafGlass, new Vector3(0, doorHeight / 2 - 0.02f, d + 0.03f), new Vector3(door - 0.03f, doorHeight / 2 - 0.02f, 0.02f));
 		foreach (float s in new[] { 1f, -1f })
@@ -180,7 +180,7 @@ public static class ElevatorCarKit
 
 	private static void Part(string name, Kit kit, Material material, Transform parent)
 	{
-		GameObject go = new GameObject(name) { layer = parent.gameObject.layer };
+		GameObject go = new(name) { layer = parent.gameObject.layer };
 		go.transform.SetParent(parent, false);
 		go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh(name);
 		go.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -189,7 +189,7 @@ public static class ElevatorCarKit
 	/// A real light at a lamp: a point light, local to its parent
 	private static void Lamp(string name, Transform parent, Vector3 localPosition, float range, float intensity)
 	{
-		GameObject go = new GameObject(name) { layer = parent.gameObject.layer };
+		GameObject go = new(name) { layer = parent.gameObject.layer };
 		go.transform.SetParent(parent, false);
 		go.transform.localPosition = localPosition;
 		Light light = go.AddComponent<Light>();
@@ -202,7 +202,7 @@ public static class ElevatorCarKit
 
 	private static GameObject Zone(Transform parent, string name, Vector3 centre, Vector3 size)
 	{
-		GameObject zone = new GameObject(name) { layer = parent.gameObject.layer };
+		GameObject zone = new(name) { layer = parent.gameObject.layer };
 		zone.transform.SetParent(parent, false);
 		zone.transform.localPosition = centre;
 		BoxCollider box = zone.AddComponent<BoxCollider>();

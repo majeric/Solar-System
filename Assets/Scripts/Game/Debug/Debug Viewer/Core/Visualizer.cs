@@ -40,7 +40,7 @@ public static class Visualizer
 		CylinderMesh.GenerateMesh(mesh);
 		Vector3 centre = (start + end) / 2;
 		Quaternion rot = Quaternion.FromToRotation(Vector3.up, (start - end).normalized);
-		Vector3 scale = new Vector3(thickness * lineThicknessFactor, (start - end).magnitude, thickness * lineThicknessFactor);
+		Vector3 scale = new(thickness * lineThicknessFactor, (start - end).magnitude, thickness * lineThicknessFactor);
 		CreateVisualElement(mesh, centre, rot, scale);
 	}
 

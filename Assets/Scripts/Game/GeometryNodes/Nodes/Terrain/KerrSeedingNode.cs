@@ -251,7 +251,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			// The offsets within the seed radius and how much seed reaches them (1 - d / radius)
-			List<(int di, int dj, float weight)> offsets = new List<(int, int, float)>();
+			List<(int di, int dj, float weight)> offsets = new();
 			int reach = Mathf.FloorToInt(seedRadius / cellSize);
 			for (int dj = -reach; dj <= reach; dj++)
 			{
@@ -367,7 +367,7 @@ namespace Heliopause.GeometryNodes
 			public int count;
 
 			/// The boxes' cells as chains: a box's first cell, and each cell's next in its box (lower numbers first)
-			public readonly Dictionary<Vector3Int, int> first = new Dictionary<Vector3Int, int>();
+			public readonly Dictionary<Vector3Int, int> first = new();
 			public int[] next = new int[64];
 
 			[System.ThreadStatic] private static Near spare;

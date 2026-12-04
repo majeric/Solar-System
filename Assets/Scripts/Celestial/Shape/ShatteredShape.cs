@@ -18,7 +18,7 @@ public class ShatteredShape : CelestialBodyShape
 
 	protected override void SetShapeData()
 	{
-		PRNG prng = new PRNG(seed);
+		PRNG prng = new(seed);
 		continentNoise.SetComputeValues(heightMapCompute, prng, "_continents");
 		ridgeNoise.SetComputeValues(heightMapCompute, prng, "_mountains");
 		ridgeNoise2.SetComputeValues(heightMapCompute, prng, "_mountains2");

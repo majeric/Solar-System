@@ -5,7 +5,7 @@ namespace Layout
 	/// A planet's answers: up is away from the centre, and a cell's frame is the plane touching the planet at its seed
 	public sealed class SphereSurface : ISurface
 	{
-		public static readonly SphereSurface Instance = new SphereSurface();
+		public static readonly SphereSurface Instance = new();
 
 		private SphereSurface()
 		{
@@ -71,11 +71,11 @@ namespace Layout
 
 			private static double Dot(Vector3d a, Vector3d b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
-			private static Vector3d Cross(Vector3d a, Vector3d b) => new Vector3d(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+			private static Vector3d Cross(Vector3d a, Vector3d b) => new(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 
 			public void Project(Vector3 point, out double x, out double y)
 			{
-				Vector3d p = new Vector3d(point);
+				Vector3d p = new(point);
 				double along = Dot(p, middle);
 				x = Dot(p, east) / along;
 				y = Dot(p, north) / along;

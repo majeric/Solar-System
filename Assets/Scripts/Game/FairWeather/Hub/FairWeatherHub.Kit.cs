@@ -21,8 +21,8 @@ namespace FairWeather
 			public bool Glass;
 		}
 
-		private static Hole Gap(float u0, float u1, float v0, float v1) => new Hole { U0 = u0, U1 = u1, V0 = v0, V1 = v1 };
-		private static Hole Pane(float u0, float u1, float v0, float v1) => new Hole { U0 = u0, U1 = u1, V0 = v0, V1 = v1, Glass = true };
+		private static Hole Gap(float u0, float u1, float v0, float v1) => new() { U0 = u0, U1 = u1, V0 = v0, V1 = v1 };
+		private static Hole Pane(float u0, float u1, float v0, float v1) => new() { U0 = u0, U1 = u1, V0 = v0, V1 = v1, Glass = true };
 
 		/// One part of the station: a named GameObject with a mesh for each of its materials, and its colliders
 		private sealed class Part
@@ -36,7 +36,7 @@ namespace FairWeather
 			public Part(FairWeatherHub owner, string name, Transform parent)
 			{
 				_owner = owner;
-				GameObject go = new GameObject(name) { layer = parent.gameObject.layer };
+				GameObject go = new(name) { layer = parent.gameObject.layer };
 				go.transform.SetParent(parent, false);
 				Root = go.transform;
 			}
@@ -50,7 +50,7 @@ namespace FairWeather
 						return kit;
 					}
 				}
-				Kit made = new Kit();
+				Kit made = new();
 				_kits.Add((name, material, made));
 				return made;
 			}
@@ -58,7 +58,7 @@ namespace FairWeather
 			/// A box collider: its centre in the part's space, its full size, and its turn
 			public void Collider(Vector3 centre, Vector3 size, Quaternion rotation)
 			{
-				GameObject go = new GameObject($"Collider {++_boxes}") { layer = Root.gameObject.layer };
+				GameObject go = new($"Collider {++_boxes}") { layer = Root.gameObject.layer };
 				go.transform.SetParent(Colliders, false);
 				go.transform.localPosition = centre;
 				go.transform.localRotation = rotation;
@@ -68,7 +68,7 @@ namespace FairWeather
 			/// A collider shaped as a kit
 			public void MeshCollider(string name, Kit kit)
 			{
-				GameObject go = new GameObject(name) { layer = Root.gameObject.layer };
+				GameObject go = new(name) { layer = Root.gameObject.layer };
 				go.transform.SetParent(Colliders, false);
 				go.AddComponent<MeshCollider>().sharedMesh = kit.Mesh($"{Root.name} {name}");
 			}
@@ -95,7 +95,7 @@ namespace FairWeather
 					{
 						continue;
 					}
-					GameObject go = new GameObject(name) { layer = Root.gameObject.layer };
+					GameObject go = new(name) { layer = Root.gameObject.layer };
 					go.transform.SetParent(Root, false);
 					go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh($"{Root.name} {name}");
 					MeshRenderer renderer = go.AddComponent<MeshRenderer>();
@@ -143,8 +143,8 @@ namespace FairWeather
 			{
 				float a0 = 2 * Mathf.PI * k / sides;
 				float a1 = 2 * Mathf.PI * (k + 1) / sides;
-				Vector3 d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0));
-				Vector3 d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
+				Vector3 d0 = new(Mathf.Cos(a0), 0, Mathf.Sin(a0));
+				Vector3 d1 = new(Mathf.Cos(a1), 0, Mathf.Sin(a1));
 				Vector3 outward = d0 + d1;
 				kit.Quad(d0 * r0 + Vector3.up * y0, d1 * r0 + Vector3.up * y0, d1 * r1 + Vector3.up * y1, d0 * r1 + Vector3.up * y1, inward ? -outward : outward);
 			}
@@ -164,7 +164,7 @@ namespace FairWeather
 			Kit wall = p.K(material == _m.Floor ? "Floor" : "Walls", material);
 			Kit glass = p.K("Glass", _m.Glass);
 			Quaternion turn = Quaternion.LookRotation(n, v);
-			List<float> cuts = new List<float> { 0, w };
+			List<float> cuts = new() { 0, w };
 			foreach (Hole hole in holes)
 			{
 				cuts.Add(Mathf.Clamp(hole.U0, 0, w));
@@ -180,7 +180,7 @@ namespace FairWeather
 					continue;
 				}
 				float mid = (a + b) / 2;
-				List<Hole> crossing = new List<Hole>();
+				List<Hole> crossing = new();
 				foreach (Hole hole in holes)
 				{
 					if (hole.U0 <= mid && hole.U1 >= mid)
@@ -196,7 +196,7 @@ namespace FairWeather
 					if (hole.Glass)
 					{
 						Vector3 centre = o + u * mid + v * ((hole.V0 + hole.V1) / 2) + n * (T / 2);
-						Vector3 size = new Vector3(b - a, hole.V1 - hole.V0, 0.04f);
+						Vector3 size = new(b - a, hole.V1 - hole.V0, 0.04f);
 						Bx(glass, centre, size, turn);
 						p.Collider(centre, new Vector3(size.x, size.y, T), turn);
 					}
@@ -219,7 +219,7 @@ namespace FairWeather
 		/// A real point light, lit near the camera (LateUpdate); its fitting is the caller's
 		private void Lamp(Part p, Vector3 at, float range, float intensity)
 		{
-			GameObject go = new GameObject($"Lamp {_lamps.Count + 1}") { layer = p.Root.gameObject.layer };
+			GameObject go = new($"Lamp {_lamps.Count + 1}") { layer = p.Root.gameObject.layer };
 			go.transform.SetParent(p.Root, false);
 			go.transform.localPosition = at;
 			Light light = go.AddComponent<Light>();
@@ -265,11 +265,11 @@ namespace FairWeather
 			}
 
 			/// The cars' look, the space elevator's
-			public ElevatorCarKit.Look CarLook => new ElevatorCarKit.Look { White = White, Clear = Glass, Seat = CarSeat, Dark = Dark, Light = CarStrip, Accent = CarScreen };
+			public ElevatorCarKit.Look CarLook => new() { White = White, Clear = Glass, Seat = CarSeat, Dark = Dark, Light = CarStrip, Accent = CarScreen };
 
 			private Material Make(Color colour, float gloss, Color? glow = null)
 			{
-				Material m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
+				Material m = new(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
 				UrpMaterials.SetSmoothness(m, gloss);
 				if (glow.HasValue)
 				{

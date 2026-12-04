@@ -18,7 +18,6 @@ namespace World
 	public class RailFlatbed : MonoBehaviour
 	{
 		/// The key that brings it and takes it away
-		public const KeyCode Key = KeyCode.F10;
 
 		/// The fastest it goes (m/s: 120 km/h), how fast it gathers speed and how hard it brakes (m/s^2)
 		private const float Fastest = 120 / 3.6f, Accelerate = 3, Brake = 6;
@@ -38,7 +37,7 @@ namespace World
 		/// samples short of the meeting, where the line beyond starts to bend the rails it stands on
 		private const float Sight = 1000, Lock = Bogie + 2 * RailLine.Spacing + 1;
 
-		private static readonly Color HeadColour = new Color(1, 0.93f, 0.78f), TailColour = new Color(1, 0.08f, 0.04f);
+		private static readonly Color HeadColour = new(1, 0.93f, 0.78f), TailColour = new(1, 0.08f, 0.04f);
 
 		private static RailFlatbed _flatbed;
 		private static string _message;
@@ -47,7 +46,7 @@ namespace World
 		/// The coming junction for the HUD while riding: its title (null when none), the ways (the one set marked), and
 		/// whether the switch can still be changed
 		public static string JunctionTitle { get; private set; }
-		public static readonly List<(string text, bool warn)> JunctionRows = new List<(string text, bool warn)>();
+		public static readonly List<(string text, bool warn)> JunctionRows = new();
 		public static bool JunctionOpen { get; private set; }
 
 		private RailNetwork _network;
@@ -79,7 +78,7 @@ namespace World
 		}
 
 		/// The line's junctions met going ahead along it, nearest the start first, and going back, nearest the end first
-		private readonly List<Junction> _ahead = new List<Junction>(), _back = new List<Junction>();
+		private readonly List<Junction> _ahead = new(), _back = new();
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -153,12 +152,13 @@ namespace World
 			}
 
 			_flatbed = Make(network, frame, nearest, Mathf.Clamp(at * RailLine.Spacing, EndMargin, nearest.Length - EndMargin), player);
-			Say($"Flatbed on {nearest.Name}: W and S to go, Space stops, F stands, F10 takes it away");
+			Say($"Flatbed on {nearest.Name}: {GameInput.KeyName(GameInput.Forward)} and {GameInput.KeyName(GameInput.Back)} to go, {GameInput.KeyName(GameInput.Jump)} stops, " +
+				$"{GameInput.KeyName(GameInput.Interact)} stands, {GameInput.KeyName(GameInput.Flatbed)} takes it away");
 		}
 
 		private static RailFlatbed Make(RailNetwork network, PlanetRotation frame, RailLine line, float s, PlayerController player)
 		{
-			GameObject go = new GameObject("Debug Flatbed") { layer = network.gameObject.layer };
+			GameObject go = new("Debug Flatbed") { layer = network.gameObject.layer };
 			RailFlatbed flatbed = go.AddComponent<RailFlatbed>();
 			flatbed._network = network;
 			flatbed._body = network.Body;
@@ -198,7 +198,7 @@ namespace World
 			Part("Deck", new Vector3(0, DeckTop - DeckDepth / 2, 0), new Vector3(2 * DeckHalfWidth, DeckDepth, 2 * DeckHalfLength), material, true);
 			Part("Seat", new Vector3(0, DeckTop + 0.25f, -0.6f), new Vector3(0.7f, 0.5f, 0.6f), material, true);
 			Part("Seat Back", new Vector3(0, DeckTop + 0.75f, -0.95f), new Vector3(0.7f, 0.6f, 0.1f), material, false);
-			GameObject zone = new GameObject("Seat Zone") { layer = gameObject.layer };
+			GameObject zone = new("Seat Zone") { layer = gameObject.layer };
 			zone.transform.SetParent(transform, false);
 			zone.transform.localPosition = new Vector3(0, DeckTop + 0.5f, -0.6f);
 			BoxCollider trigger = zone.AddComponent<BoxCollider>();
@@ -242,7 +242,7 @@ namespace World
 
 		private Light Lamp(string name, Vector3 position, Quaternion rotation, LightType type, Color colour, float range, float intensity)
 		{
-			GameObject go = new GameObject(name) { layer = gameObject.layer };
+			GameObject go = new(name) { layer = gameObject.layer };
 			go.transform.SetParent(transform, false);
 			go.transform.localPosition = position;
 			go.transform.localRotation = rotation;
@@ -296,7 +296,7 @@ namespace World
 
 			float dt = Time.fixedDeltaTime;
 			bool riding = RailSeat.Occupied == _seat;
-			bool ahead = riding && Input.GetKey(KeyCode.W), back = riding && Input.GetKey(KeyCode.S), stop = riding && Input.GetKey(KeyCode.Space);
+			bool ahead = riding && GameInput.Forward.IsPressed(), back = riding && GameInput.Back.IsPressed(), stop = riding && GameInput.Jump.IsPressed();
 			if (stop)
 			{
 				_speed = Mathf.MoveTowards(_speed, 0, Brake * dt);
@@ -399,7 +399,7 @@ namespace World
 
 			// (Where the line ends there are no rails past the meeting to bend, so it can be set until the bogie reaches it)
 			JunctionOpen = distance > (junction.Taken == null ? Bogie : Lock);
-			int step = Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) ? -1 : Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) ? 1 : 0;
+			int step = GameInput.Left.WasPressedThisFrame() || GameInput.LeftArrow.WasPressedThisFrame() ? -1 : GameInput.Right.WasPressedThisFrame() || GameInput.RightArrow.WasPressedThisFrame() ? 1 : 0;
 			if (JunctionOpen && step != 0 && Time.timeScale > 0)
 			{
 				int set = junction.Ways.IndexOf(junction.Taken);
@@ -513,7 +513,7 @@ namespace World
 		private void Update()
 		{
 			bool playing = !Frontend.Instance || Frontend.Instance.CurrentPage == Frontend.Page.Playing;
-			if (Input.GetKeyDown(RailFlatbed.Key) && Time.timeScale > 0 && playing)
+			if (GameInput.Flatbed.WasPressedThisFrame() && Time.timeScale > 0 && playing)
 			{
 				RailFlatbed.Toggle();
 			}

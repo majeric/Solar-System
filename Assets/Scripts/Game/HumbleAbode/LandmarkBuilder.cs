@@ -117,7 +117,7 @@ namespace HumbleAbode
 		/// What's where and how it went, for review
 		public string Report()
 		{
-			StringBuilder s = new StringBuilder();
+			StringBuilder s = new();
 			s.AppendLine($"Landmarks: {Landmarks.Count}, longest frame {LongestFrameMs:F2} ms");
 			foreach (Landmark l in Landmarks)
 			{
@@ -527,7 +527,7 @@ namespace HumbleAbode
 			Mesh mesh = kit.ToMesh($"{l.Name} {name}");
 			l.Owned.Add(mesh);
 			l.Triangles += kit.Triangles.Count / 3;
-			GameObject go = new GameObject(name);
+			GameObject go = new(name);
 			go.transform.SetParent(l.Root.transform, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			go.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -536,7 +536,7 @@ namespace HumbleAbode
 		/// A box collider in the landmark's frame
 		internal void Box(Landmark l, Vector3 centre, Quaternion rotation, Vector3 size)
 		{
-			GameObject go = new GameObject("Collider");
+			GameObject go = new("Collider");
 			go.transform.SetParent(l.Root.transform, false);
 			go.transform.localPosition = centre;
 			go.transform.localRotation = rotation;
@@ -547,7 +547,7 @@ namespace HumbleAbode
 		/// A real lamp in the landmark's frame, on at night; a beacon blinks
 		internal void Lamp(Landmark l, Vector3 at, Color colour, float range, float intensity, bool beacon = false)
 		{
-			GameObject go = new GameObject(beacon ? "Beacon Light" : "Lamp Light");
+			GameObject go = new(beacon ? "Beacon Light" : "Lamp Light");
 			go.transform.SetParent(l.Root.transform, false);
 			go.transform.localPosition = at;
 			Light light = go.AddComponent<Light>();

@@ -46,10 +46,10 @@ namespace Heliopause.GeometryNodes
 			float gap = Mathf.Clamp01(ctx.Float("Gap"));
 			float pieceLength = Mathf.Max(0.3f, ctx.Float("Piece Length"));
 			int seed = ctx.Int("Seed");
-			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
+			WayNode.GroundSampler ground = new(ctx);
 			List<IColliderData> colliders = ctx.Bool("Colliders") ? new List<IColliderData>() : null;
-			PrismWriter w = new PrismWriter();
-			PointCloud rubble = new PointCloud();
+			PrismWriter w = new();
+			PointCloud rubble = new();
 			int draw = 0;
 			float R(float a, float b) => GeoRandom.Range(draw++, seed, a, b, 21);
 			CurveData curves = ctx.GeometryRead("Curve").Curves;
@@ -57,7 +57,7 @@ namespace Heliopause.GeometryNodes
 			{
 				int n = curves.SplineSize[s];
 				bool cyclic = curves.Cyclic[s];
-				List<Vector3> pts = new List<Vector3>();
+				List<Vector3> pts = new();
 				for (int i = 0; i < n; i++)
 				{
 					pts.Add(curves.Point(s, i));
@@ -76,7 +76,7 @@ namespace Heliopause.GeometryNodes
 				}
 				centre /= pts.Count;
 				float breakAt = R(0, Mathf.PI * 2);
-				Vector2 breakDir = new Vector2(Mathf.Cos(breakAt), Mathf.Sin(breakAt));
+				Vector2 breakDir = new(Mathf.Cos(breakAt), Mathf.Sin(breakAt));
 				int door = tower ? Mathf.FloorToInt(R(0, pts.Count - 1)) : -1;
 
 				float h = R(0.3f, 1) * hMax;
@@ -84,8 +84,8 @@ namespace Heliopause.GeometryNodes
 				float lastTop = 0f;
 				for (int i = 0; i + 1 < pts.Count; i++)
 				{
-					Vector2 a = new Vector2(pts[i].x, pts[i].z);
-					Vector2 b = new Vector2(pts[i + 1].x, pts[i + 1].z);
+					Vector2 a = new(pts[i].x, pts[i].z);
+					Vector2 b = new(pts[i + 1].x, pts[i + 1].z);
 					float length = (b - a).magnitude;
 					if (length < 1e-3f)
 					{
@@ -151,7 +151,7 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			Geometry mesh = new Geometry { Mesh = w.Finish(null) };
+			Geometry mesh = new() { Mesh = w.Finish(null) };
 			if (colliders != null)
 			{
 				mesh.Colliders.AddRange(colliders);
@@ -193,8 +193,8 @@ namespace Heliopause.GeometryNodes
 			Vector3 P(Vector2 p, float y) => new(p.x, y, p.y);
 			Vector3[] b = new[] { P(p0 + side, foot), P(p1 + side, foot), P(p1 - side, foot), P(p0 - side, foot) };
 			Vector3[] t = new[] { P(p0 + side, top0), P(p1 + side, top1), P(p1 - side, top1), P(p0 - side, top0) };
-			Vector3 along = new Vector3(dir.x, 0, dir.y);
-			Vector3 across = new Vector3(side.x, 0, side.y);
+			Vector3 along = new(dir.x, 0, dir.y);
+			Vector3 across = new(side.x, 0, side.y);
 			w.Polygon(b, Vector3.down, stone);
 			w.Polygon(t, Vector3.up, moss);
 			w.Polygon(new[] { b[0], b[1], t[1], t[0] }, across, stone);

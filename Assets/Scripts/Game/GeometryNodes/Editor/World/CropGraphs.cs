@@ -55,7 +55,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				EnsureFolder(Folder);
 			}
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			GeometryGraph culm = Make(Folder, "Bamboo Culm", BambooCulm, save);
 			all["Bamboo Culm"] = culm;
 			all["Bamboo Clump"] = Make(Folder, "Bamboo Clump", b => BambooClump(b, culm), save);
@@ -83,7 +83,7 @@ namespace Heliopause.GeometryNodes.Editor
 		public static string Report(Dictionary<string, GeometryGraph> graphs = null)
 		{
 			graphs ??= CreateAll(save: false);
-			System.Text.StringBuilder text = new System.Text.StringBuilder();
+			System.Text.StringBuilder text = new();
 			foreach (KeyValuePair<string, GeometryGraph> g in graphs)
 			{
 				GraphResult r = g.Value.Evaluate(new Dictionary<string, object> { ["Seed"] = 1 });
@@ -107,11 +107,11 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Directory.CreateDirectory(dir);
 			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
-			Vector3 far = new Vector3(-31000, 0, 31000);
+			Vector3 far = new(-31000, 0, 31000);
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			List<Mesh> meshes = new List<Mesh>();
+			List<Mesh> meshes = new();
 			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
-			List<Material> materials = new List<Material>
+			List<Material> materials = new()
 			{
 				null,
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"),
@@ -126,7 +126,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 				GameObject MakeObject(string name)
 				{
-					GameObject go = new GameObject(name);
+					GameObject go = new(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
@@ -141,15 +141,15 @@ namespace Heliopause.GeometryNodes.Editor
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 3000;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(1280, 800, 24);
+				RenderTexture rt = new(1280, 800, 24);
 				cam.targetTexture = rt;
-				Texture2D tile = new Texture2D(1280, 800, TextureFormat.RGB24, false);
+				Texture2D tile = new(1280, 800, TextureFormat.RGB24, false);
 
 				void Ground(float slope, Vector3 origin)
 				{
-					Mesh ground = new Mesh { name = "View ground" };
+					Mesh ground = new() { name = "View ground" };
 					meshes.Add(ground);
-					Color grass = new Color(0.50f, 0.62f, 0.32f);
+					Color grass = new(0.50f, 0.62f, 0.32f);
 					const float g = 200;
 					ground.vertices = new[] { new Vector3(-g, g * slope, -g), new Vector3(-g, -g * slope, g), new Vector3(g, -g * slope, g), new Vector3(g, g * slope, -g) };
 					ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
@@ -189,7 +189,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 				// Terraces on a hillside falling 1 m in 9.4 m towards +z: the same fall as the stack's pitch
 				Ground(1f / (8f + TerraceGap), far);
-				Dictionary<string, object> steps = new Dictionary<string, object> { ["Seed"] = 3, ["Steps"] = 5, ["Width"] = 16f, ["Depth"] = 8f, ["Ripeness"] = 0.15f };
+				Dictionary<string, object> steps = new() { ["Seed"] = 3, ["Steps"] = 5, ["Width"] = 16f, ["Depth"] = 8f, ["Ripeness"] = 0.15f };
 				Place("Terraces", graphs["Paddy Terraces"], steps, far);
 				Vector3 mid = far + new Vector3(0, -2f, 19f);
 				Shoot("paddy-terraces-from-below.png", mid + new Vector3(18, 9, 38), mid);
@@ -200,8 +200,8 @@ namespace Heliopause.GeometryNodes.Editor
 				Ground(0f, block);
 				for (int row = 0; row < 8; row++)
 				{
-					CurveData curve = new CurveData();
-					List<Vector3> points = new List<Vector3>();
+					CurveData curve = new();
+					List<Vector3> points = new();
 					for (int i = 0; i <= 10; i++)
 					{
 						float x = -24 + i * 4.8f;
@@ -214,8 +214,8 @@ namespace Heliopause.GeometryNodes.Editor
 
 				for (int row = 0; row < 3; row++)
 				{
-					CurveData curve = new CurveData();
-					List<Vector3> points = new List<Vector3>();
+					CurveData curve = new();
+					List<Vector3> points = new();
 					for (int i = 0; i <= 10; i++)
 					{
 						float x = -24 + i * 4.8f;

@@ -37,10 +37,10 @@ namespace Layout
 			public Vector3 hub;
 		}
 
-		private static readonly Dictionary<Mesh, Halves> Split = new Dictionary<Mesh, Halves>();
+		private static readonly Dictionary<Mesh, Halves> Split = new();
 
-		private readonly List<Rotor> rotors = new List<Rotor>();
-		private readonly Dictionary<string, (int kit, Vector3 hub)> kinds = new Dictionary<string, (int kit, Vector3 hub)>();
+		private readonly List<Rotor> rotors = new();
+		private readonly Dictionary<string, (int kit, Vector3 hub)> kinds = new();
 
 		/// Whether a feature is a wind turbine: the energy gardens', the meadows' and the yards', or a settlement's hero
 		public static bool Is(CellFeature feature) =>
@@ -64,7 +64,7 @@ namespace Layout
 			{
 				return null;
 			}
-			GeometryOutput rotor = new GeometryOutput();
+			GeometryOutput rotor = new();
 			bool found = false;
 			found |= Take(output.Meshes, rotor.Meshes, ref hub);
 			foreach ((string _, List<GeometryOutput.MeshPart> meshes) in output.Parts)
@@ -151,10 +151,10 @@ namespace Layout
 			// Shells: vertices at one place are one (the models are flat shaded, a face its own vertices), and a triangle
 			// joins its three
 			int[] shell = new int[count];
-			Dictionary<Vector3Int, int> places = new Dictionary<Vector3Int, int>();
+			Dictionary<Vector3Int, int> places = new();
 			for (int v = 0; v < count; v++)
 			{
-				Vector3Int place = new Vector3Int(Mathf.RoundToInt(vertices[v].x * 1000), Mathf.RoundToInt(vertices[v].y * 1000), Mathf.RoundToInt(vertices[v].z * 1000));
+				Vector3Int place = new(Mathf.RoundToInt(vertices[v].x * 1000), Mathf.RoundToInt(vertices[v].y * 1000), Mathf.RoundToInt(vertices[v].z * 1000));
 				if (places.TryGetValue(place, out int first))
 				{
 					shell[v] = first;
@@ -176,8 +176,8 @@ namespace Layout
 				}
 			}
 
-			Dictionary<int, Bounds> bounds = new Dictionary<int, Bounds>();
-			Dictionary<int, (Vector3 sum, int count)> middles = new Dictionary<int, (Vector3, int)>();
+			Dictionary<int, Bounds> bounds = new();
+			Dictionary<int, (Vector3 sum, int count)> middles = new();
 			for (int v = 0; v < count; v++)
 			{
 				int root = Root(shell, v);
@@ -195,7 +195,7 @@ namespace Layout
 			}
 
 			// A blade: a long shell that is not the tower (which stands on the model's axis, from the ground up)
-			HashSet<int> blades = new HashSet<int>();
+			HashSet<int> blades = new();
 			Vector3 hub = Vector3.zero;
 			foreach (KeyValuePair<int, Bounds> pair in bounds)
 			{
@@ -251,7 +251,7 @@ namespace Layout
 		private static Mesh Part(Mesh whole, Vector3[] vertices, int[][] triangles, bool[] turns, bool turning, Vector3 about, string name)
 		{
 			int[] to = new int[vertices.Length];
-			List<int> from = new List<int>();
+			List<int> from = new();
 			for (int v = 0; v < vertices.Length; v++)
 			{
 				to[v] = -1;
@@ -261,7 +261,7 @@ namespace Layout
 					from.Add(v);
 				}
 			}
-			Mesh part = new Mesh { name = name, hideFlags = HideFlags.DontSave, indexFormat = from.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+			Mesh part = new() { name = name, hideFlags = HideFlags.DontSave, indexFormat = from.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
 			Vector3[] kept = new Vector3[from.Count];
 			for (int i = 0; i < kept.Length; i++)
 			{
@@ -280,7 +280,7 @@ namespace Layout
 			{
 				part.colors32 = Kept(whole.colors32, from);
 			}
-			List<Vector4> uvs = new List<Vector4>();
+			List<Vector4> uvs = new();
 			for (int channel = 0; channel < 4; channel++)
 			{
 				if (whole.HasVertexAttribute(VertexAttribute.TexCoord0 + channel))
@@ -292,7 +292,7 @@ namespace Layout
 			part.subMeshCount = triangles.Length;
 			for (int s = 0; s < triangles.Length; s++)
 			{
-				List<int> own = new List<int>();
+				List<int> own = new();
 				for (int t = 0; t < triangles[s].Length; t += 3)
 				{
 					if (turns[triangles[s][t]] == turning)

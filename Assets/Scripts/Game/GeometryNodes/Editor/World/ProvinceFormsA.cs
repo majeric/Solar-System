@@ -66,7 +66,7 @@ namespace Heliopause.GeometryNodes.Editor
 				CityGraphs.EnsureFolder($"{Root}/Wintermarch");
 			}
 
-			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new();
 			GeometryGraph catcher = CityGraphs.Make($"{Root}/Dryfield", "Wind Catcher", WindCatcher, save);
 			all["Wind Catcher"] = catcher;
 			all["Courtyard House"] = CityGraphs.Make($"{Root}/Dryfield", "Courtyard House", b => CourtyardHouse(b, catcher), save);
@@ -174,7 +174,7 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			Directory.CreateDirectory(dir);
 			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
-			List<string> said = new List<string>();
+			List<string> said = new();
 			foreach ((string province, string form, Block[] blocks) in Forms)
 			{
 				foreach (int seed in new[] { 1, 2 })
@@ -205,9 +205,9 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			const int width = 800, height = 450;
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			GameObject root = new GameObject("Province form");
+			GameObject root = new("Province form");
 			SceneManager.MoveGameObjectToScene(root, scene);
-			GameObject sun = new GameObject("Sun");
+			GameObject sun = new("Sun");
 			SceneManager.MoveGameObjectToScene(sun, scene);
 			Light light = sun.AddComponent<Light>();
 			light.type = LightType.Directional;
@@ -219,11 +219,11 @@ namespace Heliopause.GeometryNodes.Editor
 			float padW = wind ? block.Width : block.Width, padD = wind ? block.Width : block.Depth;
 			Pad(root, "Grass", 0f, Mathf.Max(padW, padD) * 4 + 30, Mathf.Max(padW, padD) * 4 + 30, new Color(0.46f, 0.60f, 0.33f), 0, 0);
 			Pad(root, "Block", 0.02f, padW, padD, new Color(0.80f, 0.77f, 0.71f), 0, 0);
-			GameObject go = new GameObject($"{form} ({block.Width:0.#} x {block.Depth:0.#} m)");
+			GameObject go = new($"{form} ({block.Width:0.#} x {block.Depth:0.#} m)");
 			go.transform.SetParent(root.transform, false);
 			output.Build(go.transform, null, colliders: false);
 			int triangles = 0;
-			Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+			Bounds bounds = new(Vector3.zero, Vector3.zero);
 			bool first = true;
 			foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>())
 			{
@@ -243,25 +243,25 @@ namespace Heliopause.GeometryNodes.Editor
 			Action restore = GeometryNodesExamples.SetApart(scene, GeometryNodesExamples.RenderOffset);
 			try
 			{
-				GameObject cg = new GameObject("Render Camera");
+				GameObject cg = new("Render Camera");
 				SceneManager.MoveGameObjectToScene(cg, scene);
 				Camera cam = cg.AddComponent<Camera>();
 				float radius = Mathf.Max(bounds.extents.magnitude, Mathf.Max(padW, padD) * 0.62f);
 				Vector3 dir = new Vector3(-0.55f, 0.52f, 0.95f).normalized;
 				cam.fieldOfView = 30;
 				float distance = radius / Mathf.Sin(cam.fieldOfView * Mathf.Deg2Rad / 2) * 1.0f;
-				Vector3 look = new Vector3(bounds.center.x, bounds.center.y * 0.8f, bounds.center.z * 0.9f);
+				Vector3 look = new(bounds.center.x, bounds.center.y * 0.8f, bounds.center.z * 0.9f);
 				cam.transform.position = look + dir * distance + GeometryNodesExamples.RenderOffset;
 				cam.transform.LookAt(look + GeometryNodesExamples.RenderOffset);
 				cam.clearFlags = CameraClearFlags.SolidColor;
 				cam.backgroundColor = new Color(0.55f, 0.70f, 0.85f);
 				cam.farClipPlane = 2000;
 				cam.scene = scene;
-				RenderTexture rt = new RenderTexture(width, height, 24);
+				RenderTexture rt = new(width, height, 24);
 				cam.targetTexture = rt;
 				cam.Render();
 				RenderTexture.active = rt;
-				Texture2D tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+				Texture2D tex = new(width, height, TextureFormat.RGB24, false);
 				tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 				tex.Apply();
 				RenderTexture.active = null;
@@ -281,14 +281,14 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A flat painted slab at a height, centred on x, z
 		private static void Pad(GameObject root, string name, float y, float x, float z, Color colour, float cx, float cz)
 		{
-			MeshData mesh = new MeshData();
+			MeshData mesh = new();
 			int a = mesh.AddPoint(new Vector3(-x / 2 + cx, y, -z / 2 + cz));
 			int b = mesh.AddPoint(new Vector3(x / 2 + cx, y, -z / 2 + cz));
 			int c = mesh.AddPoint(new Vector3(x / 2 + cx, y, z / 2 + cz));
 			int d = mesh.AddPoint(new Vector3(-x / 2 + cx, y, z / 2 + cz));
 			mesh.AddFace(d, c, b, a);
 			mesh.FaceAttrs.Set("color", new[] { colour });
-			GameObject go = new GameObject(name);
+			GameObject go = new(name);
 			go.transform.SetParent(root.transform, false);
 			GeometryOutput.From(new GraphResult { Geometry = new Geometry { Mesh = mesh } }).Build(go.transform, null, colliders: false);
 		}

@@ -30,11 +30,11 @@ namespace Layout
 		public CellSettings cells = CellSettings.Default;
 
 		[Header("3. Shoreline")]
-		public ShoreSettings shore = new ShoreSettings { SeaLevel = 0, DeepBelow = 100 };
+		public ShoreSettings shore = new() { SeaLevel = 0, DeepBelow = 100 };
 
 		[Header("4. Climate")]
 		[Tooltip("The climate table's settings (HumbleAbode.Climate); the radius and ice are filled in from the planet when used")]
-		public HumbleAbode.ClimateSettings climate = new HumbleAbode.ClimateSettings();
+		public HumbleAbode.ClimateSettings climate = new();
 
 		[Header("5. Rivers and lakes")]
 		public RiverSettings rivers = RiverSettings.Default;

@@ -169,7 +169,7 @@ public class PerfProbe : MonoBehaviour
 
 	private string BuildReport()
 	{
-		StringBuilder sb = new StringBuilder();
+		StringBuilder sb = new();
 		float[] f = frameMs.OrderBy(x => x).ToArray();
 		float median = Percentile(f, 0.5f);
 		sb.AppendLine($"PerfProbe {elapsed:F1}s, {f.Length} frames, avg {f.Average():F2} ms ({1000 / f.Average():F0} fps)");

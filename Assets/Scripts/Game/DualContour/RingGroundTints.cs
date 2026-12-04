@@ -46,7 +46,7 @@ namespace DualContour
 		/// The texture, filtered so a cell's edge softens over a texel, repeating round the ring
 		public Texture2D Texture()
 		{
-			Texture2D texture = new Texture2D(Along, Across, TextureFormat.RGBA32, false, true)
+			Texture2D texture = new(Along, Across, TextureFormat.RGBA32, false, true)
 			{
 				name = "Ring Ground Cell Tints", filterMode = FilterMode.Bilinear, wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp,
 				hideFlags = HideFlags.DontSave,

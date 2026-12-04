@@ -58,23 +58,23 @@ namespace Heliopause.GeometryNodes
 		// Lane: LaneSettings.LaneWidth, town path: StreetSettings.TerracePathWidth, both with LayoutEdges.VergeWidth
 		// (SocketSettingsTests holds them together). The railway's floor takes the track's planted verges, the river's is
 		// its water; both must fit a 40 m tile's side of 16.6 m with their banks
-		public static readonly Socket Lane = new Socket("Lane", SocketKind.Lane, 4, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
-		public static readonly Socket TownPath = new Socket("Town Path", SocketKind.TownPath, 2.5f, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
-		public static readonly Socket Railway = new Socket("Railway", SocketKind.Railway, 8, 1, -0.4f, LaidOnGround - PanelTop, GroundMeet.DownBanks);
-		public static readonly Socket River = new Socket("River", SocketKind.River, 10, 3, -2.2f, -1.2f, GroundMeet.DownBanks);
+		public static readonly Socket Lane = new("Lane", SocketKind.Lane, 4, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket TownPath = new("Town Path", SocketKind.TownPath, 2.5f, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket Railway = new("Railway", SocketKind.Railway, 8, 1, -0.4f, LaidOnGround - PanelTop, GroundMeet.DownBanks);
+		public static readonly Socket River = new("River", SocketKind.River, 10, 3, -2.2f, -1.2f, GroundMeet.DownBanks);
 
 		// Town ways: StreetSettings.StreetWidth and EdgePathWidth, and WorldStreets.ParkPathWidth, each with LayoutEdges.VergeWidth;
 		// a street's verge is its kerb (PathStyle)
-		public static readonly Socket Street = new Socket("Street", SocketKind.Street, 6, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
-		public static readonly Socket EdgePath = new Socket("Edge Path", SocketKind.EdgePath, 4, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
-		public static readonly Socket ParkPath = new Socket("Park Path", SocketKind.ParkPath, 3, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket Street = new("Street", SocketKind.Street, 6, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket EdgePath = new("Edge Path", SocketKind.EdgePath, 4, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket ParkPath = new("Park Path", SocketKind.ParkPath, 3, 1, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
 
 		// A woodland path: 2 m of bare earth down a wood's 6 m ride, the ride's grass its verges (docs/world-plan.md, the path types)
-		public static readonly Socket WoodlandPath = new Socket("Woodland Path", SocketKind.WoodlandPath, 2, 2, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket WoodlandPath = new("Woodland Path", SocketKind.WoodlandPath, 2, 2, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
 
 		// A river walk: WorldStreets.RiverWalkWidth, with no verge drawn (Majeric, 2026-11-11: "the river walk borders look aweful"). Plots and
 		// claims keep their own setback (WorldStreets.SetBack, ClaimRules.TownVerge); only what is drawn changes
-		public static readonly Socket RiverWalk = new Socket("River Walk", SocketKind.RiverWalk, 2.5f, 0, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
+		public static readonly Socket RiverWalk = new("River Walk", SocketKind.RiverWalk, 2.5f, 0, LaidOnGround, LaidOnGround, GroundMeet.AtVerge);
 
 		public static Socket Of(int kind) => (SocketKind)kind switch
 		{

@@ -49,7 +49,7 @@ namespace Layout
 		/// The same for a rectangle (a house's footprint): its middle and its four corners
 		public static bool Holds(CellPlan plan, Vector2 centre, Vector2 along, float halfAlong, float halfAcross, Occupant who)
 		{
-			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 across = new(-along.y, along.x);
 			return Holds(plan, centre, who) && Holds(plan, centre + along * halfAlong + across * halfAcross, who) && Holds(plan, centre + along * halfAlong - across * halfAcross, who) &&
 			       Holds(plan, centre - along * halfAlong + across * halfAcross, who) && Holds(plan, centre - along * halfAlong - across * halfAcross, who);
 		}

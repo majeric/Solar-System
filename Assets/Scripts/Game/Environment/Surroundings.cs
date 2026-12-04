@@ -146,7 +146,7 @@ public static class Surroundings
 		// shadows, for air and seas, which hold their heat through a night or an eclipse (the day/night swing is added
 		// separately)
 		float light = Starlight(point, bodies, out bool sunlit, out CelestialBody sun, out float warmth);
-		Conditions c = new Conditions { sunlit = sunlit, temperature = float.NaN };
+		Conditions c = new() { sunlit = sunlit, temperature = float.NaN };
 
 		// A station's rooms, or an airlock's collar: their own air, whatever is outside the walls
 		if (PressurisedVolumes.Contains(point))
@@ -293,7 +293,7 @@ public static class Surroundings
 	{
 		CelestialBody[] bodies = Bodies;
 		Starlight(point, bodies, out bool sunlit, out _, out _);
-		Conditions c = new Conditions { sunlit = sunlit, temperature = float.NaN };
+		Conditions c = new() { sunlit = sunlit, temperature = float.NaN };
 		FillStationAir(ref c, NearestSurface(point, bodies));
 		return c;
 	}
@@ -727,7 +727,7 @@ public static class Surroundings
 	{
 		Conditions there = At(source);
 		Conditions here = At(listener);
-		Hearing hearing = new Hearing();
+		Hearing hearing = new();
 
 		if (here.CarriesSound && there.CarriesSound)
 		{
@@ -800,7 +800,7 @@ public static class Surroundings
 		{
 			return "";
 		}
-		StringBuilder text = new StringBuilder();
+		StringBuilder text = new();
 		for (int i = 0; i < Mathf.Min(most, gases.Length); i++)
 		{
 			if (i > 0)

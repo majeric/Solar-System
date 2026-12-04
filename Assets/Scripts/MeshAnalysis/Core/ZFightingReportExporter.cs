@@ -11,7 +11,7 @@ namespace Heliopause.MeshAnalysis
 
 		public static string ToCsv(ZFightingReport report, TriangleSet set)
 		{
-			StringBuilder csv = new StringBuilder();
+			StringBuilder csv = new();
 			csv.AppendLine("kind,evidence,object_a,mesh_a,submesh_a,triangle_a,object_b,mesh_b,submesh_b,triangle_b,x,y,z,area_m2,separation_m,angle_deg,length_m,opposite_facing");
 			foreach (ZFightingConflict c in report.Conflicts)
 			{
@@ -29,7 +29,7 @@ namespace Heliopause.MeshAnalysis
 
 		public static string ToJson(ZFightingReport report, TriangleSet set)
 		{
-			StringBuilder json = new StringBuilder();
+			StringBuilder json = new();
 			ZFightingSettings s = report.Settings;
 			json.Append("{\n  \"triangles\": ").Append(report.Triangles)
 				.Append(",\n  \"degenerate\": ").Append(report.Degenerate)
@@ -78,7 +78,7 @@ namespace Heliopause.MeshAnalysis
 
 		private static string Quote(string text)
 		{
-			StringBuilder quoted = new StringBuilder("\"");
+			StringBuilder quoted = new("\"");
 			foreach (char ch in text ?? "")
 			{
 				switch (ch)

@@ -36,7 +36,7 @@ namespace Layout
 		public static string Summary(WorldLandUse landUse)
 		{
 			int[] counts = landUse.Counts();
-			System.Text.StringBuilder parts = new System.Text.StringBuilder();
+			System.Text.StringBuilder parts = new();
 			foreach (LandUse use in System.Enum.GetValues(typeof(LandUse)))
 			{
 				if (use == LandUse.Sea || counts[(int)use] == 0)

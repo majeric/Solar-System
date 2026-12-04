@@ -106,22 +106,22 @@ namespace Layout
 		[Serializable]
 		private class Settings
 		{
-			public EnergyPlanting energyGardens = new EnergyPlanting();
-			public SolarPanels solarPanels = new SolarPanels();
-			public SeededWoods seededWoods = new SeededWoods();
+			public EnergyPlanting energyGardens = new();
+			public SolarPanels solarPanels = new();
+			public SeededWoods seededWoods = new();
 		}
 
 		/// How often the file's date is looked at (s)
 		private const float Every = 1;
 
 		/// The planting as it stands: replaced whole, so a worker planning a cell reads one set of values
-		public static EnergyPlanting Planting { get; private set; } = new EnergyPlanting();
+		public static EnergyPlanting Planting { get; private set; } = new();
 
 		/// A solar garden's panels as they stand, replaced whole in the same way
-		public static SolarPanels Panels { get; private set; } = new SolarPanels();
+		public static SolarPanels Panels { get; private set; } = new();
 
 		/// Woods across cells as they stand, replaced whole in the same way
-		public static SeededWoods Woods { get; private set; } = new SeededWoods();
+		public static SeededWoods Woods { get; private set; } = new();
 
 		/// The settings file, beside Assets
 		public static string SettingsPath => Path.Combine(Path.GetDirectoryName(Application.dataPath), "LiveTuning", "settings.json");
@@ -137,7 +137,7 @@ namespace Layout
 		{
 			if (Application.isEditor)
 			{
-				GameObject made = new GameObject("Live Tuning");
+				GameObject made = new("Live Tuning");
 				DontDestroyOnLoad(made);
 				made.AddComponent<LiveTuning>();
 			}
@@ -191,7 +191,7 @@ namespace Layout
 			{
 				return false;
 			}
-			Settings settings = new Settings();
+			Settings settings = new();
 			try
 			{
 				JsonUtility.FromJsonOverwrite(text, settings);

@@ -50,7 +50,7 @@ namespace Layout
 			{
 				counts[(int)role]++;
 			}
-			System.Text.StringBuilder line = new System.Text.StringBuilder("city cells by role:");
+			System.Text.StringBuilder line = new("city cells by role:");
 			for (int r = 1; r < counts.Length; r++)
 			{
 				line.Append($" {(CellRole)r} {counts[r]}");

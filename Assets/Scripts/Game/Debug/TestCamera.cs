@@ -47,7 +47,7 @@ public class TestCamera : MonoBehaviour
 	private Transform oldParent;
 	private Vector3 oldLocalPosition;
 	private Quaternion oldLocalRotation;
-	private readonly List<Behaviour> paused = new List<Behaviour>();
+	private readonly List<Behaviour> paused = new();
 	private Rigidbody held;
 	private bool heldWasKinematic;
 	private Vector3 heldLocal;
@@ -58,7 +58,7 @@ public class TestCamera : MonoBehaviour
 	private Quaternion rotation;
 
 	private bool flying;
-	private readonly List<float> frameMs = new List<float>();
+	private readonly List<float> frameMs = new();
 	private float holdUntil;
 	private Vector3 flyStart, flyAxis;
 	private float flyTravelled, flyDistance, flySpeed, flyHeight, flyPitch, flyAbove;
@@ -301,7 +301,7 @@ public class TestCamera : MonoBehaviour
 			Stats = what + ": no frames";
 			return;
 		}
-		List<float> sorted = new List<float>(frameMs);
+		List<float> sorted = new(frameMs);
 		sorted.Sort();
 		float sum = 0;
 		int red = 0, stalls = 0;
@@ -383,7 +383,7 @@ public class TestCamera : MonoBehaviour
 			return false;
 		}
 
-		GameObject go = new GameObject("Test Camera");
+		GameObject go = new("Test Camera");
 		TestCamera t = go.AddComponent<TestCamera>();
 		Active = t;
 		t.body = nearest;

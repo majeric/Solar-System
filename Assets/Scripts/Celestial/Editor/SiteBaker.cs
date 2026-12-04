@@ -21,8 +21,8 @@ public static class SiteBaker
 	/// Bake the sites of every planet in the open scenes whose shape has a sites asset; returns the log
 	public static string BakeAll()
 	{
-		StringBuilder log = new StringBuilder();
-		HashSet<PlanetSites> done = new HashSet<PlanetSites>();
+		StringBuilder log = new();
+		HashSet<PlanetSites> done = new();
 		foreach (CelestialBody body in Object.FindObjectsByType<CelestialBody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 		{
 			CelestialBodySettings settings = SettingsOf(body);
@@ -57,11 +57,11 @@ public static class SiteBaker
 			return "no sites asset on the shape";
 		}
 
-		StringBuilder log = new StringBuilder();
+		StringBuilder log = new();
 		float sea = SeaRadius(shape, shading, bodyRadius);
 		log.AppendLine($"sea {sea:F1} m, radius {bodyRadius:F0} m, seed {shape.seed}");
-		List<Vector3> taken = new List<Vector3>();
-		List<float> takenReach = new List<float>();
+		List<Vector3> taken = new();
+		List<float> takenReach = new();
 		foreach (PlanetSite site in asset.sites)
 		{
 			site.found = false;
@@ -190,7 +190,7 @@ public static class SiteBaker
 		}
 
 		float turn = new System.Random(seed).Next(0, 1 << 20) / (float)(1 << 20);
-		List<Vector3> result = new List<Vector3>();
+		List<Vector3> result = new();
 		int rowCount = Mathf.Max(1, Mathf.RoundToInt((lat1 - lat0) / step) + 1);
 		for (int r = 0; r < rowCount; r++)
 		{
@@ -227,15 +227,15 @@ public static class SiteBaker
 		SiteNeeds needs = site.needs;
 		List<Vector3> centres = Candidates(needs, radius, shape.seed);
 
-		List<Vector2> foot = new List<Vector2> { Vector2.zero };
+		List<Vector2> foot = new() { Vector2.zero };
 		float r0 = needs.radius;
 		Rings(foot, new[] { r0 * 0.25f, r0 * 0.5f, r0 * 0.75f, r0 }, 6);
 		// Rings that must be dry: half way across the shoulder, the shoulder's outer edge (which also sets how steep
 		// the shoulder is), and the coast distance
-		List<Vector2> dry = new List<Vector2>();
-		List<bool> edge = new List<bool>();
+		List<Vector2> dry = new();
+		List<bool> edge = new();
 		float shoulderEnd = r0 + needs.shoulder;
-		List<float> dryRings = new List<float> { r0 + needs.shoulder * 0.5f, shoulderEnd };
+		List<float> dryRings = new() { r0 + needs.shoulder * 0.5f, shoulderEnd };
 		if (needs.fromCoast > shoulderEnd)
 		{
 			dryRings.Add(needs.fromCoast);

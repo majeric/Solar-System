@@ -25,7 +25,7 @@ namespace Layout
 
 		private readonly Corridor[] corridors;
 		private readonly float radius;
-		private readonly Dictionary<Vector3Int, List<(int corridor, int point)>> squares = new Dictionary<Vector3Int, List<(int, int)>>();
+		private readonly Dictionary<Vector3Int, List<(int corridor, int point)>> squares = new();
 
 		public SharedDecks(WorldCorridors world)
 		{

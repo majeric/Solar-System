@@ -10,7 +10,7 @@ namespace Heliopause.GeometryNodes
 	{
 		/// A planted verge's colour, where a structure still carries its own planting (a bridge's planted edges, a lane bridge tile's
 		/// verge ramps): a way's verge beside the ground is not drawn (DrawsEdge)
-		public static readonly Color Verge = new Color(0.30f, 0.50f, 0.22f);
+		public static readonly Color Verge = new(0.30f, 0.50f, 0.22f);
 
 		/// A way's surface: a lane's rolled earth, a street's paving stone, an edge path's lighter paving, a park path's fine
 		/// gravel, a terrace path's or footpath's coarser gravel, a woodland path's bare earth under leaf litter, a river walk's

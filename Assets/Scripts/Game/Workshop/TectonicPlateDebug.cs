@@ -104,8 +104,8 @@ public class TectonicPlateDebug : MonoBehaviour
 	private GameObject Build(TectonicShape shape)
 	{
 		// The plate surface: a cube sphere; then the drift arrows, sampled in the same pass
-		List<Vector3> points = new List<Vector3>();
-		List<int> surfaceTriangles = new List<int>();
+		List<Vector3> points = new();
+		List<int> surfaceTriangles = new();
 		AddCubeSphere(points, surfaceTriangles, resolution);
 		int surfaceCount = points.Count;
 
@@ -115,7 +115,7 @@ public class TectonicPlateDebug : MonoBehaviour
 		probe.Release();
 		Vector4[] plates = shape.Plates;
 		Vector4[] motion = shape.PlateMotions;
-		List<int> arrowTriangles = new List<int>();
+		List<int> arrowTriangles = new();
 		for (int i = 0; i < plates.Length; i++)
 		{
 			Vector3 centre = plates[i];
@@ -137,7 +137,7 @@ public class TectonicPlateDebug : MonoBehaviour
 			colours[v] = arrow ? new Color32(255, 255, 255, 255) : SurfaceColour(info[v], plates);
 		}
 
-		GameObject root = new GameObject(OverlayName) { hideFlags = HideFlags.DontSave };
+		GameObject root = new(OverlayName) { hideFlags = HideFlags.DontSave };
 		root.layer = gameObject.layer;
 		AddPart(root, "Plates", vertices, colours, surfaceTriangles, 3000);
 		AddPart(root, "Drift Arrows", vertices, colours, arrowTriangles, 3001);
@@ -146,7 +146,7 @@ public class TectonicPlateDebug : MonoBehaviour
 
 	private ComputeBuffer ProbeBuffer(List<Vector3> points)
 	{
-		ComputeBuffer buffer = new ComputeBuffer(points.Count, sizeof(float) * 3);
+		ComputeBuffer buffer = new(points.Count, sizeof(float) * 3);
 		buffer.SetData(points);
 		return buffer;
 	}
@@ -185,16 +185,16 @@ public class TectonicPlateDebug : MonoBehaviour
 
 	private static void AddPart(GameObject root, string name, Vector3[] vertices, Color32[] colours, List<int> triangles, int queue)
 	{
-		GameObject part = new GameObject(name) { hideFlags = HideFlags.DontSave };
+		GameObject part = new(name) { hideFlags = HideFlags.DontSave };
 		part.layer = root.layer;
 		part.transform.SetParent(root.transform, false);
-		Mesh mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
+		Mesh mesh = new() { name = name, indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
 		mesh.vertices = vertices;
 		mesh.colors32 = colours;
 		mesh.SetTriangles(triangles, 0);
 		mesh.RecalculateBounds();
 		part.AddComponent<MeshFilter>().sharedMesh = mesh;
-		Material material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.DontSave, renderQueue = queue };
+		Material material = new(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.DontSave, renderQueue = queue };
 		MeshRenderer meshRenderer = part.AddComponent<MeshRenderer>();
 		meshRenderer.sharedMaterial = material;
 		meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -206,7 +206,7 @@ public class TectonicPlateDebug : MonoBehaviour
 		Vector3[] faces = { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
 		foreach (Vector3 face in faces)
 		{
-			Vector3 axisA = new Vector3(face.y, face.z, face.x);
+			Vector3 axisA = new(face.y, face.z, face.x);
 			Vector3 axisB = Vector3.Cross(face, axisA);
 			int start = points.Count;
 			for (int y = 0; y <= resolution; y++)

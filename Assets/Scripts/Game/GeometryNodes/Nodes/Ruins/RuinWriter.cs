@@ -235,7 +235,7 @@ namespace Heliopause.GeometryNodes
 			along /= length;
 			Vector3 reference = Mathf.Abs(along.y) > 0.9f ? Vector3.forward : Vector3.up;
 			Vector3 up = Vector3.Cross(Vector3.Cross(along, reference), along).normalized;
-			Vector3 half = new Vector3(length / 2, thick / 2, thick / 2);
+			Vector3 half = new(length / 2, thick / 2, thick / 2);
 			Box((a + b) / 2, along, up, half, colour, colour);
 			if (collider != null)
 			{
@@ -271,7 +271,7 @@ namespace Heliopause.GeometryNodes
 		/// The writer's mesh and colliders as a geometry
 		public Geometry Geometry()
 		{
-			Geometry g = new Geometry { Mesh = Finish() };
+			Geometry g = new() { Mesh = Finish() };
 			g.Colliders.AddRange(Colliders);
 			return g;
 		}

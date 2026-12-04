@@ -21,7 +21,7 @@ namespace HumbleAbode
 		/// the faces of that level and those with none (a graph's Level of Detail node marks the rest)
 		public static List<MeshArrays> Split(MeshData m, int level = -1)
 		{
-			List<MeshArrays> all = new List<MeshArrays>();
+			List<MeshArrays> all = new();
 			if (m == null || m.FaceCount == 0)
 			{
 				return all;
@@ -31,7 +31,7 @@ namespace HumbleAbode
 			Color[] cornerColour = m.CornerAttrs.Get("color")?.Colors();
 			Color[] pointColour = m.PointAttrs.Get("color")?.Colors();
 			int[] levels = level >= 0 ? m.FaceAttrs.Get(Geometry.LevelAttribute)?.Ints() : null;
-			Dictionary<int, MeshArrays> open = new Dictionary<int, MeshArrays>();
+			Dictionary<int, MeshArrays> open = new();
 			for (int f = 0; f < m.FaceCount; f++)
 			{
 				int n = m.FaceSize[f];
@@ -70,11 +70,11 @@ namespace HumbleAbode
 		/// The Unity mesh (main thread)
 		public Mesh ToMesh(string name)
 		{
-			Mesh mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new() { name = name, hideFlags = HideFlags.DontSave };
 			mesh.SetVertices(Vertices);
 			mesh.SetNormals(Normals);
 			mesh.SetColors(Colours);
-			List<Vector2> uvs = new List<Vector2>(Vertices.Count);
+			List<Vector2> uvs = new(Vertices.Count);
 			for (int k = 0; k < Vertices.Count; k++)
 			{
 				uvs.Add(new Vector2(1, 0));

@@ -62,7 +62,7 @@ namespace FairWeather
 
 		private Transform Part(string name, Transform parent, Mesh mesh)
 		{
-			GameObject go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+			GameObject go = new(name, typeof(MeshFilter), typeof(MeshRenderer));
 			go.transform.SetParent(parent, false);
 			go.GetComponent<MeshFilter>().sharedMesh = mesh;
 			go.GetComponent<MeshRenderer>().sharedMaterials = new[] { frame, panel };
@@ -191,7 +191,7 @@ namespace FairWeather
 
 			public Mesh Mesh(string name)
 			{
-				Mesh mesh = new Mesh { name = name, subMeshCount = 2 };
+				Mesh mesh = new() { name = name, subMeshCount = 2 };
 				mesh.indexFormat = _v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 				mesh.SetVertices(_v);
 				mesh.SetNormals(_n);
@@ -206,7 +206,7 @@ namespace FairWeather
 		/// The mast, in station space: a spindle down the spin axis with collars along it
 		public static Mesh BuildMast(float mastStart, float mastTip, float mastRadius)
 		{
-			Builder b = new Builder();
+			Builder b = new();
 			float length = mastStart - mastTip;
 			b.Cylinder(new Vector3(0, mastStart + 20, 0), Vector3.down, mastRadius, length - 20, 12);
 			b.Cylinder(new Vector3(0, mastStart + 20, 0), Vector3.down, mastRadius * 2.4f, 40, 12);
@@ -221,7 +221,7 @@ namespace FairWeather
 		/// The despun elbow, about the mast's tip: a drum on the mast, and a fork holding the boom's hinge
 		public static Mesh BuildElbow(float mastRadius)
 		{
-			Builder b = new Builder();
+			Builder b = new();
 			b.Cylinder(new Vector3(0, 30, 0), Vector3.down, mastRadius * 2.6f, 60, 16);
 			foreach (float side in new[] { -1f, 1f })
 			{
@@ -239,7 +239,7 @@ namespace FairWeather
 		/// elbow, and the drum the petals are hinged on
 		public static Mesh BuildHub(float boomLength, float innerRadius)
 		{
-			Builder b = new Builder();
+			Builder b = new();
 			b.Beam(new Vector3(0, 0, -30), new Vector3(0, 0, -boomLength + 20), 14, 14, Vector3.right);
 			b.Cylinder(new Vector3(0, 0, -30), Vector3.forward, innerRadius * 0.7f, 36, 16);
 			return b.Mesh("Solar Hub");
@@ -249,7 +249,7 @@ namespace FairWeather
 		/// this mesh, placed and turned by SolarFlower, so they can fold
 		public static Mesh BuildPetal(int petals, float innerRadius, float outerRadius, float cup)
 		{
-			Builder b = new Builder();
+			Builder b = new();
 			const int steps = 10;
 			float slice = 2 * Mathf.PI / petals;
 			Vector3 dir = Vector3.right;
@@ -293,12 +293,12 @@ namespace FairWeather
 		/// and the stays from the boom out to every third petal
 		public static Mesh BuildTruss(int petals, float innerRadius, float outerRadius, float cup)
 		{
-			Builder b = new Builder();
+			Builder b = new();
 			float slice = 2 * Mathf.PI / petals;
 			float mid = Mathf.Lerp(innerRadius, outerRadius, 0.55f);
 			for (int p = 0; p < petals; p += 3)
 			{
-				Vector3 dir = new Vector3(Mathf.Cos(p * slice), Mathf.Sin(p * slice), 0);
+				Vector3 dir = new(Mathf.Cos(p * slice), Mathf.Sin(p * slice), 0);
 				b.Beam(new Vector3(0, 0, -150), dir * mid + Vector3.forward * (Cup(mid, innerRadius, outerRadius, cup) - 3), 2.5f, 2.5f, new Vector3(-dir.y, dir.x, 0));
 			}
 

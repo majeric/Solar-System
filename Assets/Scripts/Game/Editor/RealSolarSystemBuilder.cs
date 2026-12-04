@@ -126,7 +126,7 @@ public static class RealSolarSystemBuilder
 		Scene scene = EditorSceneManager.OpenScene(ScenePath);
 		EnsureFolder(AssetRoot);
 
-		Dictionary<string, CelestialBody> existing = new Dictionary<string, CelestialBody>();
+		Dictionary<string, CelestialBody> existing = new();
 		foreach (CelestialBody b in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID))
 		{
 			existing[b.name] = b;
@@ -137,7 +137,7 @@ public static class RealSolarSystemBuilder
 		sun.RecalculateMass();
 		EditorUtility.SetDirty(sun);
 
-		Dictionary<string, CelestialBody> created = new Dictionary<string, CelestialBody>();
+		Dictionary<string, CelestialBody> created = new();
 		foreach (Body spec in Bodies)
 		{
 			CelestialBody template = spec.kind switch
@@ -335,7 +335,7 @@ public static class RealSolarSystemBuilder
 	{
 		string dir = EnsureFolder($"{AssetRoot}/{spec.name}");
 		Color colour = spec.kind == Kind.Earth ? C(0.3f, 0.55f, 0.9f) : spec.colours[spec.colours.Length / 2];
-		Material material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
+		Material material = new(Shader.Find("Universal Render Pipeline/Lit")) { color = colour };
 		AssetDatabase.CreateAsset(material, $"{dir}/Preview.mat");
 		return material;
 	}
