@@ -17,7 +17,7 @@ generated from it. **Only `python tools/todo.py` changes it.** Read the top of `
 - `set <id> --priority high|normal|low`: the tier at a glance (none is normal). The order within a list still says
   what comes first (`move <id> --top/--before/--after`).
 - **Areas:** every open top-level item belongs to a project (`add ... --project <area>`, or `project <id> <area>`;
-  `projects` lists them: flight, multiplayer, planets, humble-abode, fair-weather, cats, ui, story, tools, journal,
+  `projects` lists them: flight, multiplayer, planets, humble-abode, railways, settlements, fair-weather, cats, ui, story, tools, journal,
   geometry-nodes). Next is one list in priority order with each item's area shown; the other sections gather by area.
 - **Regrouping:** `move <id> --under <parent>` makes it a sub-item (related bugs under one, as the physics tests'
   flakes are under `bug-phystest-order-dependent`); `move <id> --to <section>` moves it to another section.
