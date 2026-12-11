@@ -67,7 +67,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   probably the workshop's own, and says nothing of the game, where the world exists and the astronaut is found once.
   The game's per-step scripts (astronaut, three ships, the orbits, 13 turning bodies, Fair Weather's spin, the
   floating origin) can only be measured in the solar system's scene; the same recorder can name each script's
-  FixedUpdate.
+  FixedUpdate. 2026-12-10, one measured play in the game's scene (157 s, editor, DualContourSolarSystem, standing
+  where the game starts, 37 to 43 fps, two 25 s recordings that agree). A step costs about 2.0 ms: the physics engine
+  1.8 ms (PxScene.simulate 1.65), every script's FixedUpdate together 0.28 ms. So in the game it is the engine, not
+  the scripts. 2 or 3 steps every frame (never 0 or 1 at this frame rate), 4.7 ms a frame; most in a frame 10 steps,
+  22 ms. The scene holds 64 bodies and about 6,800 colliders, all but the astronaut moved by hand; FarColliders keeps
+  far bodies out, but how many were in was not recorded. The same engine with the workshop's 700 colliders and no
+  astronaut took 0.44 ms a step, so about 1.2 ms a step is owed to something the game adds: the astronaut's contacts,
+  the ships and trains, bodies FarColliders leaves in, or the orbit's motion. Which: needs one more play switching
+  them off in turn. No collider bakes and no collections in these recordings. Recorder: step-game.py beside the others
+  in the scratch folder.
 
 - *Humble Abode:* **World builder: performance pass on Humble Abode** [high priority] (Majeric, 2026-10-24): Majeric,
   2026-10-24: 'We are really going to have to spend some time investing in performance. I LOVE what we're doing with
