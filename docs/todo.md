@@ -88,7 +88,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   has taken out, which are still in the engine's scene and still moved every step (the Ark's four rings alone are
   3,932 boxes), and a fixed cost of the scene's size. Test for it: switch those colliders off outright, a body at a
   time. Scripts: step-ab.py in the scratch folder. Frame time fell from 25 to 14 ms during the run as the ground
-  settled, so steps a frame fell from 2.5 to 1.4.
+  settled, so steps a frame fell from 2.5 to 1.4. 2026-12-10, FOUND (one more measured play, 196 s, same scene and
+  place; colliders switched off outright, each group staying off for the next; engine's cost a step): as the game
+  starts 1.71 ms; the Ark's four rings' 3,940 colliders off 0.70 (1.0 ms, six tenths of the step); the body called
+  Unnamed (361) 0.71; Fair Weather with its dock, lifts and monorail (1,012 on 32 bodies) 0.49; every other planet,
+  moon and belt hill (457) 0.43; everything else over 2 km away 0.42; astronaut held, orbits and turning stopped 0.26;
+  Humble Abode's own off 0.13. So three quarters of the step is colliders on far bodies that FarColliders had already
+  taken out with detectCollisions: that switch stops their collisions but the engine still moves every one of them
+  each step. The Ark is 2,000 km away. Fix to make: where FarColliders takes a body out, switch its colliders off (or
+  their holder) and back on as it comes in, and have it look after Fair Weather's small bodies too; expect about 1.7
+  to 0.45 ms a step here, roughly 3 ms a frame at 40 fps. Scripts: step-far.py in the scratch folder.
 
 - *Humble Abode:* **World builder: performance pass on Humble Abode** [high priority] (Majeric, 2026-10-24): Majeric,
   2026-10-24: 'We are really going to have to spend some time investing in performance. I LOVE what we're doing with
