@@ -379,7 +379,7 @@ namespace Layout
 			{
 				tileGraphs[k] = FeatureGraph($"World/Tiles/{Heliopause.GeometryNodes.TileKit.All[k].Name}{Heliopause.GeometryNodes.TileKit.WorldSuffix}");
 			}
-			tiles = new LayoutTiles(tileGraphs, tileColliders.transform, gameObject.layer, PathSlots);
+			tiles = new LayoutTiles(tileGraphs, tileColliders.transform, gameObject.layer, PathSlots) { Body = body ? body.bodyName : null };
 			Material lamp = RailMaterial("Rail Lamp");
 			Material cyan = RailMaterial("Rail Cyan Strip");
 			Material lining = RailMaterial("Rail Bore Lining");

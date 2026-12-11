@@ -531,6 +531,8 @@ namespace DualContour
 		{
 			Read(files, name, anchor, out cells, out reader, out recipe, out rivers, out lakes, out railways);
 			recipe.Rules = rules;
+			// (what the ground hides is left out of the tiles and the woods: they ask by the body's name)
+			GroundHorizon.Know(name, recipe.Heights);
 			// (the tints don't hang on the chart's anchor, so a rebuild keeps them)
 			if (recipe.Frame is StripFrame strip && tints == null)
 			{
@@ -743,7 +745,7 @@ namespace DualContour
 			Material lamp = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Lamp.mat"), cyan = GameAssets.Load<Material>("Assets/GeometryNodes/World/Rail/Rail Cyan Strip.mat");
 			boreMaterials = new[] { lining, lining, lining, lining, lamp, cyan };
 			portalMaterials = new[] { null, null, null, null, lamp, cyan };
-			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer);
+			tiles = new LayoutTiles(Array.Empty<GeometryGraph>(), Holder("Building Collider Templates", solids, layer), layer) { Body = body ? body.bodyName : null };
 			flowers = new SolarFlowers();
 			windRotors = new WindRotors();
 			LakeBounds();

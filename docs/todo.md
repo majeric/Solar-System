@@ -38,7 +38,19 @@ top. Order is by priority (the user can move anything up). Done items move to th
   step jump. Detail in docs/performance-plan.md *2026-11-18:* Majeric, 2026-11-15, the capital's pad in the editor
   (snapshots MAA4 and 4ARH, local position about -4626, 3, -4109, 75 to 80 s after start): 'poor framrate' at 17 fps
   while edges and rivers were building (edges 1 + 6, rivers 1 + 1), and 'it's in the red here' at 27 fps (37 ms) with
-  nothing loading, facing 090 across the pad to the city. A named slow spot to measure.
+  nothing loading, facing 090 across the pad to the city. A named slow spot to measure. 2026-12-10, the physics step's
+  jumps, read from the 10,195 dip captures of the play of 2026-12-09 (editor, dual contouring scene;
+  Temp/perf-capture; nothing was run). (1) The jump lands in the frame the planet's re-cut collider tiles are swapped
+  in ('holes cut'): 24% of the 130 jumps of 15 ms or more against 5% of other dips, two frames after 'ground meshed',
+  one after the tiles' meshes are cut on the main thread. (2) It looks like more steps, not a dearer step: a usual
+  step costs 2.4 to 2.8 ms there, and in the jump frames the least a step can have cost is 0.87 to 1.08 times that (4%
+  over twice). So a slow frame (the tiles' cut) is followed by catch-up steps at 100 a second, each 2.6 ms: a 60 ms
+  frame costs 16 ms of physics in the next. The largest (89 to 117 ms) fit the cap of 33 steps. (3) The usual step
+  itself is the cost to bring down: 2.6 ms a step is 4 ms a frame at 60 fps, against 0.6 ms a frame in November's
+  built flight over the capital. Inferred, not measured: the steps a frame were not recorded, and what a step spends
+  its 2.6 ms on is not named (the planet's body moved each step with every streamed collider on it is the suspect).
+  Not yet checked in a built game or in the first world. Next: one short measured play counting steps a frame and
+  colliders, awaiting Majeric's OK
 
 - *Humble Abode:* **World builder: performance pass on Humble Abode** [high priority] (Majeric, 2026-10-24): Majeric,
   2026-10-24: 'We are really going to have to spend some time investing in performance. I LOVE what we're doing with
@@ -1355,6 +1367,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
     project's rule is CC0 only, and the packs live under Assets/CC0Assets. Check each pack we use (Ultimate Nature,
     Animal packs, etc.) against the licence it was downloaded under and note it in docs; if any is QAL, decide whether
     that is acceptable for a public repo.
+
+- *Performance:* **Horizon culling: what the ground hides is not drawn** [look] (Majeric, 2026-12-10): Majeric,
+  2026-12-10: 'do the horizon culling'. GroundHorizon (Layout): lines of planned ground heights round the view, made
+  on a worker, say how high a thing at each distance must stand to show over the hills between; LayoutTiles leaves out
+  a cell's worth of a kind that is under it, LayoutWoods a wood. In the dual contouring world only (it tells its
+  heights by GroundHorizon.Know); the first world loads no heights at run time. Nothing within 150 m is left out,
+  nothing with the view under the planned ground (cuttings, bores) or over 300 m up. Checked in edit mode against
+  plain sight lines at seven viewpoints, three eye heights, the view moved after the table was made: never hid what
+  was in view; hides about 4 in 10 single things on foot, a quarter of whole cells (the truth is two thirds). Not
+  played. To look for: nothing popping in or missing on hillsides and over crests, in a cutting seen along its length
+  from above (the known limit), and when rising fast. GroundHorizon.Enabled = false switches it off to compare;
+  LayoutTiles.GroundHid and the woods' GroundHid count what is left out. Awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

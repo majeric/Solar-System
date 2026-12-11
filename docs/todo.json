@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06",
+  "updated": "2026-12-10",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -90,7 +90,7 @@
           "project": "performance",
           "requestedBy": "Majeric",
           "date": "2026-10-26",
-          "updated": "2026-11-18",
+          "updated": "2026-12-10",
           "body": "Majeric, 2026-10-26: 'My target is 60fps', and to keep monitoring and expanding the profiling. The frame profile (FrameProfile, 2026-10-26, editor play at elevator-base and layout-cell-8727): 47-53 fps in the editor with the Scene view open; the game's own main thread 10.4-11.8 ms, render thread 1.4, GPU about 4; 8-10 ms of each frame the editor's (Scene view, gizmos, windows). Triangles in the Game view's stats 5.9 million idle (both cameras and the shadow passes; likely mostly the planet's near mesh, 2.9M for the whole sphere: to measure). Wins named: the cabin's surroundings (done, perf-shipcabin-update), the HUD repainting every frame (about 2 ms), physics stepping 2.3 times a frame at 0.01 s (1.4 ms; a physics change, Majeric's call), draw-call submission (about 3 ms for 1,000-1,300 a view). First: measure in a build, and a profile with the Scene view closed.",
           "notes": [
             {
@@ -112,6 +112,10 @@
             {
               "date": "2026-11-18",
               "text": "Majeric, 2026-11-15, the capital's pad in the editor (snapshots MAA4 and 4ARH, local position about -4626, 3, -4109, 75 to 80 s after start): 'poor framrate' at 17 fps while edges and rivers were building (edges 1 + 6, rivers 1 + 1), and 'it's in the red here' at 27 fps (37 ms) with nothing loading, facing 090 across the pad to the city. A named slow spot to measure."
+            },
+            {
+              "date": "2026-12-10",
+              "text": "2026-12-10, the physics step's jumps, read from the 10,195 dip captures of the play of 2026-12-09 (editor, dual contouring scene; Temp/perf-capture; nothing was run). (1) The jump lands in the frame the planet's re-cut collider tiles are swapped in ('holes cut'): 24% of the 130 jumps of 15 ms or more against 5% of other dips, two frames after 'ground meshed', one after the tiles' meshes are cut on the main thread. (2) It looks like more steps, not a dearer step: a usual step costs 2.4 to 2.8 ms there, and in the jump frames the least a step can have cost is 0.87 to 1.08 times that (4% over twice). So a slow frame (the tiles' cut) is followed by catch-up steps at 100 a second, each 2.6 ms: a 60 ms frame costs 16 ms of physics in the next. The largest (89 to 117 ms) fit the cap of 33 steps. (3) The usual step itself is the cost to bring down: 2.6 ms a step is 4 ms a frame at 60 fps, against 0.6 ms a frame in November's built flight over the capital. Inferred, not measured: the steps a frame were not recorded, and what a step spends its 2.6 ms on is not named (the planet's body moved each step with every streamed collider on it is the suspect). Not yet checked in a built game or in the first world. Next: one short measured play counting steps a frame and colliders, awaiting Majeric's OK"
             }
           ]
         },
@@ -1928,6 +1932,15 @@
           "date": "2026-09-30",
           "updated": "2026-10-03",
           "body": "Found while writing the procedural-trees tutorial (2026-09-30): quaternius.com/license.html now shows the Quaternius Asset License (QAL) v1.0, not CC0: free for personal, educational and commercial use, no credit required, but no redistributing the assets on their own. Older packs and their itch.io pages still say CC0. The project's rule is CC0 only, and the packs live under Assets/CC0Assets. Check each pack we use (Ultimate Nature, Animal packs, etc.) against the licence it was downloaded under and note it in docs; if any is QAL, decide whether that is acceptable for a public repo."
+        },
+        {
+          "id": "horizon-culling",
+          "title": "Horizon culling: what the ground hides is not drawn",
+          "status": "look",
+          "project": "performance",
+          "requestedBy": "Majeric",
+          "date": "2026-12-10",
+          "body": "Majeric, 2026-12-10: 'do the horizon culling'. GroundHorizon (Layout): lines of planned ground heights round the view, made on a worker, say how high a thing at each distance must stand to show over the hills between; LayoutTiles leaves out a cell's worth of a kind that is under it, LayoutWoods a wood. In the dual contouring world only (it tells its heights by GroundHorizon.Know); the first world loads no heights at run time. Nothing within 150 m is left out, nothing with the view under the planned ground (cuttings, bores) or over 300 m up. Checked in edit mode against plain sight lines at seven viewpoints, three eye heights, the view moved after the table was made: never hid what was in view; hides about 4 in 10 single things on foot, a quarter of whole cells (the truth is two thirds). Not played. To look for: nothing popping in or missing on hillsides and over crests, in a cutting seen along its length from above (the known limit), and when rising fast. GroundHorizon.Enabled = false switches it off to compare; LayoutTiles.GroundHid and the woods' GroundHid count what is left out. Awaiting Majeric's look"
         }
       ]
     },

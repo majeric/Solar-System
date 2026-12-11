@@ -152,6 +152,10 @@ namespace Layout
 			public Vector3 centre;
 			public float radius;
 
+			/// How far from the body's centre its highest plant's foot stands, and how tall its tallest is (m): what the
+			/// ground's horizon is asked (GroundHorizon)
+			public float highest, tallest;
+
 			/// The canopy (every plant drawn as a tree) and the understorey (the shrubs and stools, drawn to SmallEnd), each
 			/// in the plan's order
 			public Placed[] trees;
@@ -218,6 +222,17 @@ namespace Layout
 		private Vector3 listedAt = new(float.MaxValue, 0, 0);
 		private Vector3 listedLook;
 		private bool listsStale = true;
+
+		/// What the ground hides is left out of the lists. They stand while the view moves MoveAgain, so the table must
+		/// hold that much further than where they were made; listedCeiling is how high the view may rise before they are
+		/// made again (0: made with nothing hidden)
+		private const float HorizonAcross = 24, HorizonAgain = 6, HorizonRise = 4;
+
+		private GroundHorizon horizon;
+		private float listedCeiling;
+
+		/// Cells left out of the last lists by the ground
+		public int GroundHid { get; private set; }
 		private MaterialPropertyBlock[] blocks;
 		private float nextTrunks;
 		private CapsuleCollider[] capsules;
@@ -1253,7 +1268,7 @@ namespace Layout
 		{
 			List<Placed> trees = new(plants.Count), small = new();
 			ISurface surface = plan.surface;
-			float radius = 0;
+			float radius = 0, highest = 0, tallest = 0;
 			foreach (WoodPlant plant in plants)
 			{
 				if (!modelIndex.TryGetValue(plant.model, out int m))
@@ -1277,10 +1292,13 @@ namespace Layout
 					model = m, matrix = Matrix4x4.TRS(position, rotation, Vector3.one * scale) * model.local, position = position, trunk = trunk,
 				});
 				radius = Mathf.Max(radius, plant.at.magnitude);
+				highest = Mathf.Max(highest, position.magnitude);
+				tallest = Mathf.Max(tallest, plant.height);
 			}
 			return new Built
 			{
 				centre = surface.At(surface.Foot(plan.seed), surface.Level(plan.seed)), radius = radius, trees = trees.ToArray(), small = small.ToArray(),
+				highest = highest, tallest = tallest,
 				paths = new List<Vector3[]>(),
 			};
 		}
@@ -1304,6 +1322,10 @@ namespace Layout
 			float cone = Mathf.Min(89, halfView + ConeMargin);
 			float horizon = host.HorizonFrom(camera) + 600;
 			float end = Mathf.Min(treeEnd, horizon);
+			// (only with a table that holds for as far as these lists will stand)
+			bool groundJudges = this.horizon != null && this.horizon.Current != null && this.horizon.Covers(camera, MoveAgain);
+			listedCeiling = groundJudges ? this.horizon.Ceiling : 0;
+			GroundHid = 0;
 			listing.Clear();
 			foreach (Built cell in built.Values)
 			{
@@ -1319,6 +1341,11 @@ namespace Layout
 				float spread = Mathf.Asin(Mathf.Min(1, (cell.radius + CasterHeight) / Mathf.Max(distance, 1))) * Mathf.Rad2Deg;
 				if (distance > ConeFrom && Vector3.Angle(toCell, look) > cone + spread)
 				{
+					continue;
+				}
+				if (groundJudges && this.horizon.Hides(cell.centre, cell.radius, cell.highest + cell.tallest + 1))
+				{
+					GroundHid++;
 					continue;
 				}
 				cell.distance = distance;
@@ -1413,6 +1440,10 @@ namespace Layout
 				return;
 			}
 			Vector3 look = transform.InverseTransformDirection(cam.transform.forward);
+			horizon ??= GroundHorizon.For(body ? body.bodyName : null, treeEnd, HorizonAcross, HorizonAgain, HorizonRise);
+			horizon?.Look(camera);
+			// (risen past what the lists' table allowed: what it hid may show)
+			listsStale |= listedCeiling > 0 && camera.magnitude > listedCeiling;
 			if (listsStale || (camera - listedAt).sqrMagnitude > MoveAgain * MoveAgain || Vector3.Angle(look, listedLook) > TurnAgain)
 			{
 				float halfView = Mathf.Atan(Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Max(1, cam.aspect)) * Mathf.Rad2Deg;

@@ -164,6 +164,12 @@ namespace Layout
 			public Vector3 centre;
 			public float radius;
 			public bool changed = true;
+
+			/// How far from the body's centre its tallest tile's top stands (m), and what the ground's horizon said of it
+			/// when last asked, kept until the horizon's table changes (GroundHorizon)
+			public float top;
+			public object judgedWith;
+			public bool groundHides;
 		}
 
 		/// A class, so that what moves (SolarFlowers) can keep hold of its own. Its place and its time are kept in its group's
@@ -223,6 +229,19 @@ namespace Layout
 		private int drawnFrame = -1;
 		private bool listed;
 		private int calls, drawn;
+
+		/// The body these tiles stand on, by name, set by their owner: what the ground hides is then left out (GroundHorizon)
+		public string Body;
+
+		/// Cells' worth of a kind left out by the ground, for the main camera's last frame
+		public static int GroundHid { get; private set; }
+
+		/// The horizon: good while the view moves HorizonAcross (m) and rises HorizonRise, made again every HorizonAgain
+		private const float HorizonAcross = 4, HorizonAgain = 1, HorizonRise = 1;
+
+		private GroundHorizon horizon;
+		private bool groundJudges;
+		private int groundHid;
 
 		/// Last frame's instanced draws and tiles drawn, for the main camera (a tile in two levels at once counts twice)
 		public int DrawCalls { get; private set; }
@@ -591,6 +610,12 @@ namespace Layout
 		{
 			this.bodyToWorld = bodyToWorld;
 			drawnFrame = Time.frameCount;
+			horizon ??= GroundHorizon.For(Body, FarReach + 2 * Margin, HorizonAcross, HorizonAgain, HorizonRise);
+			Camera view = Camera.main;
+			if (horizon != null && view)
+			{
+				horizon.Look(bodyToWorld.inverse.MultiplyPoint3x4(view.transform.position));
+			}
 			if (!listed)
 			{
 				listed = true;
@@ -604,22 +629,26 @@ namespace Layout
 				{
 					if (group.changed)
 					{
-						Fit(group);
+						Fit(kit, group);
 					}
 				}
 			}
 		}
 
 		/// A sphere round a cell's tiles, reaching as far again as a thing stands from its root
-		private static void Fit(Group group)
+		private static void Fit(Kit kit, Group group)
 		{
 			Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+			float top = 0;
 			for (int i = 0; i < group.count; i++)
 			{
 				Vector3 at = group.locals[i].GetColumn(3);
 				min = Vector3.Min(min, at);
 				max = Vector3.Max(max, at);
+				top = Mathf.Max(top, at.magnitude + kit.height * group.locals[i].GetColumn(1).magnitude);
 			}
+			group.top = top + 1;
+			group.judgedWith = null;
 			group.centre = (min + max) * 0.5f;
 			group.radius = (max - min).magnitude * 0.5f + Margin;
 			group.changed = false;
@@ -702,6 +731,9 @@ namespace Layout
 			b22 = bodyToWorld.m22;
 			b23 = bodyToWorld.m23;
 			Vector3 eye = cam.transform.position;
+			// (only for a view where the horizon's table was made: the scene view, elsewhere, is hidden nothing)
+			groundJudges = horizon != null && horizon.Current != null && horizon.Covers(bodyToWorld.inverse.MultiplyPoint3x4(eye), 0);
+			groundHid = 0;
 			GeometryUtility.CalculateFrustumPlanes(cam, planes);
 			Material material = GeometryOutput.DefaultMaterial;
 			RenderParams solid = new(material)
@@ -727,6 +759,7 @@ namespace Layout
 			{
 				DrawCalls = calls;
 				Drawn = drawn;
+				GroundHid = groundHid;
 				foreach (Kit kit in kits)
 				{
 					System.Array.Copy(kit.counting, kit.seen, Passes);
@@ -805,7 +838,7 @@ namespace Layout
 					solid.worldBounds = castBounds;
 					casts = Legacy ? GatherLegacy(kit, pass, group, eye, solid, casting, castingLeft, casts) : Gather(kit, pass, group, eye, distance + group.radius <= reach, solid, casting, castingLeft, casts);
 				}
-				else if (InView(centre, group.radius))
+				else if (InView(centre, group.radius) && !(groundJudges && HiddenByGround(group)))
 				{
 					plainBounds = others == 0 ? bounds : Union(plainBounds, bounds);
 					unshadowed.worldBounds = plainBounds;
@@ -814,6 +847,23 @@ namespace Layout
 			}
 			Flush(kit, pass, solid, casting, castingLeft, casts);
 			Flush(kit, pass, unshadowed, plain, plainLeft, others);
+		}
+
+		/// Whether the ground stands between the view and all of a cell's tiles of a kind: asked once for each table of the
+		/// horizon's, not each frame
+		private bool HiddenByGround(Group group)
+		{
+			object with = horizon.Current;
+			if (group.judgedWith != with)
+			{
+				group.judgedWith = with;
+				group.groundHides = horizon.Hides(group.centre, group.radius, group.top);
+			}
+			if (group.groundHides)
+			{
+				groundHid++;
+			}
+			return group.groundHides;
 		}
 
 		private bool InView(Vector3 centre, float radius)
