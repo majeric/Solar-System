@@ -76,7 +76,19 @@ top. Order is by priority (the user can move anything up). Done items move to th
   astronaut took 0.44 ms a step, so about 1.2 ms a step is owed to something the game adds: the astronaut's contacts,
   the ships and trains, bodies FarColliders leaves in, or the orbit's motion. Which: needs one more play switching
   them off in turn. No collider bakes and no collections in these recordings. Recorder: step-game.py beside the others
-  in the scratch folder.
+  in the scratch folder. 2026-12-10, one more measured play (218 s, same scene and place), switching one thing off for
+  10 s at a time; the engine's cost a step (PxScene.simulate): as the game starts 1.69 and later 1.87 ms; astronaut
+  held still, no contacts 2.37 (a 433 ms hitch fell in it; not lower); ships out 1.87; trains, cars, lifts and other
+  small bodies out 1.82; every body out but Humble Abode and the astronaut 1.84; Humble Abode's 800 box colliders off
+  1.77; orbits stopped 1.76; orbits and all turning stopped 1.33. So nothing near the astronaut is the cost: not
+  contacts, ships, trains, the planet's boxes or the orbits. Turning is worth about 0.45 ms; 1.3 ms a step remains
+  with everything standing still. 46 bodies were in physics with 1,706 colliders (FarColliders: 2 of its 19 in); 27
+  small far bodies it does not look after were in (24 monorail cars, 6 lifts, the dock, a ship at Fair Weather),
+  though taking them out changed nothing. Left to suspect: the roughly 5,000 colliders on the 17 bodies FarColliders
+  has taken out, which are still in the engine's scene and still moved every step (the Ark's four rings alone are
+  3,932 boxes), and a fixed cost of the scene's size. Test for it: switch those colliders off outright, a body at a
+  time. Scripts: step-ab.py in the scratch folder. Frame time fell from 25 to 14 ms during the run as the ground
+  settled, so steps a frame fell from 2.5 to 1.4.
 
 - *Humble Abode:* **World builder: performance pass on Humble Abode** [high priority] (Majeric, 2026-10-24): Majeric,
   2026-10-24: 'We are really going to have to spend some time investing in performance. I LOVE what we're doing with
