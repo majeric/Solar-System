@@ -1810,6 +1810,13 @@
               "status": "todo",
               "date": "2026-11-22",
               "body": "Find a river with a lane, path or junction beside or across it (near cell 3712 will do) and look at its bed. Look for: the bed still thinning away round the way and its verge as before, with no bed showing through a lane in patches and no bare gap where the bed used to reach. Also the seeded woods, river-bank grass and buildings' distant levels looking as they did (their code was changed to make less garbage, and proven unchanged by checks, so this is a glance)."
+            },
+            {
+              "id": "test-performance-far-colliders-off",
+              "title": "Far colliders switched off: the Ark, Fair Weather and far trains are solid when reached",
+              "status": "todo",
+              "date": "2026-12-10",
+              "body": "Fly to the Ark and land on a ring; dock at Fair Weather and ride a lift and the monorail; ride the space elevator to its top; take a train to a far station. Look for: anything you fall through or fly through on arrival, a lift or train with no floor or walls, and a hitch as the Ark or Fair Weather comes within about 5 km (all their colliders come on in one frame). The frame rate standing on Humble Abode should be a little better and steadier."
             }
           ]
         },
@@ -1961,6 +1968,16 @@
           "requestedBy": "Majeric",
           "date": "2026-12-10",
           "body": "Majeric, 2026-12-10: 'do the horizon culling'. GroundHorizon (Layout): lines of planned ground heights round the view, made on a worker, say how high a thing at each distance must stand to show over the hills between; LayoutTiles leaves out a cell's worth of a kind that is under it, LayoutWoods a wood. In the dual contouring world only (it tells its heights by GroundHorizon.Know); the first world loads no heights at run time. Nothing within 150 m is left out, nothing with the view under the planned ground (cuttings, bores) or over 300 m up. Checked in edit mode against plain sight lines at seven viewpoints, three eye heights, the view moved after the table was made: never hid what was in view; hides about 4 in 10 single things on foot, a quarter of whole cells (the truth is two thirds). Not played. To look for: nothing popping in or missing on hillsides and over crests, in a cutting seen along its length from above (the known limit), and when rising fast. GroundHorizon.Enabled = false switches it off to compare; LayoutTiles.GroundHid and the woods' GroundHid count what is left out. Awaiting Majeric's look"
+        },
+        {
+          "id": "far-colliders-switched-off",
+          "title": "Far bodies' colliders are switched off, not only kept from colliding",
+          "status": "look",
+          "priority": "high",
+          "project": "performance",
+          "requestedBy": "Majeric",
+          "date": "2026-12-10",
+          "body": "Majeric, 2026-12-10: 'find what makes the physics step jump', then 'Yes, build it'. Four measured plays found it: of a 1.7 ms engine step, 1.0 ms was the Ark's four rings' 3,940 colliders 2,000 km away and 0.2 ms Fair Weather's; FarColliders had left those bodies out with detectCollisions, but the engine still moved each collider every step. FarColliders now switches a left-out body's colliders off (remembering which) and on again as it comes in, and Hold does the same at once; small bodies moved by hand that are not craft (lifts, monorail cars, far trains, elevator cars, the Ark's hull) are looked after by their colliders alone. Type-checked and compiled; not played, so the gain (expected: about 1.7 to 0.45 ms a step) is not measured with the fix itself. Awaiting Majeric's look."
         }
       ]
     },

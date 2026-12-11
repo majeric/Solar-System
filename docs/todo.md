@@ -1344,6 +1344,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     thinning away round the way and its verge as before, with no bed showing through a lane in patches and no bare gap
     where the bed used to reach. Also the seeded woods, river-bank grass and buildings' distant levels looking as they
     did (their code was changed to make less garbage, and proven unchanged by checks, so this is a glance).
+  - **test-performance-far-colliders-off. Far colliders switched off: the Ark, Fair Weather and far trains are solid
+    when reached** (2026-12-10): Fly to the Ark and land on a ring; dock at Fair Weather and ride a lift and the
+    monorail; ride the space elevator to its top; take a train to a far station. Look for: anything you fall through
+    or fly through on arrival, a lift or train with no floor or walls, and a hitch as the Ark or Fair Weather comes
+    within about 5 km (all their colliders come on in one frame). The frame rate standing on Humble Abode should be a
+    little better and steadier.
 
 - *Fair Weather:* **To test: Fair Weather** (Majeric, 2026-10-31): What's ready for Majeric to test on Fair Weather.
   Each sub-item says what to do and what to look for.
@@ -1426,6 +1432,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   played. To look for: nothing popping in or missing on hillsides and over crests, in a cutting seen along its length
   from above (the known limit), and when rising fast. GroundHorizon.Enabled = false switches it off to compare;
   LayoutTiles.GroundHid and the woods' GroundHid count what is left out. Awaiting Majeric's look
+
+- *Performance:* **Far bodies' colliders are switched off, not only kept from colliding** [look] [high priority]
+  (Majeric, 2026-12-10): Majeric, 2026-12-10: 'find what makes the physics step jump', then 'Yes, build it'. Four
+  measured plays found it: of a 1.7 ms engine step, 1.0 ms was the Ark's four rings' 3,940 colliders 2,000 km away and
+  0.2 ms Fair Weather's; FarColliders had left those bodies out with detectCollisions, but the engine still moved each
+  collider every step. FarColliders now switches a left-out body's colliders off (remembering which) and on again as
+  it comes in, and Hold does the same at once; small bodies moved by hand that are not craft (lifts, monorail cars,
+  far trains, elevator cars, the Ark's hull) are looked after by their colliders alone. Type-checked and compiled; not
+  played, so the gain (expected: about 1.7 to 0.45 ms a step) is not measured with the fix itself. Awaiting Majeric's
+  look.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
