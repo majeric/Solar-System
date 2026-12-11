@@ -1441,7 +1441,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
   it comes in, and Hold does the same at once; small bodies moved by hand that are not craft (lifts, monorail cars,
   far trains, elevator cars, the Ark's hull) are looked after by their colliders alone. Type-checked and compiled; not
   played, so the gain (expected: about 1.7 to 0.45 ms a step) is not measured with the fix itself. Awaiting Majeric's
-  look.
+  look. 2026-12-10, measured with the fix (one play, 143 s, editor, DualContourSolarSystem, standing where the game
+  starts, two 25 s recordings that agree): the engine's step 1.65 to 0.43 ms; the whole physics step 1.97 to 0.64 ms;
+  physics a frame 4.7 to 1.3 ms; the frame 23.6 to 19.6 ms; most steps in a frame 8 and 5 (10 and 6 before). Six box
+  colliders on Fair Weather stayed on (something switches them itself); nothing else far was on. Arrivals at the Ark,
+  Fair Weather, the elevator's top and far stations not played: Majeric's to fly. Awaiting Majeric's look.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
