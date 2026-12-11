@@ -59,7 +59,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
   contacts, the orbits) and is unmeasured. Slow frames here were collider meshes baked on the main thread: up to 16
   bakes and 36 ms in one frame after the view moves; those frames then took 3 steps. Steps a frame otherwise 0 or 1 at
   about 110 fps. Scripts kept in the session's scratch folder (step-run.py, step-start.cs, step-read.cs,
-  step-census.cs): they record any profiler marker by eval, with no file saved under Assets.
+  step-census.cs): they record any profiler marker by eval, with no file saved under Assets. 2026-12-10, which scripts
+  make up the workshop's 0.7 ms a step, from reading (not measured): RailTrain.Shield asks
+  GameWorld.CurrentOrScene.ActivePlayer every step while it has no astronaut; with no simulation in the workshop that
+  builds a world by searching the whole scene (FromScene: two Find calls) each step. The others there (the train's and
+  the elevator cars' placing, FarColliders, PlanetRotation) are a little arithmetic. So most of that 0.7 ms is
+  probably the workshop's own, and says nothing of the game, where the world exists and the astronaut is found once.
+  The game's per-step scripts (astronaut, three ships, the orbits, 13 turning bodies, Fair Weather's spin, the
+  floating origin) can only be measured in the solar system's scene; the same recorder can name each script's
+  FixedUpdate.
 
 - *Humble Abode:* **World builder: performance pass on Humble Abode** [high priority] (Majeric, 2026-10-24): Majeric,
   2026-10-24: 'We are really going to have to spend some time investing in performance. I LOVE what we're doing with
@@ -2641,6 +2649,12 @@ The editor tools, the test suites, the to-do window, tidying.
 - **Fine moire ripple on the sea from high up** [bug] (2026-11-02): Seen in Majeric's picture from above the air on
   Humble Abode. Separate from the lime ground: the sea is drawn by the full-screen OceanEffect, which doesn't use the
   crop tint. Cause not looked into.
+- **A train with no astronaut searches the whole scene every physics step** [bug] [low priority] (2026-12-10):
+  RailTrain.Shield asks GameWorld.CurrentOrScene.ActivePlayer each step while it has no astronaut. Where no simulation
+  runs (the Planet Workshops) that builds a world by searching the scene, each step, for each train: probably most of
+  the 0.7 ms a step measured there on 2026-12-10. In the game the world exists, so it costs little, but it still asks
+  every step while the astronaut is switched off. Ask at most every second or so. Found by reading; not measured by
+  itself.
 
 ### Railways and stations
 
