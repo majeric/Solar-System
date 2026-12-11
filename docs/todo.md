@@ -50,7 +50,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   built flight over the capital. Inferred, not measured: the steps a frame were not recorded, and what a step spends
   its 2.6 ms on is not named (the planet's body moved each step with every streamed collider on it is the suspect).
   Not yet checked in a built game or in the first world. Next: one short measured play counting steps a frame and
-  colliders, awaiting Majeric's OK
+  colliders, awaiting Majeric's OK 2026-12-10, one measured play (175 s, editor, dual contouring Planet Workshop, cell
+  17501, step set to 0.01 s as in the game; no astronaut, ship or free body there). A step costs 0.9 ms with the
+  planet still and 1.2 ms with it turning: the physics engine 0.21 then 0.44 ms (so the turning planet's ground
+  colliders, 450 to 550 boxes and 41 to 49 meshes of 2.9 million triangles, add about 0.25 ms a step), and the
+  scripts' FixedUpdate 0.67 to 0.74 ms a step, more than the engine (which scripts: not broken down). So the ground's
+  colliders are not the game's 2.6 ms step; the rest comes from what the workshop lacks (astronaut, ships, their
+  contacts, the orbits) and is unmeasured. Slow frames here were collider meshes baked on the main thread: up to 16
+  bakes and 36 ms in one frame after the view moves; those frames then took 3 steps. Steps a frame otherwise 0 or 1 at
+  about 110 fps. Scripts kept in the session's scratch folder (step-run.py, step-start.cs, step-read.cs,
+  step-census.cs): they record any profiler marker by eval, with no file saved under Assets.
 
 - *Humble Abode:* **World builder: performance pass on Humble Abode** [high priority] (Majeric, 2026-10-24): Majeric,
   2026-10-24: 'We are really going to have to spend some time investing in performance. I LOVE what we're doing with
